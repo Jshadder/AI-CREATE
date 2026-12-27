@@ -38,19 +38,24 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         break
       }
       case 'feather':{
-        c.globalAlpha=sat(v*1.6)
-        const rise=ease(u)
+        // Both ruby hinges follow the take-off impulse. The stroke stays in
+        // the air after the acrobat leaves it, even if she cancels to a dash.
+        const phase=u<.066?0:u<.147?1:u<.235?2:u<.38?3:u<.49?4:u<.608?5:u<.72?6:7
+        const gap=2.3+6.5*ease(u)+15*Math.max(0,u-.7)
+        const lift=2.8*Math.sin(u*TAU)
+        c.globalAlpha=sat(v*2.53)*.944
+        if(!g.settings.light)glow(c,x,y-4,36,col,.36*v)
         for(let d=-1;d<=1;d+=2){
-          for(let j=0;j<6;j++){
-            const a=-1.18+j*.22+rise*.62
-            const r=s*(1.2-j*.078)*(.66+rise*.45)
-            const m=x+d*(6+rise*7),n=y+5+j*.77
-            const X=m+d*Math.cos(a)*r,Y=n+Math.sin(a)*r
-            c.beginPath();c.moveTo(m,n)
-            c.quadraticCurveTo(m+d*r*.69,Y+6,X,Y)
-            c.quadraticCurveTo(m+d*r*.57,Y+12,m,n)
-            c.fillStyle=j%2?'#fff9dc':col;c.fill()
-            star(c,X,Y,3*v,'#fff3a7')
+          const X=f.x+d*gap,Y=f.y-lift
+          sprite(c,'pinion'+phase,X,Y,d)
+          if(!g.settings.light){
+            glow(c,X,Y,12,'#ff8d60',.71)
+            star(c,X,Y,2.8+v,'#ffebb0',d*u*3.23)
+            if(phase>2){
+              const a=-.75+Math.min(1,(u-.23)*1.96)*1.62
+              const r=31+5*Math.sin(a*2)
+              star(c,X+d*Math.cos(a)*r,Y+Math.sin(a)*r,2.82*v,'#fff3bb')
+            }
           }
         }
         break

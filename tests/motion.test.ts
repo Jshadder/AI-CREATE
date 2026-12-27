@@ -6,6 +6,7 @@ import {fresh,readSettings} from '../src/save.ts'
 import {frames as original} from '../src/frames.ts'
 import {bossFrames} from '../src/bossFrames.ts'
 import {bestiary} from '../src/bestiary.ts'
+import {company} from '../src/company.ts'
 import {gestures} from '../src/gestures.ts'
 import {heroFrame,bladePoints,scarfAnchors} from '../src/cels.ts'
 import {Key,empty} from '../src/controls.ts'
@@ -24,7 +25,7 @@ function textureSize(name:string){
 }
 
 test('Every sprite and platform source rectangle fits its shipped WebP page',()=>{
- for(const [name,frames] of [['sprite/atlas',original],['sprite/gestures',gestures],['sprite/bestiary',bestiary],['sprite/bossFrames',bossFrames],['art/craft',pieces]] as const){
+ for(const [name,frames] of [['sprite/atlas',original],['sprite/gestures',gestures],['sprite/company',company],['sprite/bestiary',bestiary],['sprite/bossFrames',bossFrames],['art/craft',pieces]] as const){
     const [w,h]=textureSize(name)
     for(const [key,f] of Object.entries(frames)){
       const [x,y,sw,sh]=f
@@ -36,7 +37,7 @@ test('Every sprite and platform source rectangle fits its shipped WebP page',()=
       }
     }
  }
- for(const k of Object.keys({...gestures,...bestiary,...bossFrames}))assert(!Object.hasOwn(original,k))
+ for(const k of Object.keys({...gestures,...bestiary,...bossFrames,...company}))assert(!Object.hasOwn(original,k))
 })
 
 test('Bottle touches the mouth before healing and lowers after it',()=>{
@@ -211,4 +212,47 @@ test('Deferred raster pressure steps down scenery first while pages stay sharp',
  assert.equal(q.foreground({...p,quality:'high'},4,true),4)
  assert.equal(q.foreground({...p,quality:'smooth'},4,true),2)
  assert.equal(q.foreground({...p,light:true},4,true),2)
+})
+
+import {grip} from '../src/tether.ts'
+test('Star latch registers each grip to the moving hand and keeps the release jump',()=>{
+  const s=fresh()
+  s.flags.opened=s.flags.thread=true
+  const g=new Game(s)
+  g.enter('docks',260,222)
+  g.mobs=[]
+  const poses=new Set<number>()
+  let latch=-1
+  for(let i=0;i<49;i++){
+    g.step(DT,{...empty,held:i<5?Key.hook:0,press:i===0?Key.hook:0})
+    const p=g.p
+    if(!p.hook)break
+    const n=heroFrame(p.pose,p.age,p.run,s.weapon,true)
+    poses.add(n)
+    if(g.sounds.some(q=>q.name==='watch')&&latch<0)latch=i+1
+    assert.ok(grip[n])
+    assert.ok(grip[n][1]<-35)
+  }
+  assert.equal(latch,5)
+  assert.deepEqual([...poses],[132,133,134,135])
+  assert.equal(g.p.hook,null)
+  assert.equal(g.p.vy,-231)
+  assert.equal(g.p.wings,0)
+  assert.equal(g.p.dashAir,false)
+})
+test('Air casting unfolds over the same four casting beats as ground casting',()=>{
+  const s=fresh();s.flags.opened=true
+  const g=new Game(s)
+  const cels=new Set<number>()
+  for(let i=0;i<61;i++){
+    const bits=i<23?Key.jump:i===23?Key.art:0
+    g.step(DT,{...empty,held:bits,press:i===0||i===23?bits:0})
+    if(g.p.pose==='cast'){
+      assert(!g.p.grounded)
+      const n=heroFrame('cast',g.p.age,0,s.weapon,true)
+      assert.equal(n,heroFrame('cast',g.p.age,0,s.weapon,false)+68)
+      cels.add(n)
+    }
+  }
+  assert.deepEqual([...cels],[128,129,130,131])
 })

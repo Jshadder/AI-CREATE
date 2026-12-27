@@ -13,6 +13,7 @@ import {attackPath,parrySign} from './omens.ts'
 import {bestiary} from './bestiary.ts'
 import {ribbons} from './ribbon.ts'
 
+import {castLine} from './tether.ts'
 import {heroFrame} from './cels.ts'
 import {listen} from './timing.ts'
 import {beat} from './companion.ts'
@@ -76,18 +77,7 @@ export function avatar(c:Ctx,g:Game,time:number) {
   const key='hero'+n
   shadow(c,g,x,y,20)
   if(g.respawnTimer>0)return
-  if(p.hook){
-    const end=p.hook
-    const grip=x+dir*14
-    ln(c,grip,y-43,end.x,end.y,'#654440',2.8)
-    line(c,grip,y-43,end.x,end.y,'#ffefb3')
-    const len=Math.hypot(end.x-grip,end.y-y+43)
-    for(let k=0;k<len;k+=6){
-      const d=k/len
-      diamond(c,lerp(grip,end.x,d),lerp(y-43,end.y,d),1.28,'#fff2ca')
-    }
-    star(c,end.x,end.y,7,'#fff4be',time*2)
-  }
+  if(p.hook)castLine(c,g,n,x,y,dir)
   for(const a of g.trail){
     const u=1-a.age/a.life
     sprite(c,'hero'+heroFrame(a.pose,a.frame,a.hold,g.s.weapon),a.x,a.y,a.face,1,a.color,u*.4)

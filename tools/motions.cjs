@@ -9,6 +9,9 @@ const cases=[
   ['turn',[35,36,37,38,39,40,41,43,45,46,47,48,49,51,57]],
   ['stop',[39,40,41,42,43,44,45,46,48,50,51,52,53,56,59]],
   ['listen',[747,780,792,811,832,874,902,928,950,960,981,1011,1052,1075,1116]],
+  ['wing',[42,45,48,51,54,57,61,64,68,71,74,77,81,84,90]],
+  ['aircast',[19,23,24,27,30,35,39,44,48,53]],
+  ['hook',[1,3,5,8,11,14,17,19,21,23,26,29,31,33,37]],
   ['jump',[1,8,14,22,29,40,46,54,58,69,76,84,92,100,111]],
   ['run',[4,8,13,19,25,31,36,42,48,54,61,67,74,81,92]],
   ['guard',[1,3,6,9,11,14,17,20,22,26]],
@@ -42,6 +45,10 @@ run(async({at,dir,width})=>{
         g.s.weapon=mode==='great'?'dirge':'needle'
         g.s.inventory.push(g.s.weapon)
       }
+      if(mode==='hook'){
+        begin('docks',260,222,100,{flags:{drift:true,wing:true,thread:true,opened:true}})
+        g.mobs=[]
+      }
       advance(26)
       if(mode==='death'||mode==='skyDeath'){
         if(mode==='skyDeath'){p.y-=88;p.grounded=false;p.floor=null}
@@ -49,22 +56,22 @@ run(async({at,dir,width})=>{
       }
       if(mode==='walk')pad.axes[0]=.32
       const pixels=document.createElement('canvas')
-      const cols=5,w=Number(window.frameSize)||248,h=mode==='upper'?274:216
+      const cols=5,w=mode==='wing'?322:Number(window.frameSize)||248,h=mode==='wing'?396:mode==='upper'?274:216
       pixels.width=w*cols;pixels.height=h*Math.ceil(frames.length/cols)
       const brush=pixels.getContext('2d',{alpha:false})
       const log=[]
       const draw=()=>{
         const col=log.length%cols,row=Math.floor(log.length/cols)
         const x=col*w,y=row*h
-        const anchor=w===248?w/2:106
-        const l=p.x-g.camera.x-anchor/3,t=p.y-g.camera.y-(h-42)/3
+        const anchor=mode==='wing'||w===248?w/2:106
+        const l=p.x-g.camera.x-anchor/3,t=p.y-g.camera.y-(mode==='wing'?176:h-42)/3
         for(const plane of [u.world.canvas,u.canvas]){
           const density=plane.width/480
           brush.drawImage(plane,Math.round(l*density),Math.round(t*density),w/3*density,h/3*density,x,y,w,h)
         }
         brush.fillStyle='#102036c7';brush.fillRect(x,y+h-22,w,22)
         brush.fillStyle='#d3e7ff';brush.font='14px monospace';brush.fillText((frames[log.length]/120).toFixed(3)+'  '+p.pose,x+6,y+h-6)
-        brush.fillStyle='#ff925e';brush.fillRect(x+anchor,y+h-41,1,8)
+        brush.fillStyle='#ff925e';brush.fillRect(x+anchor,y+(mode==='wing'?177:h-41),1,8)
         log.push([p.pose,p.age,p.x,p.y,p.hp,p.mp])
       }
       for(let i=1;i<=frames[frames.length-1];i++){
@@ -72,6 +79,9 @@ run(async({at,dir,width})=>{
           mode==='turn'?(i<38?Key.right:Key.left):
           mode==='stop'?(i<40?Key.right:0):
           mode==='run'?(i<68?Key.right:Key.left):
+          mode==='hook'?i<5?Key.hook:0:
+          mode==='wing'?i<39||i>=45?Key.jump:0:
+          mode==='aircast'?(i<23?Key.jump:i<29?Key.art:0):
           mode==='jump'?Key.jump:
           mode==='dash'?i<7?Key.dash:0:
           mode==='guard'?i<7?Key.parry:0:

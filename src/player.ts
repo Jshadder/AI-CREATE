@@ -75,7 +75,7 @@ function jump(g:Game,double:boolean){
   p.parry=0;p.crouch=false;p.h=HERO_HEIGHT;p.air=0;p.land=0
   if(double){
     p.wings=1
-    g.particle('feather',p.x,p.y-12,'#ffdee2',32,.36,0,-30,0,0,0,0,5,true)
+    g.particle('feather',p.x,p.y-15,'#ffdee2',32,.394,p.vx*.76,-254,835,1.63,0,0,5,true)
     g.burst(p.x,p.y-8,'#ffedd9',13,117,'petal',Math.PI/2,4.3,162,2.7,.62)
     g.ring(p.x,p.y-5,'#ffd5cd',26,.27,2)
     g.sound('wing',p.x)
@@ -145,12 +145,18 @@ function hookStep(g:Game,dt:number){
   const d=Math.hypot(dx,dy)
   a.t+=dt
   if(a.t<.038){p.vy=0;p.vx=0;return}
+  if(a.t-dt<.038){
+    g.ring(a.x,a.y,'#ffebad',20,.2)
+    g.burst(a.x,a.y,'#fff5ce',5,53,'streak',Math.atan2(-dy,-dx),1.4,96,1.21,.185)
+    g.sound('watch',a.x,.31,1.42)
+  }
   if(d<=7||a.t>.46){
     p.vx=p.face*118;p.vy=-231
     p.wings=0;p.dashAir=false;p.dodge=0;p.jumpGrace=.08;p.cutJump=false;p.hookCD=.09
     p.lastHook=a.id;p.hook=null
     g.burst(a.x,a.y,'#fff2b8',10,142,'streak');g.ring(a.x,a.y,'#ffe599',23,.26)
     g.sound('release',a.x,.7)
+    if(Math.abs(dx)<17&&Math.abs(dy)<17)g.particle('glint',a.x,a.y,'#faffd1',3.4,.24,-p.vx*.31,32,-72)
     return
   }
   p.vx=dx/d*Math.min(730,d/dt);p.vy=dy/d*Math.min(730,d/dt)
@@ -269,7 +275,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
         p.hook={x:target.x,y:target.y,id:target.id,t:0}
         p.swing=null;p.dive=0;p.spell=0;p.parry=0;p.grounded=false;p.floor=null;p.inv=Math.max(p.inv,.185)
         p.face=sign(target.x-p.x);p.crouch=false;p.h=HERO_HEIGHT
-        g.sound('hook',p.x);g.ring(target.x,target.y,'#ffebad',20,.2)
+        g.sound('hook',p.x)
       }else if(p.hookBuffer<=dt)g.sound('empty',p.x,.32)
     }
   }
