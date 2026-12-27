@@ -22,6 +22,7 @@ export const score:Record<Music,[string,string,string]> = {
   palace:['游出瓷碗的鱼','THE LIVING GLAZE','palace'],
   deep:['无名者的挽歌','THE NAMELESS SEA','abyss'],
   duel:['收名夜','THE LEVY','cloister'],
+  solitude:['无人应我','NO ONE ANSWERED','fareTicket'],
   promise:['你接第二下','TAKE THE SECOND STROKE','rivalry'],
   masque:['无人喝彩的独舞','ONE LAST PIROUETTE','enpointe'],
   tempest:['振翅的城','THE CITY TAKES WING','cyclone'],
@@ -129,7 +130,7 @@ export class AudioEngine {
     const p=(async()=>{
       const data=await sheet('snd/'+id+'.mp3')
       const out=await this.ctx!.decodeAudioData(data)
-      if(id!=='promise'){
+      if(id!=='promise'&&id!=='solitude'){
         const [a,b]=region(id)
         for(let channel=0;channel<out.numberOfChannels;channel++)
           joinLoop(out.getChannelData(channel),out.sampleRate,a,b)
@@ -164,7 +165,7 @@ export class AudioEngine {
     if(v===this.current)this.current=undefined
   }
   request(id:Music,dim=1,paused=false,movement:Movement='full'){
-    this.movement=id==='promise'?movement:'full'
+    this.movement=id==='promise'||id==='solitude'?movement:'full'
     this.dim=dim
     if(this.paused!==paused){
       if(this.current&&paused)this.fade(this.current,.21)

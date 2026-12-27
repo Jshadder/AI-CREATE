@@ -52,3 +52,19 @@ test('A sample-rate change preserves the waveform and its first derivative acros
     assert.ok(buf.every(Number.isFinite))
   }
 })
+
+import {nocturne,fadeTime,type Nocturne} from '../src/movements.ts'
+test('Four branches of the watch memory start at the correct attacks and have independent loop tails',()=>{
+  let last=0
+  for(const piece of Object.keys(nocturne) as Nocturne[]){
+    const [inlet,outlet]=nocturne[piece]
+    assert.equal(region('solitude',piece),nocturne[piece])
+    assert.equal(startAt('solitude',piece),inlet)
+    assert(inlet>last&&outlet-inlet>18&&outlet<loops.solitude[1])
+    last=outlet
+    assert.equal(startAt('promise',piece),0)
+  }
+  assert.equal(region('solitude','rival'),loops.solitude)
+  assert.equal(startAt('solitude','full'),0)
+  assert(fadeTime('solitude','still','solitude')<.3)
+})

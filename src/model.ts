@@ -2,7 +2,7 @@ import type { Point, Rect } from './math.ts'
 import type { ControlPrefs } from './controls.ts'
 
 export type Zone = 'quay'|'nave'|'garden'|'foundry'|'reef'|'library'|'tower'|'deep'|'opera'|'zephyr'|'palace'
-export type Music = Zone|'promise'|'overture'|'duel'|'final'|'dawn'|'masque'|'tempest'|'kiln'
+export type Music = Zone|'promise'|'solitude'|'overture'|'duel'|'final'|'dawn'|'masque'|'tempest'|'kiln'
 export type Ability = 'drift'|'wing'|'plunge'|'thread'|'chime'|'trace'|'carp'
 export type BossKind = 'warden'|'orchid'|'anvil'|'siren'|'scribe'|'keeper'|'eclipse'|'twin'|'prima'|'alcyon'|'chilong'
 export type MinionKind = 'crab'|'moth'|'pike'|'wisp'|'shell'|'harpy'|'pod'|'hound'|'gunner'|'blade'|'jelly'|'eel'|'mimic'|'quill'|'gargoyle'|'sentry'|'shade'|'chorus'|'pierrot'|'reel'|'raptor'|'lancer'|'ceramic'|'lionfish'|'coil'

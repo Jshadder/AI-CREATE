@@ -7,7 +7,14 @@ export const moments={
   rival:[39.299,137.41],
   window:[137.51,159.67]
 } as const
-export type Movement='full'|keyof typeof moments
+export const nocturne={
+  visitor:[.78,28.977],
+  boarding:[28.99,68.114],
+  still:[68.168,88.006],
+  waltz:[88.02,119.748],
+} as const
+export type Nocturne=keyof typeof nocturne
+export type Movement='full'|keyof typeof moments|Nocturne
 
 export function concert(g:Game):Movement{
   if(g.fight&&g.boss?.kind==='twin')return 'rival'
@@ -16,12 +23,17 @@ export function concert(g:Game):Movement{
 }
 
 export function region(id:Music,movement:Movement='full'):readonly [number,number]{
-  return id==='promise'&&movement!=='full'?moments[movement]:loops[id]
+  if(id==='promise'&&Object.hasOwn(moments,movement))return moments[movement as keyof typeof moments]
+  if(id==='solitude'&&Object.hasOwn(nocturne,movement))return nocturne[movement as Nocturne]
+  return loops[id]
 }
 export function startAt(id:Music,movement:Movement){
-  return id==='promise'&&movement!=='full'?moments[movement][0]:0
+  const window=region(id,movement)
+  return window===loops[id]?0:window[0]
 }
 export function fadeTime(old?:Music,movement:Movement='full',next?:Music){
+  if(next==='solitude'&&movement==='still')return .24
+  if(next==='solitude'&&old==='solitude')return .58
   if(next==='promise'&&movement==='rival')return .153
   if(old==='promise'&&next==='promise')return .42
   if(isBattle(next))return .42
