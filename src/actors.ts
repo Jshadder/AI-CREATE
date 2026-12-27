@@ -1,5 +1,5 @@
 import type { Ctx } from './draw.ts'
-import { canvas, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
+import { canvas, figure, snap, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef, Mob, Hero, BossKind, Species } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign,smooth } from './math.ts'
 import { zones, entry, weapons, monsters, has, mpMax, hpMax } from './catalog.ts'
@@ -75,7 +75,7 @@ function ribbons(c:Ctx,g:Game,x:number,y:number,n:number,t:number,dir:number){
 }
 export function avatar(c:Ctx,g:Game,time:number) {
   const p=g.p,dir=p.face
-  let x=R(p.x),y=R(p.y)
+  let x=snap(p.x),y=snap(p.y)
   const n=heroFrame(p.pose,p.age,p.run,g.s.weapon,p.swing?!p.swing.ground:!p.grounded)
   const key='hero'+n
   shadow(c,g,x,y,20)
@@ -107,12 +107,8 @@ export function avatar(c:Ctx,g:Game,time:number) {
     }
   }
   if(p.streak>4&&g.s.flags.chime)glow(c,x,y-20,21,'#ffefa0',.25)
-  // Dark one-pixel edge and a cold rim keep the silhouette legible against sun and glass.
-  sprite(c,key,x-dir,y+1,dir,1,'#090818',.85)
-  sprite(c,key,x+dir,y,dir,1,'#090818',.81)
-  sprite(c,key,x,y-1,dir,1,'#f8eacc',.57)
   ribbons(c,g,x,y,n,time,dir)
-  sprite(c,key,x,y,dir)
+  figure(c,key,x,y,dir)
   if(p.hurt>.06)sprite(c,key,x,y,dir,1,'#fff4e3',g.settings.flash*.92)
   gleamBlade(c,g,n,x,y,dir,time)
   if(p.parry>0){
@@ -197,7 +193,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
     if(m.dead&&!m.boss||m.x<cx-90||m.x>cx+W+90||m.y<cy-23||m.y>cy+H+112)continue
     const def=monsters[m.kind]
     const f=mobFrame(m)
-    const x=R(m.x), y=R(m.y+(m.boss&&def.fly&&m.state!=='attack'?Math.sin(t*3.5)*1.6:0))
+    const x=snap(m.x), y=snap(m.y+(m.boss&&def.fly&&m.state!=='attack'?Math.sin(t*3.5)*1.6:0))
     const d=m.kind==='eclipse'?1:m.face
     const k=m.kind+f, scale=m.spawn.veteran?1.14:1
     shadow(c,g,x,y,m.w*(m.boss?.94:.79))
@@ -232,10 +228,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
       }
     }
     if(m.kind==='wisp'||m.kind==='jelly'||m.kind==='chorus')glow(c,x,y-m.h*.53,m.h*1.3,def.color,.26)
-    sprite(c,k,x-d,y+1,d,scale,'#090818',.9)
-    sprite(c,k,x+d,y,d,scale,'#090818',.73)
-    sprite(c,k,x,y-1,d,scale,'#f8eacc',m.boss?.39:.264)
-    sprite(c,k,x,y,d,scale)
+    figure(c,k,x,y,d,scale,m.boss?.39:.264)
     if(m.flash>0||m.dying>0){
       const a=m.dying>0?.45+.45*Math.sin(t*36):sat(m.flash*18)
       sprite(c,k,x,y,d,scale,'#fff4e3',a*(g.settings.flash*.7+.28))

@@ -1,7 +1,7 @@
 import {names} from './names.ts'
 import type { Ctx } from './draw.ts'
 import { airAndSilk,footlights } from './loompaint.ts'
-import { canvas, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
+import { canvas, snap, plate, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign } from './math.ts'
 import { zones, entry } from './catalog.ts'
@@ -19,10 +19,9 @@ const motes=Array.from({length:119},(_,i)=>({
   x:rng()*W,y:rng()*H,phase:rng()*TAU,speed:14+47*rng(),size:1.1+rng()*2.4,n:i
 }))
 let vignette:HTMLCanvasElement
-let groundShade:HTMLCanvasElement
-export function paintVignette(c:Ctx,alpha=1) {
+function paintVignette(c:Ctx,alpha=1) {
   if(!vignette){
-    const d=canvas(W,H)
+    const d=plate(W,H)
     d.save();d.translate(W*.5,H*.46);d.scale(W/H*1.1,1.05)
     const f=d.createRadialGradient(0,0,45,0,0,201)
     f.addColorStop(0,'#04051b00');f.addColorStop(.5,'#04051b08');f.addColorStop(.8,'#06071838');f.addColorStop(1,'#03041198')
@@ -31,44 +30,66 @@ export function paintVignette(c:Ctx,alpha=1) {
     rect(d,0,H-39,W,39,gradient(d,0,H-39,0,H,'#01041400','#01041678'))
     vignette=d.canvas
   }
-  const old=c.globalAlpha;c.globalAlpha=old*sat(alpha);c.drawImage(vignette,0,0);c.globalAlpha=old
+  const old=c.globalAlpha;c.globalAlpha=old*sat(alpha);c.drawImage(vignette,0,0,W,H);c.globalAlpha=old
 }
 // Bake the filtered downsample and darkness at authored zoom. Camera scrolling
 // then moves one native-size image instead of resampling a painting per frame.
-const murals=new Map<string,{picture:HTMLCanvasElement;shade:number;source:CanvasImageSource}>()
-export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number){
+const murals=new Map<string,{picture:HTMLCanvasElement;shade:number;source:CanvasImageSource;dim:boolean}>()
+export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,still?:Art){
   const a=images[r.vista||r.zone]||images[r.zone],rng=rnd(seed(r.id))
   const long=r.w>W||r.h>H
   const boss=!!r.boss
   const factor=r.id==='breakwater'?1.092:boss?1.015:long?1.162+rng()*.057:1.075
   const scaleX=r.id==='breakwater'?.975:r.id==='atrium'?.5:.28+rng()*.46
   const width=R(W*factor),height=R(H*factor)
-  const px=R((W-width)*(r.w>W?cx/(r.w-W)*.89+.05:scaleX))
-  const py=R((H-height)*(r.h>H?cy/(r.h-H):.225+rng()*.48))
+  const px=snap((W-width)*(r.w>W?cx/(r.w-W)*.89+.05:scaleX))
+  const py=snap((H-height)*(r.h>H?cy/(r.h-H):.225+rng()*.48))
   if(a){
     const flip=r.id!=='breakwater'&&r.id!=='atrium'&&!boss&&rng()<.405
     const light=r.id==='breakwater'?.11:r.zone==='garden'?.26:r.zone==='tower'?.28:r.zone==='foundry'?.19:r.zone==='nave'?.19:.18
     const shade=clamp(light+(r.dark||0)+(1-g.settings.brightness)*.57,.01,.62)
+    // A single opaque blit performs the mural, tint, edge shading and
+    // (in a fixed arena) the entire static stage. Add enough bleed for
+    // landing recoil so a camera kick cannot expose stale pixels.
+    const gutter=8,dim=g.settings.light
     let base=murals.get(r.id)
-    if(!base||base.shade!==shade||a!==base.source){
-      const d=canvas(width,height,false)
-      d.imageSmoothingEnabled=true;d.imageSmoothingQuality='low'
-      d.drawImage(a,0,0,width,height)
-      rect(d,0,0,width,height,'rgba(5,8,28,'+shade+')')
-      base={picture:d.canvas,shade,source:a}
-      if(murals.size>=8)murals.delete(murals.keys().next().value!)
+    const w=still?W+gutter*2:width,h=still?H+gutter*2:height
+    if(!base||base.shade!==shade||a!==base.source||dim!==base.dim){
+      const d=plate(w,h,false)
+      if(still){
+        rect(d,0,0,w,h,pal[r.zone].void)
+        d.translate(gutter,gutter)
+      }
+      d.save()
+      d.imageSmoothingEnabled=true;d.imageSmoothingQuality='medium'
+      if(flip){d.translate(still?W:width,0);d.scale(-1,1)}
+      d.drawImage(a,still?px:0,still?py:0,width,height)
+      d.restore()
+      const ww=still?W:width,hh=still?H:height
+      rect(d,-gutter,-gutter,w+2*gutter,h+2*gutter,'rgba(5,8,28,'+shade+')')
+      rect(d,0,0,ww,hh,gradient(d,0,hh*.22,0,hh,'#07102500','#09102706','#080a1c61','#040612a1'))
+      if(still){
+        d.drawImage(still.middle,0,0,W,H)
+        if(dim)emitters(d,r,still,0,0,0,true)
+      }
+      d.save()
+      d.scale(ww/W,hh/H)
+      paintVignette(d,r.zone==='deep'?1:.86)
+      d.restore()
+      base={picture:d.canvas,shade,source:a,dim}
+      if(murals.size>=5)murals.delete(murals.keys().next().value!)
       murals.set(r.id,base)
     }
-    if(px>0||py>0||px+width<W||py+height<H)rect(c,0,0,W,H,pal[r.zone].void)
-    if(flip){c.save();c.translate(W,0);c.scale(-1,1)}
-    c.drawImage(base.picture,px,py)
-    if(flip)c.restore()
+    const x=still?-gutter-cx:flip?W-width-px:px,y=still?-gutter-cy:py
+    if(x>0||y>0||x+w<W||y+h<H)rect(c,0,0,W,H,pal[r.zone].void)
+    c.drawImage(base.picture,x,y,w,h)
   }else rect(c,0,0,W,H,pal[r.zone].void)
-  if(g.settings.light){drawShade(c);return}
+  if(g.settings.light)return
   if(r.zone==='quay'){
     if(r.id==='breakwater'||r.id==='customs'){
       const horizon=height*.735+py, moonX=width*.35+px
       c.save();c.globalCompositeOperation='lighter'
+      if(still)clipRect(c,0,0,W,ground(r)-cy)
       glow(c,moonX,height*.256+py,71,'#a1cbff',.28+.038*Math.sin(t*.75))
       for(const pt of motes){
         const y=horizon+(pt.y*.266+t*.45)%69,x=moonX+(pt.x-240)*(.05+(y-horizon)*.0024)
@@ -101,15 +122,6 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number){
     glow(c,W/2,H*.375,104,'#ff91ac',.1+.09*Math.sin(t*.86))
   }
   footlights(c,r,t,cx,cy)
-  drawShade(c)
-}
-function drawShade(c:Ctx){
-  if(!groundShade){
-    const d=canvas(W,210)
-    rect(d,0,0,W,210,gradient(d,0,0,0,205,'#07102500','#09102706','#080a1c61','#040612a1'))
-    groundShade=d.canvas
-  }
-  c.drawImage(groundShade,0,60)
 }
 export function weather(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,near=false){
   const zone=r.zone, fx=g.settings.particles*(g.settings.light?(near?0:.18):1)
@@ -168,7 +180,11 @@ function wheel(c:Ctx,x:number,y:number,size:number,angle:number,alpha=.61) {
 }
 // Keep parallax, changing platforms, wind, water and hazards at full rate.
 const silhouettes=new WeakMap<Art,HTMLCanvasElement>()
-export function structure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,light=false){
+export function structure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,light=false,fixed=false){
+  if(fixed){
+    if(!light)emitters(c,r,a,t,cx,cy,false)
+    return
+  }
   if(light){
     let frame=silhouettes.get(a)
     if(!frame){
@@ -181,7 +197,10 @@ export function structure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,light=
   }else paintStructure(c,r,a,t,cx,cy,false)
 }
 function paintStructure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,all:boolean){
-  c.drawImage(a.middle,0,0)
+  c.drawImage(a.middle,0,0,r.w,r.h)
+  emitters(c,r,a,t,cx,cy,all)
+}
+function emitters(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,all:boolean){
   for(const l of a.lights){
     const {kind,x,y,phase,size}=l
     if(!all&&(x+size<cx||x-size>cx+W||y+size<cy||y-size>cy+H))continue

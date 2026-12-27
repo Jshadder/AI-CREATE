@@ -2,8 +2,13 @@ import type { Room } from './model.ts'
 import {images} from './draw.ts'
 import {makeRoomArt} from './terrain.ts'
 declare const __STUDIO__:string
-export type RoomArt={middle:HTMLCanvasElement|ImageBitmap,ground:HTMLCanvasElement|ImageBitmap,lights:ReturnType<typeof makeRoomArt>['lights']}
+export type RoomArt={middle:HTMLCanvasElement|ImageBitmap,ground?:HTMLCanvasElement|ImageBitmap,lights:ReturnType<typeof makeRoomArt>['lights']}
 const stash=new Map<string,RoomArt>()
+let totalArea=0
+// About 82 MiB of RGBA, independently of how many multi-storey
+// galleries and water layers remain in the neighbourhood.
+const budget=21_500_000
+const area=(a:RoomArt)=>a.middle.width*a.middle.height*(a.ground?2:1)
 const pending=new Set<string>()
 const waiting=new Map<string,Room>()
 const waveBank=new Map<string,Float32Array>()
@@ -18,18 +23,19 @@ export function takeWave(name:string){
 }
 function dispose(a:RoomArt){
   if('close' in a.middle)a.middle.close()
-  if('close' in a.ground)a.ground.close()
+  if(a.ground&&'close' in a.ground)a.ground.close()
 }
 function store(id:string,a:RoomArt) {
   if(stash.has(id)){
     dispose(a)
     return
   }
-  while(stash.size>=12){
+  while(stash.size>1&&(stash.size>=12||totalArea+area(a)>budget)){
     for(const [k,v] of stash)if(k!==live){
-      stash.delete(k);dispose(v);break
+      totalArea-=area(v);stash.delete(k);dispose(v);break
     }
   }
+  totalArea+=area(a)
   stash.set(id,a)
 }
 function stop(){

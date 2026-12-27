@@ -1,5 +1,5 @@
 import type { Ctx } from './draw.ts'
-import { canvas, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken } from './draw.ts'
+import { canvas, plate, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint } from './math.ts'
 import { zones } from './catalog.ts'
@@ -233,7 +233,8 @@ export function staticSurface(c:Ctx,r:Room,s:Surface){
     if(texture&&h>=21){
       const column={quay:['pier','wreck'].includes(r.scheme||'')?0:r.boss?2:1,nave:r.id==='vestry'?2:3,
         garden:r.scheme==='root'?10:4,foundry:5,reef:r.scheme==='cistern'?11:6,library:7,tower:8,opera:7,zephyr:2,palace:7,deep:r.id==='undertow'?10:9}[r.zone]
-      const sx=column%3*256+1,sy=Math.floor(column/3)*128+1,tw=254,th=126
+      const cellW=texture.width/3,cellH=texture.height/4
+      const sx=column%3*cellW+2,sy=Math.floor(column/3)*cellH+2,tw=cellW-4,th=cellH-4
       const w0=metal?111:r.zone==='reef'?129:r.zone==='garden'?123:r.zone==='quay'?126:102
       const n=Math.max(1,R(w/w0)),unit=w/n
       c.imageSmoothingEnabled=true
@@ -311,7 +312,7 @@ function bgProp(c:Ctx,k:string,x:number,y:number,h:number,ratio:number,a=.88,d=1
     // Tint only the newly placed prop by drawing a pre-multiplied silhouette.
     const f=decoration(k,w,h,soft)
     if(d===-1){c.translate(x*2,0);c.scale(-1,1)}
-    c.globalAlpha=a;c.drawImage(f,R(x-w/2),R(y-h))
+    c.globalAlpha=a;c.drawImage(f,R(x-w/2),R(y-h),R(w),R(h))
   }
   c.restore()
 }
@@ -319,7 +320,7 @@ const shades=new Map<string,HTMLCanvasElement>()
 function decoration(k:string,w:number,h:number,a:number){
   const key=k+'-'+R(w)+'-'+R(h)+'-'+R(a*20)
   const old=shades.get(key);if(old)return old
-  const c=canvas(R(w),R(h));tile(c,k,0,0,R(w),R(h))
+  const c=plate(R(w),R(h));tile(c,k,0,0,R(w),R(h))
   c.globalCompositeOperation='source-in';c.globalAlpha=a
   rect(c,0,0,w,h,'#05091e');c.globalAlpha=1
   if(shades.size>148)shades.delete(shades.keys().next().value!)
@@ -361,7 +362,7 @@ function parapet(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,random:()=>nu
 }
 
 export function buildArchitecture(r:Room,lights:Emitter[]){
-  const c=canvas(r.w,r.h),p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
+  const c=plate(r.w,r.h),p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
   const kind=r.scheme||'spire',isArena=!!r.boss
   function light(k:string,x:number,y:number,size=38){lights.push({kind:k,x,y,phase:rand()*TAU,size})}
   function gas(x:number,y:number,h=76){
@@ -600,15 +601,17 @@ export function buildArchitecture(r:Room,lights:Emitter[]){
 }
 function metallic(r:Room){return r.zone==='foundry'||r.zone==='tower'}
 
-export function buildMasonry(r:Room){
-  const c=canvas(r.w,r.h)
+export function buildMasonry(r:Room,c=plate(r.w,r.h)){
   for(const s of r.surfaces)if(!s.key&&!s.period)staticSurface(c,r,s)
   return c.canvas
 }
 export function makeRoomArt(r:Room){
   const lights:Emitter[]=[]
   const middle=buildArchitecture(r,lights)
-  const ground=buildMasonry(r)
+  // Opaque platforms can share the architectural pass in dry rooms.
+  // Water is drawn behind masonry, so wet rooms keep a second layer.
+  const ground=r.pools?.length?buildMasonry(r):undefined
+  if(!ground)buildMasonry(r,middle.getContext('2d')!)
   return {middle,ground,lights}
 }
 

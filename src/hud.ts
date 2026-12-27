@@ -107,6 +107,8 @@ function prompts(ui:Stage,cx:number,cy:number){
     c.restore()
   }
 }
+type BattlePlaque={key:string,c:Ctx}
+let bossPlaque:BattlePlaque|undefined
 function bossBar(ui:Stage){
   const {view:c,g}=ui,b=g.boss
   if(!b)return
@@ -116,37 +118,58 @@ function bossBar(ui:Stage){
   c.save();c.globalAlpha=fade
   const name=monsters[b.kind].name
   const x=110,y=249.75,w=260,mid=y+2.8
-  const tx=240-6*smooth(1-fade)
   const h=5.57
-  rect(c,57,227,366,42,gradient(c,57,229,423,229,'#06091c00','#080e1d9e','#060717ec','#0a101fb6','#06091c00'))
-  caps(c,name,tx,238.49,10.26,C.vellum,'center',1.02,148)
-  const span=Math.min(103,w*.5-measure(c,name,10.3)*.5-name.length*.5-7)
-  for(const d of [-1,1]){
-    const xx=d<0?x:x+w
-    rule(c,d<0?xx+2:xx-span-2,238.9,span,'#daa565',true)
+  const sz=ui.sz
+  if(!bossPlaque||bossPlaque.c.canvas.width!==360*sz){
+    const brush=canvas(360*sz,44*sz)
+    brush.setTransform(sz,0,0,sz,-60*sz,-226*sz)
+    brush.imageSmoothingEnabled=true
+    bossPlaque={c:brush,key:''}
   }
-  chasedRail(c,x,y,w,h,true)
-  enamel(c,x,y,w,h,life,ui.settings.light||ui.settings.flash<=.15,fade)
-  for(const d of [-1,1]){
-    const xx=d<0?x:x+w
-    goldwork(c,'skull',xx+d*9.77,mid,21)
-    if(life.effect>0)glow(c,xx+d*9.77,mid,14,'#ff5e1d',life.effect*.54)
+  const key=b.kind+'|'+life.limit+'|'+life.target
+  const steady=!life.active&&fade>=1
+  const plaque=(c:Ctx)=>{
+    const tx=240-6*smooth(1-fade)
+    rect(c,57,227,366,42,gradient(c,57,229,423,229,'#06091c00','#080e1d9e','#060717ec','#0a101fb6','#06091c00'))
+    caps(c,name,tx,238.49,10.26,C.vellum,'center',1.02,148)
+    const span=Math.min(103,w*.5-measure(c,name,10.3)*.5-name.length*.5-7)
+    for(const d of [-1,1]){
+      const xx=d<0?x:x+w
+      rule(c,d<0?xx+2:xx-span-2,238.9,span,'#daa565',true)
+    }
+    chasedRail(c,x,y,w,h,true)
+    enamel(c,x,y,w,h,life,ui.settings.light||ui.settings.flash<=.15,fade)
+    for(const d of [-1,1]){
+      const xx=d<0?x:x+w
+      goldwork(c,'skull',xx+d*9.77,mid,21)
+      if(life.effect>0)glow(c,xx+d*9.77,mid,14,'#ff5e1d',life.effect*.54)
+    }
+    const yy=y+9.17
+    ln(c,x+1,yy,x+w-1,yy,'#040511',2.55)
+    ln(c,x+1,yy,x+w-1,yy,'#51313a',1.26)
+    for(const cut of phaseCuts(b!.kind)){
+      const xx=x+w*cut
+      ln(c,xx,y-.5,xx,y+h,C.ink,1.2)
+      ln(c,xx+.55,y,xx+.55,y+h,'#ffeebd92',.36)
+      setting(c,xx,y+h+1,1.78,life.ratio>cut?'#ffd878':'#76132f',1.31)
+    }
   }
+  if(steady){
+    const q=bossPlaque
+    if(q.key!==key){
+      q.c.clearRect(60,226,360,44)
+      plaque(q.c)
+      q.key=key
+    }
+    c.drawImage(q.c.canvas,60,226,360,44)
+  }else plaque(c)
   const yy=y+9.17,u=sat(b.stagger)
-  ln(c,x+1,yy,x+w-1,yy,'#040511',2.55)
-  ln(c,x+1,yy,x+w-1,yy,'#51313a',1.26)
   if(u>0){
     const xx=x+1+(w-2)*u
     const col=u>.83?'#fff0b3':'#ffbf65'
     ln(c,x,yy,xx,yy,gradient(c,x,yy,xx,yy,'#b55f35','#f5ad60',col),1.27)
     diamond(c,xx,yy,1.59,col)
     if(u>.83)glow(c,xx,yy,9,'#ffd458',.54+Math.sin(ui.t*8)*.19)
-  }
-  for(const cut of phaseCuts(b.kind)){
-    const xx=x+w*cut
-    ln(c,xx,y-.5,xx,y+h,C.ink,1.2)
-    ln(c,xx+.55,y,xx+.55,y+h,'#ffeebd92',.36)
-    setting(c,xx,y+h+1,1.78,life.ratio>cut?'#ffd878':'#76132f',1.31)
   }
   if(b.stun>.08){
     const w=59

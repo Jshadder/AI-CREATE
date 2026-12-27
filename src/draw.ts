@@ -12,6 +12,17 @@ export function canvas(w:number,h:number,alpha=true){
   const ctx=c.getContext('2d',{alpha})!;ctx.imageSmoothingEnabled=false
   return ctx
 }
+// World units stay constant at every resolution. Static artwork is normally
+// sampled twice per unit. Double density keeps diagonal armour, lattice and
+// hair edges legible while preserving a common pixel grid for moving sprites.
+export const TEXELS=3
+export function plate(w:number,h:number,alpha=true,density=TEXELS){
+  const c=canvas(w*density,h*density,alpha)
+  c.scale(density,density)
+  return c
+}
+export function snap(a:number){return R(a*TEXELS)/TEXELS}
+
 declare global {
   interface Window { __res?: Record<string,string>; __list?:string[] }
 }
@@ -136,16 +147,47 @@ export async function loadImages(on:(i:number,n:number)=>void){
   }))
   await promise
   if(!atlas||!images.cover)throw Error('缺少画集或封面。')
-  // These two silhouettes are shared by the whole cast. Everything else
-  // caches just the rectangle it uses, never another full sprite sheet.
-  maskPage('#090818')
-  maskPage('#f8eacc')
 }
-function maskPage(color:string){
-  if(masks[color])return masks[color]
-  const a=images.atlas,d=canvas(a.width,a.height)
-  d.drawImage(a,0,0);d.globalCompositeOperation='source-in';rect(d,0,0,a.width,a.height,color)
-  return masks[color]=d.canvas
+// A silhouette and its key light travel as one bitmap, preventing a
+// half-pixel flicker during flips and sub-pixel movement. Only the poses
+// which actually enter the viewport need a backing surface.
+const cast=new Map<string,HTMLCanvasElement>()
+const margin=2
+let castPixels=0
+function outlined(k:string,f:number[],rim:number){
+  const stamp=cast.get(k)
+  if(stamp)return stamp
+  const [sx,sy,w,h]=f
+  const d=canvas(w+2*margin,h+2*margin),mask=canvas(w,h)
+  mask.drawImage(atlas,sx,sy,w,h,0,0,w,h)
+  mask.globalCompositeOperation='source-in'
+  rect(mask,0,0,w,h,'#090818')
+  const edge=Math.max(1,Math.floor(f[6]*.6))
+  d.globalAlpha=.91;d.drawImage(mask.canvas,margin-edge,margin+edge)
+  d.globalAlpha=.79;d.drawImage(mask.canvas,margin+edge,margin)
+  rect(mask,0,0,w,h,'#f8eacc')
+  d.globalAlpha=rim;d.drawImage(mask.canvas,margin,margin-edge)
+  d.globalAlpha=1;d.drawImage(atlas,sx,sy,w,h,margin,margin,w,h)
+  while(castPixels>3_200_000&&cast.size){
+    const key=cast.keys().next().value!,old=cast.get(key)!
+    castPixels-=old.width*old.height;cast.delete(key)
+  }
+  castPixels+=d.canvas.width*d.canvas.height
+  cast.set(k,d.canvas)
+  return d.canvas
+}
+export function figure(c:Ctx,k:string,x:number,y:number,face=1,scale=1,rim=.53){
+  const f=frames[k]
+  if(!f||!atlas)return
+  const a=outlined(k,f,rim)
+  const s=scale/f[6]
+  const ox=snap((f[4]+margin)*s),oy=snap((f[5]+margin)*s)
+  const w=snap(a.width*s),h=snap(a.height*s)
+  if(face<0){
+    c.save();c.translate(x,y);c.scale(-1,1)
+    c.drawImage(a,-ox,-oy,w,h)
+    c.restore()
+  }else c.drawImage(a,x-ox,y-oy,w,h)
 }
 // Anchors are authored per pose rather than guessed from the sword tip.
 export function sprite(c:Ctx,k:string,x:number,y:number,face=1,scale=1,color?:string,alpha=1){
@@ -153,22 +195,19 @@ export function sprite(c:Ctx,k:string,x:number,y:number,face=1,scale=1,color?:st
   if(!f||!atlas||alpha<=0)return
   let a=atlas,sx=f[0],sy=f[1]
   if(color){
-    if(masks[color])a=masks[color]
-    else{
-      const id=k+color
-      if(!masks[id]){
-        const d=canvas(f[2],f[3])
-        d.drawImage(atlas,sx,sy,f[2],f[3],0,0,f[2],f[3]);d.globalCompositeOperation='source-in'
-        rect(d,0,0,f[2],f[3],color)
-        masks[id]=d.canvas
-      }
-      a=masks[id];sx=sy=0
+    const id=k+color
+    if(!masks[id]){
+      const d=canvas(f[2],f[3])
+      d.drawImage(atlas,sx,sy,f[2],f[3],0,0,f[2],f[3]);d.globalCompositeOperation='source-in'
+      rect(d,0,0,f[2],f[3],color)
+      masks[id]=d.canvas
     }
+    a=masks[id];sx=sy=0
   }
-  const s=scale/f[6],ox=R(f[4]*s),oy=R(f[5]*s),w=R(f[2]*s),h=R(f[3]*s)
+  const s=scale/f[6],ox=snap(f[4]*s),oy=snap(f[5]*s),w=snap(f[2]*s),h=snap(f[3]*s)
   const old=c.globalAlpha
   if(alpha!==1)c.globalAlpha=old*sat(alpha)
-  x=R(x);y=R(y)
+  x=snap(x);y=snap(y)
   if(face<0){
     c.save();c.translate(x,y);c.scale(-1,1)
     c.drawImage(a,sx,sy,f[2],f[3],-ox,-oy,w,h)

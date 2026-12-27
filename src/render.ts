@@ -5,26 +5,34 @@ import {hpMax} from './catalog.ts'
 import type { Ctx } from './draw.ts'
 import type { Game } from './game.ts'
 import { W,H,TAU,sat,smooth,lerp } from './math.ts'
-import { warmRoom,paintVignette,backdropLayer,weather,structure,doors,liveSurfaces,hazards,objects,nearLayer } from './scenery.ts'
+import { warmRoom,backdropLayer,weather,structure,doors,liveSurfaces,hazards,objects,nearLayer } from './scenery.ts'
 import { loopedShadow } from './loompaint.ts'
 import { avatar,enemies } from './actors.ts'
 import { castArea,particles } from './battlepaint.ts'
-import { R,rect,radial,gradient,glow,ring } from './draw.ts'
+import { R,TEXELS,rect,radial,gradient,glow,ring } from './draw.ts'
 
-export function paintLevel(c:Ctx,g:Game){
+export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS){
+  if(c.canvas.width!==W*density||c.canvas.height!==H*density){
+    c.canvas.width=W*density;c.canvas.height=H*density
+  }
   const r=g.room,a=warmRoom(r), t=g.animTime,p=g.p
   const cam=g.camera,bump=cam.shock
-  const cx=R(cam.x+bump*Math.sin(247*t)),cy=R(cam.y+bump*Math.cos(195*t)+cam.landing)
+  const cx=R((cam.x+bump*Math.sin(247*t))*density)/density
+  const cy=R((cam.y+bump*Math.cos(195*t)+cam.landing)*density)/density
   c.save()
+  c.setTransform(density,0,0,density,0,0)
   c.imageSmoothingEnabled=false
-  backdropLayer(c,r,g,t,cx,cy)
+  // Fixed-view chambers are flattened once. The camera can still kick,
+  // and emitters, moving surfaces and attacks stay live.
+  const fixed=r.w===W&&r.h===H
+  backdropLayer(c,r,g,t,cx,cy,fixed?a:undefined)
   weather(c,r,g,t,cx,cy)
   c.save()
   c.translate(-cx,-cy)
-  structure(c,r,a,t,cx,cy,g.settings.light)
+  structure(c,r,a,t,cx,cy,g.settings.light,fixed)
   doors(c,g,t,cx,cy)
   pools(c,g,t,cx,cy)
-  c.drawImage(a.ground,0,0)
+  if(a.ground)c.drawImage(a.ground,0,0,r.w,r.h)
   liveSurfaces(c,g,t,cx,cy)
   hazards(c,g,t,cx,cy)
   objects(c,g,t,cx,cy)
@@ -42,7 +50,6 @@ export function paintLevel(c:Ctx,g:Game){
   c.restore()
   nearLayer(c,g,t,cx,cy)
   weather(c,r,g,t,cx,cy,true)
-  paintVignette(c,g.room.zone==='deep'?1:.86)
   if(g.red>0||p.hp>0&&p.hp<hpMax(g.s)*.23){
     const a=Math.max((.1+.064*Math.sin(t*5)),g.red*1.49)
     c.globalAlpha=a

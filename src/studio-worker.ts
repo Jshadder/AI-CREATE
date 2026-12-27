@@ -25,8 +25,8 @@ self.onmessage=e=>{
   }else if(kind==='room'){
     const q=makeRoomArt(r)
     const a=q.middle as unknown as OffscreenCanvas,b=q.ground as unknown as OffscreenCanvas
-    const middle=a.transferToImageBitmap(),ground=b.transferToImageBitmap()
-    post({kind,id:r.id,art:{middle,ground,lights:q.lights}},[middle,ground])
+    const middle=a.transferToImageBitmap(),ground=b?.transferToImageBitmap()
+    post({kind,id:r.id,art:{middle,ground,lights:q.lights}},ground?[middle,ground]:[middle])
   }
 }
 
