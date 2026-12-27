@@ -30,6 +30,7 @@ const burnish:Record<Weapon,string>={
   dirge:'别离得太近。再敲三下，这家伙就要醒了。',
   baton:'排练散了，影子还要再跳一曲。这棒子怪得很。',
   bluefin:'小心磕碰。青花瓷上的两尾鱼会咬我。',
+  reed:'我没敢磨掉那两道刻痕。把松了的红线，给你重新系了一遍。',
   glass:'别在太阳底下拔剑。会照见两个你，我怕认错了。'
 }
 type Row={id:Reward;name:string;meta:string;sold?:boolean;locked?:boolean}

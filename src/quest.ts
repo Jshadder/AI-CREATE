@@ -7,6 +7,7 @@ export type Quest=[string,string,string,string,string]
 // same opponent. The hints use only information already discovered.
 function oldFriend(s:Save):[string,string,string[]]{
   const f=s.flags
+  if(f.safeHarbor&&!f.reedMatch)return ['绯留了两把练习剑。回「来潮长堤」最西头，去芦苇丛里赴约。','芦花渡',['breakwater']]
   if(f.safeHarbor)return ['一人一剑。绯说，明天靠窗的位子给她留着。','已靠岸',[]]
   if(f.holdWest)return ['船头的灯动起来了。去双闸西边的停舟渡，和绯一起扳下绞盘。','最后一条缆绳',['quayside']]
   if(f.holdEast)return ['第二道剑光更高。敲钟以后跳上短台，等剑光贴近金环，格返。','双闸  1 / 2',['tideglass']]
@@ -56,7 +57,7 @@ export function journalEntries(s:Save,room:string,guide=true){
     }
     if(s.flags.oath||s.flags.sawBoat||s.flags.parted||s.flags.twin){
       const [hint,stage]=oldFriend(s)
-      list.push(['靠窗的位子',hint,'twin',stage,s.flags.safeHarbor?'十二个人都上了岸。戴上月蚀怀表，格返或贴身闪避时，绯还会接上第二剑。':''])
+      list.push(['靠窗的位子',hint,'twin',stage,s.flags.safeHarbor?(s.flags.reedMatch?'两把练习剑上，都有她亲手系的红绳。':'十二个人都上了岸。去来潮长堤西头找绯过招。')+'戴上月蚀怀表，格返或贴身闪避时，绯还会接上第二剑。':''])
     }
     return list
 }

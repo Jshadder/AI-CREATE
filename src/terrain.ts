@@ -229,7 +229,7 @@ export function staticSurface(c:Ctx,r:Room,s:Surface){
           for(let j=0;j<2;j++)line(c,start+3,y+22+j,start+size-6,y+44+j,j?p.shade:p.chip)
           for(let j=0;j<2;j++)line(c,start+3,y+44+j,start+size-6,y+22+j,j?p.shade:p.chip)
           tile(c,'objects10',start+size*.5-8,y+25,16,16,1,.67)
-        }else if (r.zone==='quay'&&['pier','wreck'].includes(r.scheme||'')){
+        }else if (r.zone==='quay'&&['pier','wreck','rushes'].includes(r.scheme||'')){
           for(let j=0;j<3;j++){
             rect(c,start,y+19+j*8,size-1,6,p.edge);rect(c,start,y+20+j*8,size-1,1,p.stone)
             line(c,start+6,y+25+j*7,start+size-8,y+24+j*7,p.ink)
@@ -385,6 +385,7 @@ function parapet(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,random:()=>nu
 
 export function buildArchitecture(r:Room,lights:Emitter[]){
   const c=plate(r.w,r.h),p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
+  if(r.id==='rushes')return c.canvas
   const kind=r.scheme||'spire',isArena=!!r.boss
   function light(k:string,x:number,y:number,size=38){lights.push({kind:k,x,y,phase:rand()*TAU,size})}
   function gas(x:number,y:number,h=76){

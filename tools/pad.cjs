@@ -64,7 +64,7 @@ function steps(){
       events[view()]=(events[view()]||0)+1
       log.push(old+' -> '+status())
     }
-    if(paint||!ui.playing&&ui.changed){app.draw();draws++}
+    if(paint||!ui.inField&&ui.changed||!ui.playing&&view()!==old){app.draw();draws++}
  }
  function release(mask=0){
     update(mask,ui.playing?0:1/60)
@@ -172,9 +172,9 @@ function steps(){
      sensor.pad.axes[2]=k&Key.swap?.97:0
      for(let i=0;i<n;i++){
         const g=ui.g
-        if(!ui.playing){
+        if(!ui.inField){
           auto(ops[cur+1]?.k)
-          if(!ui.playing){
+          if(!ui.inField){
             blocked++
             ok(['shop','travel','final'].includes(view()),'unexpected screen')
             continue
@@ -212,6 +212,7 @@ function steps(){
    for(const field of ['level','xp','coins','ore','health','soul','vials','shards','scales','names','verses','sigils','deaths','kills','parries','duets','reserve','tracking','bestChain','current','weapon','art','charms','rank','inventory','map','records','known','endings']){
      ok(JSON.stringify(s[field])===JSON.stringify(result[field]),'mismatch '+field+' '+JSON.stringify(s[field])+' vs '+JSON.stringify(result[field]))
    }
+   for(const field of ['reedMatch','reedPerfect','safeHarbor','returnedSword'])ok(!!s.flags[field]===!!result.flags[field],'mismatch '+field)
    ok(route.join(',')===visits.join(','),'route mismatch')
    ok(sensor.rumble>0,'no vibration commands')
    ok(ui.audio.errors.size===0,'audio error')

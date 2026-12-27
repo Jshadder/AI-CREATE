@@ -1,23 +1,23 @@
 import type {Stage} from './ui.ts'
-import {C,text,rule,panel,corner,chip} from './letter.ts'
-import {W,H,sat,clamp} from './math.ts'
-import {Key} from './controls.ts'
+import {C,text} from './letter.ts'
+import {clamp} from './math.ts'
+import {Key,finger} from './controls.ts'
 import type {Action} from './controls.ts'
-import {dot,ring,ln,diamond,polygon,rect,stroke} from './draw.ts'
-interface Button {key:Action;x:number;y:number;r:number;label:string}
+import {dot,ring,ln,diamond,polygon,gradient} from './draw.ts'
+interface Button {key:Action;x:number;y:number;r:number}
 const buttons:Button[]=[
-  {key:'jump',x:450,y:216,r:18,label:'跃'},
-  {key:'attack',x:405,y:237,r:20,label:'剑'},
-  {key:'dash',x:361,y:234,r:14,label:'闪'},
-  {key:'art',x:410,y:190,r:14,label:'术'},
-  {key:'parry',x:451,y:168,r:13,label:'返'},
-  {key:'heal',x:368,y:197,r:12,label:'药'},
-  {key:'trace',x:330,y:196,r:12,label:'影'},
-  {key:'hook',x:326,y:231,r:13,label:'索'},
-  {key:'use',x:451,y:127,r:12,label:'查'},
-  {key:'swap',x:411,y:148,r:11,label:'换'},
-  {key:'menu',x:454,y:58,r:10,label:'停'},
-  {key:'map',x:422,y:58,r:10,label:'图'}
+  {key:'jump',x:450,y:216,r:18},
+  {key:'attack',x:405,y:237,r:20},
+  {key:'dash',x:361,y:234,r:14},
+  {key:'art',x:410,y:190,r:14},
+  {key:'parry',x:451,y:168,r:13},
+  {key:'heal',x:368,y:197,r:12},
+  {key:'trace',x:330,y:196,r:12},
+  {key:'hook',x:326,y:231,r:13},
+  {key:'use',x:451,y:127,r:12},
+  {key:'swap',x:411,y:148,r:11},
+  {key:'menu',x:454,y:58,r:10},
+  {key:'map',x:422,y:58,r:10}
 ]
 export class Touchpad {
   stage:Stage
@@ -36,7 +36,8 @@ export class Touchpad {
     this.stage.pad.touch(0)
   }
   visible({key}:Button){
-    const ui=this.stage,drill=ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    const ui=this.stage,drill=ui.top.reeds||ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    if(ui.top.reeds)return key==='map'||key==='menu'||key==='parry'||key==='attack'||key==='dash'||key==='jump'
     if(ui.top.watch){
       if(ui.top.watch.book)return false
       if(key==='use')return ui.top.watch.place==='reply'
@@ -93,11 +94,23 @@ export class Touchpad {
       const etude=ui.top.etude,study=ui.top.rehearsal||etude
       if(!this.visible(b))continue
       const h=ui.pad.touchBits&Key[b.key]
-      c.globalAlpha=h?.86:b.r<11?.61:.485
-      dot(c,b.x,b.y,b.r,h?'#795030':'#060e24')
-      ring(c,b.x,b.y,b.r-.45,h?C.gold:C.silver,.87)
-      ring(c,b.x,b.y,b.r-2,C.edge,.43)
-      text(c,ui.top.watch?(b.key==='art'?'表':b.key==='use'?'钟':b.key==='menu'?'退':b.key==='map'?'重':b.label):study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':b.label):b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
+      const label=finger[b.key]!
+      const lesson=ui.top.reeds
+      const expected=!!lesson&&lesson.state==='ready'&&['parry','dash','attack'][lesson.round]===b.key
+      const due=expected&&lesson!.wait<.45
+      const active=expected||h
+      const col=active?C.gold:b.key==='parry'?'#ffdd93':b.key==='dash'?'#ffae9a':b.key==='heal'?'#98eab7':b.key==='art'?'#89ddff':C.silver
+      const {x,y,r}=b
+      c.globalAlpha=h?.91:due?.9:expected?.76:b.r<11?.67:.54
+      dot(c,x,y,r,gradient(c,x,y-r,x,y+r,...(h?['#ba883d','#49202b','#9c5e2d']:['#38446c','#060a21','#151c32'])))
+      ring(c,x,y,r-.45,col,active?1.04:.71)
+      ring(c,x,y,r-2.17,C.edge,.48)
+      ring(c,x,y,r-1.76,h?'#ffeda9':'#c5e3ff99',.58,3.6,5.73)
+      if(r>11){
+        for(const d of [-1,1])diamond(c,x+r*d,y,1.26,col)
+      }
+      if(due)ring(c,x,y,r+1.7+Math.max(0,lesson!.wait-.08)*14,col,1.24)
+      text(c,ui.top.reeds?(b.key==='menu'?'退':b.key==='map'?'重':label):ui.top.watch?(b.key==='art'?'表':b.key==='use'?'钟':b.key==='menu'?'退':b.key==='map'?'重':label):study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':label):label,b.x,b.y,b.r>15?11.5:8.86,C.white,'center')
     }
     c.globalAlpha=.49
     const x=a.x,y=a.y

@@ -29,6 +29,7 @@ function plate(ui:Stage,title:string){
   clipRect(c,x,y,w,h)
   c.imageSmoothingEnabled=true
   if(k==='moon')backdrop(c,'handoff',x,y,w,h,true,.5)
+  else if(k==='reed')backdrop(c,'letters',x,y,w,h,true,.54)
   else if(img){
     const b=img.width/2,cut=3+12*(1-ease(age/.82))
     c.drawImage(img,(i&1)*b+cut,cut,b-cut*2,img.height-cut*2,x,y,w,h)

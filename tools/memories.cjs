@@ -33,19 +33,19 @@ run(async({page,at,advance,tap,shot,dir})=>{
   // Check later branches with a separate seed. Confirm a reread cannot
   // restart a boss, award another watch or close the original sluices.
   await at(()=>{
-    const events=['first/0','lunch/0','watch/0','boat/1','shore/3','duel/3','palm/135','reed/135','crown/135','twelve/167','question/167'].map(k=>'watch/'+k)
+    const events=['first/0','lunch/0','watch/0','boat/1','shore/3','duel/3','palm/135','reed/135','crown/135','twelve/167','question/167','letters/167'].map(k=>'watch/'+k)
     begin('lantern',184,222,47,{events,flags:{opened:true,answered:true,meal:true,warden:true,twin:true,towerOpened:true,safeHarbor:true,holdEast:true,holdWest:true}})
     go('journal',{tab:3})
   })
   const before=await snapshot()
   const chapters=[]
-  for(let i=0;i<11;i++){
+  for(let i=0;i<12;i++){
     if(i)await key(13)
     await key(0)
     const [view,id]=await pageTag()
     chapters.push(id)
     assert.equal(view,'dialogue')
-    if(['watch','palm','duel','reed'].includes(id)){
+    if(['watch','palm','duel','reed','letters'].includes(id)){
       await at(()=>{u.top.step=u.top.lines.length-1;u.top.full=true})
       await shot(id,21)
     }
@@ -54,7 +54,7 @@ run(async({page,at,advance,tap,shot,dir})=>{
     assert.equal((await pageTag())[0],'journal')
     assert.equal(await snapshot(),before)
   }
-  assert.equal(new Set(chapters).size,11)
+  assert.equal(new Set(chapters).size,12)
   // The upper right prompt is split into two hit regions.
   await key(0)
   const box=await page.locator('#frame').boundingBox()

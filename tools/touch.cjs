@@ -64,6 +64,35 @@ fs.mkdirSync(dir,{recursive:true})
   await snap('gear')
   assert.equal((await tap(457,254)).view,'pause')
   assert.equal((await tap(465,253)).view,'play')
+  await p.evaluate(()=>{
+    const a=__dv.app,s=__dv.fresh(1)
+    s.current='breakwater';s.flags={opened:true,safeHarbor:true,twin:true,drift:true}
+    s.start={x:122,y:222}
+    a.ui.start(s);a.draw()
+  })
+  await advance(60)
+  assert.equal((await tap(451,127,33)).view,'dialogue')
+  assert.equal((await tap(451,14,12)).view,'reeds')
+  const steps=[[451,168],[361,234],[405,237]]
+  for(let i=0;i<3;i++){
+    await p.evaluate(n=>{
+      const a=__dv.app
+      let count=0
+      while(a.ui.top.reeds&&(a.ui.top.reeds.round!==n||a.ui.top.reeds.wait>.15)&&++count<900)a.advance(1/60,false)
+      if(count>=900||!a.ui.top.reeds)throw Error('Missing round '+n)
+      a.draw()
+    },i)
+    await snap('reeds'+i)
+    await send('Start',steps[i])
+    await advance(11)
+    await send('End')
+    await advance(18)
+    assert.equal(await p.evaluate(()=>__dv.app.ui.top.reeds.state),'met')
+  }
+  assert.equal((await advance(314)).view,'dialogue')
+  assert.equal((await tap(449,14,66)).view,'get')
+  assert.equal((await tap(268,226,12)).view,'play')
+  assert.equal(await p.evaluate(()=>__dv.app.ui.s.weapon),'reed')
   assert.deepEqual(errors,[])
   console.log('PASS touchscreen',fresh,walk,leap,hit,chart,pause)
  }finally{await b.close()}

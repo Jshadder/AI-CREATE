@@ -35,6 +35,7 @@ export const weapons:Record<Weapon,Entry & {power:number; speed:number; reach:nu
   baton:{name:'紫弦弓',detail:'舞者的指挥棒，末击会在影子的位置追加一圈回旋斩。',power:17,speed:1.15,reach:48,crit:8,gain:5,icon:63,color:'#f6b5fd'},
   bluefin:{name:'鲤切',detail:'窑火淬炼的青花瓷刀。连击末段唤出两尾游鱼，追击近处的敌人。',power:19,speed:.97,reach:55,crit:9,gain:6,icon:69,color:'#80c9ff'},
   tutor:{name:'听潮匕',detail:'旧水手学舍的传习短剑，格返追击更强。命中后趁剑尖闪金光换装，可与另一把武器合鸣。',power:11,speed:1.22,reach:40,crit:13,gain:6,icon:6,color:'#ffe689'},
+  reed:{name:'苇间书',detail:'末击与反击会在原地留下一剑。下一拍，有人接上。',power:14,speed:1.07,reach:53,crit:8,gain:4,icon:72,color:'#96f7bb'},
   glass:{name:'黎明玻璃',detail:'两道重叠的刃。生命过半时，末击迸发穿透的月光。',power:18,speed:1.06,reach:52,crit:10,gain:6,icon:5,color:'#a4f7f9'},
 }
 export const arts:Record<Art,Entry & {cost:number,cd:number,base:number}> = {

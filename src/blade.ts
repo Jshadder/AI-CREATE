@@ -37,6 +37,15 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
       edge(0,0,end-4,l,col)
       edge(end-4,l,end,0,'#fffcd2')
       edge(0,-l,end-2,-l,'#ffd18a')
+    }else if(w==='reed'){
+      polygon(c,[ox,oy,px(4,-1.41),py(4,-1.41),X,Y,px(4,1.44),py(4,1.44)],'#299879','#182838',.71)
+      edge(0,-.7,end,0,'#f6ffe0');edge(3,.86,end,0,col)
+      for(const f of [.17,.42,.67])edge(end*f,-1,end*f+.63,1,'#ffda86')
+      diamond(c,ox,oy,1.88,'#da4d32','#fff4b4')
+      const sy=oy+(fast?3:5),dx=ox-d*(5.5+1.7*Math.sin(8*t))
+      ln(c,ox,oy,ox-1.62*d,sy,'#8a1836',1.58)
+      ln(c,ox-1.62*d,sy,dx,sy+Math.sin(12*t),'#ff6549',1.22)
+      dot(c,dx,sy+Math.sin(12*t),.87,'#ffd893')
     }else if(w==='tutor'){
       polygon(c,[ox,oy,px(3,1.9),py(3,1.9),X,Y,px(3,-1.94),py(3,-1.94)],'#9e5b39','#411e28',.74)
       edge(0,-1,end,0,'#ffee9b');edge(2,1,end,0,'#e9e3cc')

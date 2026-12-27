@@ -1,6 +1,6 @@
 import type {Flags,Line,Save} from './model.ts'
 import type {Movement} from './movements.ts'
-import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier,reed} from './vows.ts'
+import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier,reed,afterReeds} from './vows.ts'
 
 // Store only the choices that determine different lines, never dialogue text
 // or commands. Do not infer a conversation from a room visit or boss kill.
@@ -20,6 +20,7 @@ const chapters={
   reed:{title:'芦苇剑',room:'无影舞台',art:'reed',movement:'window',lines:reed},
   crown:{title:'指针又走了',room:'天衡之座',art:'watch',movement:'window',lines:theCrown},
   twelve:{title:'十一，十二',room:'停舟渡',art:'quayside',movement:'window',lines:homeward},
+  letters:{title:'明天',room:'芦花渡',art:'letters',movement:'window',lines:()=>afterReeds},
   question:{title:'站在哪边',room:'停舟渡',art:'quayside',movement:'window',lines:()=>byThePier}
 } satisfies Record<string,Episode>
 type ID=keyof typeof chapters

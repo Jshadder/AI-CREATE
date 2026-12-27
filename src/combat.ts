@@ -150,6 +150,9 @@ export function doSwing(g:Game,a:Attack){
       g.sound('fish',p.x,.61,.91)
       for(const i of [-1,1])fireShot(g,p.x+p.face*10,p.y-21,p.x+p.face*40,p.y-61+i*22,225,Math.round(atk(s)*.53),'fish',true,i>0?'#ff9865':'#a3f2ff',{homing:6.67,radius:6,life:1.25})
     }
+    if((a.kind==='finish'||a.kind==='counter')&&s.weapon==='reed'){
+      danger(g,a.dir>0?p.x-6:p.x-65,p.y-38,71,36,Math.round(atk(s)*.85),'reed','hero',beat,.19,blade.color,false,true,a.dir)
+    }
     if(a.kind==='finish'&&s.weapon==='glass'&&p.hp>hpMax(s)/2){
       fireShot(g,p.x+p.face*14,p.y-21,p.x+p.face*120,p.y-21,365,Math.round(atk(s)*.79),'echo',true,'#d8ffff',{radius:14,pierce:5,life:1.05})
     }
@@ -433,6 +436,11 @@ export function simulateShots(g:Game,dt:number){
         g.burst(r.x+r.w*.5,r.y+r.h,r.color,8,152,'streak',-Math.PI/2,1.22,38,1,.4)
         g.sound('burst',r.x+r.w*.5,.49,1+r.w*.002)
         g.shake(1.04)
+      }
+      if(r.kind==='reed'&&r.player){
+        const end=r.dir>0?r.x+r.w:r.x
+        g.sound('slash',end,.44,1.52)
+        g.burst(end,r.y+r.h*.5,r.color,5,58,'petal',r.dir>0?0:Math.PI,1.67,54,1.45,.32)
       }
       if(r.kind==='hymn')g.burst(r.x+r.w*.5,r.y+r.h*.5,r.color,4,124,'note',-1.57,TAU,-16,1.92,.38,true)
       if(r.player){

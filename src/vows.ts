@@ -31,7 +31,8 @@ export const handoff:Line[]=[
 export const byThePier:Line[]=[
   fei('这回倒是没喂鱼。只是有个孩子问我，我们两个哪个才是水里的那一个。','fei','quayside'),
   mio('你怎么说？','quayside'),
-  fei('我说，看你站在哪边。','fei','quayside')
+  fei('我说，看你站在哪边。','fei','quayside'),
+  fei('明天去长堤的西头吧。我带了两把剑。','fei','quayside')
 ]
 export const waterline:Line[]=[
   mio('绯！他们怎么一动也不动？','lifeboat'),
@@ -98,6 +99,29 @@ export function homeward(s:Pick<Save,'flags'>):Line[]{return [
   fei(s.flags.eclipse?'晚到了这么久，饭还热吗？':'怀表还给你。碰上躲不开的剑，就敲一下表盖。','fei','quayside','one'),
   mio(s.flags.eclipse?'靠窗那个位子，谁也没动。':'你接第二下。','quayside','two')
 ]}
+
+export function inviteReeds(s:Pick<Save,'flags'>):Line[]{
+  if(s.flags.reedMatch)return [
+    fei('输了的人去买早饭。','fei','letters'),
+    mio('要是还分不出来呢？','letters'),
+    fei('那就各买一份。','fei','letters','two')
+  ]
+  return [
+    mio(s.flags.returnedSword?'你种的那一丛，比我都高了。':'十年了。这片芦苇还在。','reed'),
+    fei('说好了第二天来。你把这个「明天」拖得好长。','fei','reed'),
+    mio('带剑了。','rushes'),
+    fei('跟小时候一样，三招。芦花落地之前，不许碰疼对方。','fei','rushes','one')
+  ]
+}
+export const afterReeds:Line[]=[
+  mio('第三招，你以前总抢在我前面。','rushes'),
+  fei('那时候我以为，赢你一次，就能站到水面上来。','fei','reed'),
+  mio('现在呢？','letters'),
+  fei('站在这儿才知道，原来你每次都在等我。','fei','letters'),
+  fei('伸手。给你系牢一点。','fei','letters'),
+  mio('明天还来吗？','letters'),
+  fei('明天。','fei','letters','two')
+]
 
 export function theCrown(s:Pick<Save,'flags'>):Line[]{
   if(!s.flags.twin)return []

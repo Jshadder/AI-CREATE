@@ -33,7 +33,7 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
     if(weapon==='dirge')return 38
     return breath[Math.floor(age*5.4)%breath.length]
   }
-  if(pose==='ready')return weapon==='dirge'?39:weapon==='needle'||weapon==='tutor'?84:1
+  if(pose==='ready')return weapon==='dirge'?39:weapon==='needle'||weapon==='tutor'||weapon==='reed'?84:1
   if(pose==='guard')return age<.034?72:age<.153?73:72
   if(pose==='dash')return age<.024?76:age<.076?77:age<.128?78:79
   if(pose==='drink')return age<sip.draw?56:age<sip.tip?57:age<sip.lower?58:59
@@ -57,7 +57,7 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
       air&&(pose==='upper'||pose==='rise')?[88,89,90,90,91,91,68]:
       weapon==='dirge'&&heavy[pose]?heavy[pose]:
       air&&['cut','rise','finish','counter'].includes(pose)?midair:
-      (weapon==='needle'||weapon==='tutor')&&thrusts[pose]?thrusts[pose]:light[pose]
+      (weapon==='needle'||weapon==='tutor'||weapon==='reed')&&thrusts[pose]?thrusts[pose]:light[pose]
     const live=strikeStart(pose)
     if(age<live)return key[0]
     return key[1+clamp(Math.floor((age-live)*6/(1-live)),0,5)]

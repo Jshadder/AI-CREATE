@@ -14,6 +14,11 @@ export const holding = (f:Frame,k:Action) => (f.held & Key[k]) !== 0
 export const labels:Partial<Record<Action,string>> = {
   left:'左移',right:'右移',up:'向上',down:'下蹲',jump:'跳跃',attack:'挥剑',dash:'闪避',art:'奏术',parry:'格返',heal:'饮药',hook:'牵星',use:'互动',menu:'暂停',map:'地图',trace:'留影',swap:'换装'
 }
+// A field prompt must name the actual circle under the player's thumb.
+export const finger:Partial<Record<Action,string>>={
+  left:'←',right:'→',up:'↑',down:'↓',jump:'跃',attack:'剑',dash:'闪',art:'术',parry:'返',heal:'药',
+  hook:'索',use:'查',menu:'停',map:'图',trace:'影',swap:'换'
+}
 export const binds = Object.keys(labels) as Action[]
 export type Mapping = Partial<Record<Action,string>>
 export interface ControlPrefs {
@@ -176,6 +181,7 @@ export class Input {
   }
   mode(d:Device){if(d!==this.device){this.device=d; this.onDevice()}}
   name(a:Action,context:'auto'|'menu'|'field'='auto'){
+    if(this.device==='touch'&&(context==='field'||context==='auto'&&this.playing)&&finger[a])return finger[a]!
     if(context==='menu'||context==='auto'&&!this.playing&&(a==='menu'||a==='map'||a==='up'||a==='down'||a==='left'||a==='right')){
       menuPrefs.glyphs=this.prefs.glyphs
       return shown(menuPrefs,this.device,this.padID,a)

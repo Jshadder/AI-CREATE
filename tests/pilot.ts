@@ -1,5 +1,6 @@
 // All movement and combat are performed through the input buttons consumed by
 // the retail game. Decisions from a menu call the same methods as its UI.
+import {Reeds} from '../src/reeds.ts'
 import {Game,overview} from '../src/game.ts'
 import {DT,clamp,sat,sign,sq,dist2,timeText} from '../src/math.ts'
 import {Key} from '../src/controls.ts'
@@ -349,6 +350,31 @@ export class Pilot {
     this.ready();this.idle(3)
     if(g.lesson||!this.s.flags[guard?'pupil':'concert'])this.fail('Practice not cleared')
   }
+  returnSword(){
+    const hilt=this.g.partner?.hilt
+    if(!hilt)this.fail('Missing sword')
+    if(Math.abs(this.x-hilt.x)>32)this.walk(hilt.x)
+    this.interact('friend')
+    if(!this.s.flags.returnedSword)this.fail('Sword not returned')
+  }
+  reeds(){
+    if(this.menu!=='reeds')this.fail('Missing invitation')
+    const a=new Reeds(this.g.settings,this.s.mode==='story')
+    let held=0
+    // Record the drill inputs just like the main route. The time spent
+    // here is not added to the journey or the world AI clock.
+    for(let i=0;i<2600&&!a.finished;i++){
+      const bits=a.wait<.143&&a.wait>.057?[K.parry,K.dash,K.attack][a.round]:0
+      a.step({axis:0,press:bits&~held,release:held&~bits,held:bits})
+      this.stepLog(bits)
+      held=bits
+    }
+    if(!a.finished||!a.perfect)this.fail('Missed a movement')
+    this.g.endReeds(a.perfect)
+    this.menu=''
+    this.receive()
+    this.held=0
+  }
   run(ops:string){
     for(const token of ops.trim().split(/\s+/).filter(Boolean)){
       const m=token.match(/^(\D+?)(-?[0-9]+)?(?:,([0-9]+))?(?:,([0-9]+))?$/)
@@ -373,6 +399,8 @@ export class Pilot {
         case 'a':this.walk(n,true);break
         case 'practice':this.learn();break
         case 'answer':this.respond();break
+        case 'sword':this.returnSword();break
+        case 'reeds':this.reeds();break
         case 'R':this.exit(1);break
         case 'L':this.exit(-1);break
         case 'r':this.exit(1,false);break

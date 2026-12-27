@@ -179,6 +179,28 @@ function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
       star(c,px,y+7,5,'#ffefbf')
     }
   }
+  if(k==='reed'&&r.player){
+    const d=r.dir,bx=d>0?x:x+w,sy=yy-4,q=sat(r.age/r.delay),foot=y+h+2
+    const early=r.age<r.delay,red=col==='#ffad88'
+    const px=bx+d*(early?6:8+13*ease(u))
+    const key=red?'fei'+(early?25:26):'hero'+(early?(q<.57?84:85):86)
+    sprite(c,key,px,foot,d,1,col,(.16+.37*q)*sat(2*v))
+    if(early){
+      ln(c,bx,sy,bx+d*w*q,sy,col+'84',.55)
+      star(c,bx+d*w*q,sy,3.44,col)
+    }else{
+      c.save();c.globalAlpha*=sat(v*2.2)
+      const tip=bx+d*w,span=5.8*v
+      polygon(c,[px+d*9,sy,px+d*23,sy-span,tip,sy,px+d*24,sy+span],col+'a4')
+      ln(c,px+d*4,sy,tip,sy,'#fffde1',1.44)
+      star(c,tip,sy,7.8*v,col)
+      if(fine){
+        for(const s of [-1,1])ln(c,px+d*13,sy+span*s*1.38,tip-d*7,sy+span*s*.48,col,.7)
+      }
+      c.restore()
+    }
+    return
+  }
   if(k==='fire'&&r.player){
     kindle(c,r,fine,t)
     if(r.age<r.delay)return

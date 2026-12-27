@@ -7,7 +7,7 @@ export type Ability = 'drift'|'wing'|'plunge'|'thread'|'chime'|'trace'|'carp'
 export type BossKind = 'warden'|'orchid'|'anvil'|'siren'|'scribe'|'keeper'|'eclipse'|'twin'|'prima'|'alcyon'|'chilong'
 export type MinionKind = 'crab'|'moth'|'pike'|'wisp'|'shell'|'harpy'|'pod'|'hound'|'gunner'|'blade'|'jelly'|'eel'|'mimic'|'quill'|'gargoyle'|'sentry'|'shade'|'chorus'|'pierrot'|'reel'|'raptor'|'lancer'|'ceramic'|'lionfish'|'coil'
 export type Species = MinionKind | BossKind
-export type Weapon = 'fork'|'needle'|'sabre'|'dirge'|'coral'|'glass'|'baton'|'bluefin'|'tutor'
+export type Weapon = 'fork'|'needle'|'sabre'|'dirge'|'coral'|'glass'|'baton'|'bluefin'|'tutor'|'reed'
 export type Art = 'tide'|'petal'|'ember'|'hymn'|'mirror'|'squall'
 export type Charm = 'ash'|'thorn'|'kite'|'shellguard'|'brine'|'seal'|'net'|'clapper'|'ruby'|'eye'|'lark'|'moon'|'chart'|'familiar'|'thimble'|'cumulus'|'pearl'
 export type Gear = Weapon | Art | Charm
@@ -175,5 +175,5 @@ export interface Line extends Dialogue {on?:string; art?:string; bell?:'one'|'tw
 export interface Msg { title:string; desc?:string; icon?:string; age:number; life:number; tone?:string }
 export interface AudioEvent { name:string; x?:number; intensity?:number; pitch?:number; vol?:number; pan?:number }
 export interface HeroCue { key:string; sec:number }
-export type Command = { type:'dialogue', lines:Line[], then?:string } | {type:'save'|'death'|'shop'|'pause'|'map'|'travel'|'final'|'codex'|'retry'|'open'|'secret'|'brief'|'score',key?:string} | {type:'get',key:string,then?:string} | {type:'boss',key:BossKind} | {type:'scene',key:string}
+export type Command = { type:'dialogue', lines:Line[], then?:string } | {type:'save'|'death'|'shop'|'pause'|'map'|'travel'|'final'|'codex'|'retry'|'open'|'secret'|'brief'|'score'|'reeds',key?:string} | {type:'get',key:string,then?:string} | {type:'boss',key:BossKind} | {type:'scene',key:string}
 

@@ -15,6 +15,7 @@ import {recital,recap,interval,counter} from './recital-paint.ts'
 import {RecitalGame} from './recital.ts'
 import {path,itinerary} from './westbank.ts'
 import {watchScreen,paintFei,stubs} from './nightpaint.ts'
+import {reedField,reedScreen} from './reedpaint.ts'
 import {studyScreen} from './studypaint.ts'
 import {training} from './mirrorpaint.ts'
 import {Touchpad} from './touch.ts'
@@ -32,7 +33,7 @@ import {fresh,defaults} from './save.ts'
 
 declare const __DEV__:boolean
 const paint:Record<View,(ui:Stage)=>void>={
-  training,tickets:stubs,watch:watchScreen,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
+  reeds:reedScreen,training,tickets:stubs,watch:watchScreen,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
   story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
   padcheck:checkScreen,settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
   pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
@@ -52,11 +53,13 @@ function chooseMusic(ui:Stage){
   if(g&&p.view==='story'&&p.key==='duet'&&p.step===3&&(p.screening?p.screening.extra?.bg==='breakfastWindow':g.s.flags.safeHarbor)){
     theme='promise';movement='window'
   }
+  if(p.reeds||p.view==='dialogue'&&p.then==='reeds'){theme='promise';movement='friendship'}
+  if(p.view==='dialogue'&&p.lines.some(l=>l.art==='letters')&&p.then!=='reeds'){theme='promise';movement='window'}
   if(p.memory){theme='promise';movement=p.memory.movement}
   if(p.view==='music'){advanceRecord(ui);theme=scores[p.index];movement='full'}
   if(p.view==='tickets'){theme='solitude';movement='visitor'}
   if(p.watch){theme='solitude';movement=p.watch.movement}
-  const dim=!g||p.watch||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
+  const dim=!g||p.watch||p.reeds||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
   if(p.view==='music'&&p.index!==ui.musicCursor){
     ui.musicCursor=p.index
     ui.trackAt=ui.t+.115
@@ -77,7 +80,7 @@ function chooseMusic(ui:Stage){
   }
 }
 const playBackdrop=new Set<View>(['padcheck','play','dialogue','pause','interval','get','death'])
-const animated=new Set<View>(['play','training','etude','watch','title','recap','music','bind','dialogue','story','credits','get','death'])
+const animated=new Set<View>(['play','training','reeds','etude','watch','title','recap','music','bind','dialogue','story','credits','get','death'])
 function performanceError(e:unknown){
   console.error(e)
   const el=document.getElementById('start')!
@@ -141,7 +144,7 @@ export class App {
     input.poll()
     if(!ui.inField)this.touch.clear()
     if(input.edges&Key.full){ui.fullScreen();input.edges&=~Key.full}
-    const drill=ui.top.rehearsal||ui.top.etude||ui.top.watch
+    const drill=ui.top.rehearsal||ui.top.etude||ui.top.reeds||ui.top.watch
     if(drill){
       this.accumulator+=dt*ui.settings.slow*(drill.slow?.5:1)
       this.steps=0
@@ -149,6 +152,11 @@ export class App {
         const frame=input.frame()
         if(tapped(frame,'menu')){ui.back();this.accumulator=0;break}
         drill.step(frame)
+        if(ui.top.reeds?.finished){
+          const perfect=ui.top.reeds.perfect
+          ui.pop();this.accumulator=0
+          ui.g.endReeds(perfect);ui.command();break
+        }
         if(ui.top.watch?.finished){
           const special=ui.top.watch.bits===7
           ui.pop();this.accumulator=0
@@ -214,6 +222,9 @@ export class App {
     if(v==='watch'&&ui.top.watch){
       const w=ui.top.watch
       if(!w.book)paintLevel(ui.world,w.g,density,c,(ctx,t)=>paintFei(ctx,w,t))
+    }else if(v==='reeds'&&ui.top.reeds){
+      const r=ui.top.reeds
+      paintLevel(ui.world,r.g,density,c,(ctx,t)=>reedField(ctx,r,t))
     }else if(v==='etude'&&ui.top.etude){
       const stage=ui.top.etude
       paintLevel(ui.world,stage.g,density,c)
@@ -227,7 +238,7 @@ export class App {
       this.touch.paint()
     }else {
       paint[v](ui)
-      if(v==='training'||v==='etude'||v==='watch')this.touch.paint()
+      if(v==='training'||v==='etude'||v==='reeds'||v==='watch')this.touch.paint()
     }
     c.restore()
     if(ui.messageTime>0&&ui.message){
@@ -266,7 +277,7 @@ export class App {
       const f=this.fps
       const cost=performance.now()-t0
       const u=this.ui
-      const scene=u.top.etude?.g||u.top.watch?.g||u.top.rehearsal?.g||u.game
+      const scene=u.top.reeds?.g||u.top.etude?.g||u.top.watch?.g||u.top.rehearsal?.g||u.game
       this.scenery.measure(dt,cost,u.inField&&!u.settings.light&&u.settings.quality==='auto'&&!!scene&&!scene.travel&&scene.time>.63&&!u.top.watch?.book,u.nativeSize)
       f.frames++;f.seconds+=dt;f.spent+=cost
       if(f.seconds>=.61){

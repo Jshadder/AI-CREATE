@@ -25,7 +25,7 @@ import { hurtHero, simulateShots } from './combat.ts'
 import {recordCoda} from './finals.ts'
 import {keep} from './remembrance.ts'
 import {leaveSword} from './truce.ts'
-import {homeward,meal,waterline,byThePier,reed} from './vows.ts'
+import {homeward,meal,waterline,byThePier,reed,inviteReeds,afterReeds} from './vows.ts'
 import { hints, talk, line, beforeFight, afterFight, memories, endings, opening } from './story.ts'
 
 export interface Crossing {
@@ -86,6 +86,7 @@ export class Game extends Effects {
   hintComplete(k?:string){
     const f=this.s.flags
     switch(k){
+      case 'move':case 'leap':case 'swing':return f.drift||f.twin
       case 'reply':return f.holdEast
       case 'highReply':return f.holdWest
       case 'plunge':return f.castFloor
@@ -225,6 +226,7 @@ export class Game extends Effects {
   visible(o:ObjectDef){
     if(o.hidden&&!owns(this.s,o.hidden))return false
     if(o.kind==='lift'&&o.style==='mirror'&&this.boss)return false
+    if(o.kind==='friend'&&o.style==='reed')return !!this.s.flags.safeHarbor
     if(o.kind==='friend')return this.partner?.mode===o.style
     if(o.kind==='envelope')return !this.s.flags[o.style==='reply'?'replyLetter':'inviteLetter']
     if(o.kind==='portal'||o.kind==='end')return owns(this.s,o.require)
@@ -636,9 +638,23 @@ export class Game extends Effects {
       }
     }
   }
+  endReeds(perfect:boolean){
+    if(!this.s.flags.safeHarbor)return
+    const first=!this.s.flags.reedMatch
+    this.turnOn('reedMatch')
+    if(perfect)this.turnOn('reedPerfect')
+    this.sound('pairKnock',this.p.x)
+    if(first){
+      keep(this.s,'letters')
+      this.queue({type:'dialogue',lines:afterReeds})
+      if(!this.s.inventory.includes('reed'))this.claim('reed')
+    }else this.toast(perfect?'三剑 · 一气呵成':'芦花渡 · 再会',perfect?'绯把买来的两份早饭都递给了你。':'绯已经在约明天的事了。','reed',3.5,'#a7ffcf')
+    this.commit()
+  }
   after(then?:string){
     if(!then)return
     const s=this.s
+    if(then==='reeds'){this.queue({type:'reeds'});return}
     if(then.startsWith('practice.')){startLesson(this,then.slice(9));return}
     if(then==='together'){
       this.toast('合击 · 回声','佩戴月蚀怀表。格返或贴身闪避后，绯会跟上一剑。','moon',5,'#ffd7b2')
@@ -696,7 +712,8 @@ export class Game extends Effects {
     const p=this.p,s=this.s
     switch(o.kind){
       case 'friend':{
-        if(o.style==='meal'){this.turnOn('meal');keep(s,'lunch');this.queue({type:'dialogue',lines:meal})}
+        if(o.style==='reed')this.queue({type:'dialogue',lines:inviteReeds(s),then:'reeds'})
+        else if(o.style==='meal'){this.turnOn('meal');keep(s,'lunch');this.queue({type:'dialogue',lines:meal})}
         else if(o.style==='oath'&&this.partner?.mode==='oath'&&leaveSword(s)){
           const a=this.partner
           this.turnOn('returnedSword')
@@ -756,7 +773,7 @@ export class Game extends Effects {
   prompt(o:ObjectDef|undefined|null=this.focus){
     if(!o)return ''
     switch(o.kind){
-      case 'friend':return o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
+      case 'friend':return o.style==='reed'?this.s.flags.reedMatch?'再和绯过招':'赴芦花渡之约':o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
       case 'rest':return !this.s.flags[o.id]?'点亮灯台':this.unlocked().length>1?'休息与传送':'休息与记录'
       case 'save':return '歇息'

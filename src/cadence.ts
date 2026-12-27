@@ -25,6 +25,7 @@ export const answer:Record<Weapon,[string,string]>={
   coral:['蔷薇雨','以毒刺缠住近处敌人。'],
   baton:['二人舞','留影处同时出现一道环刃。'],
   bluefin:['并蒂','唤出两条追逐敌人的游鱼。'],
+  reed:['交枝','两剑从左右合击最近的敌人。'],
   glass:['破晓','让一簇玻璃碎片从上空落下。']
 }
 export const onTime=(g:Game)=>g.time>=g.rhythmOpen&&g.time<g.rhythmEnd&&g.time>=g.rhythmNext
@@ -91,6 +92,12 @@ export function harmonise(g:Game){
     case 'bluefin':
       for(const j of [-1,1])fireShot(g,x,y,x+d*52,y+j*32,232,bonus(.72),'fish',true,j<0?col:'#ffa667',{homing:8,radius:6,life:1.41})
       break
+    case 'reed':{
+      const target=g.nearest(x,y,160)
+      const cx=target?.x??x+d*51,cy=target?target.y-target.h*.5:y
+      for(const dir of [-1,1])danger(g,cx+(dir===1?-52:-20),cy-18,72,36,bonus(.82),'reed','hero',dir===d?.132:.206,.218,dir===d?col:'#ffad88',false,true,dir)
+      break
+    }
     case 'glass':{
       const focus=g.nearest(x,y,226)?.x||x+d*54
       for(let j=-1;j<=1;j++)fireShot(g,focus-32+j*17,y-144,focus+j*13,y+3,397,bonus(.55),'meteor',true,col,{delay:(j+1)*.042,homing:1.4,life:.53,radius:8})

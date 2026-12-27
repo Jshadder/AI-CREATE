@@ -1,3 +1,4 @@
+import {meetingPoint} from './reedpaint.ts'
 import {sluicePartner,sluiceGleam} from './sluicepaint.ts'
 import {paintPartner,paintPilot} from './partnerpaint.ts'
 import {renewal} from './renewal.ts'
@@ -59,6 +60,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   particles(c,g,true)
   castArea(c,g,t,true)
   if(r.id==='tideglass')sluicePartner(c,g,t)
+  if(r.id==='breakwater'&&g.s.flags.safeHarbor)meetingPoint(c,g,t,cx)
   paintPartner(c,g,t)
   paintPilot(c,g)
   enemies(c,g,t,cx,cy)

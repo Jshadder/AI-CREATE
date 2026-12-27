@@ -15,6 +15,7 @@ const pigment:Record<Weapon,[string,string,string]>={
   tutor:['#8b3c16','#ffb526','#fffac1'],sabre:['#932431','#ff7139','#ffdd76'],
   dirge:['#a52723','#ff5e14','#ffcf51'],coral:['#95285a','#ff3e76','#ffb9ba'],
   baton:['#711c8e','#df6dff','#ffe2ff'],bluefin:['#1c298b','#178dff','#83ffff'],
+  reed:['#1f6357','#63e9a2','#fff4bf'],
   glass:['#12697a','#50e0d7','#b9fffa']
 }
 
@@ -189,7 +190,7 @@ export function swordWind(c:Ctx,g:Game,n:number,x:number,y:number) {
     }
     star(c,X,Y+5,4,edge,.18)
   }else if(u>=-.0001&&u<1){
-    const thrusting=w!=='dirge'&&(k==='low'||a.ground&&(w==='needle'||w==='tutor')&&(k==='cut'||heavy))
+    const thrusting=w!=='dirge'&&(k==='low'||a.ground&&(w==='needle'||w==='tutor'||w==='reed')&&(k==='cut'||heavy))
     if(thrusting){
       const h=clamp(bladePoints[n]?.[3]??-28,k==='low'?-18:-31,k==='low'?-10:-25)
       thrust(c,w,u,h,reach+(k==='low'?7:heavy?k==='finish'?14:18:2),heavy,a.accent,detail)
