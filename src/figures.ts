@@ -1,7 +1,7 @@
 // Hand-cut numerals for combat. Fixed heights, optical side bearings and
 // bevels keep even two overlapping blows distinct from the subtitle type.
 import type {Ctx} from './draw.ts'
-import {canvas,gradient,star,diamond} from './draw.ts'
+import {small,seal,type Plate,release,gradient,star,diamond} from './draw.ts'
 import {sat,smooth,tint} from './math.ts'
 
 type Glyphs = Record<string,string>
@@ -19,7 +19,7 @@ const forms:Glyphs={
  '+':'......./......./...#.../...#.../#######/#######/...#.../...#.../......./.......',
  '−':'....../....../....../....../######/######/....../....../....../......'
 }
-type Stencil={image: HTMLCanvasElement;length:number}
+type Stencil={image:Plate;length:number}
 const stamps=new Map<string,Stencil>()
 function figures(str:string,color:string){
   const key=color+str
@@ -35,15 +35,18 @@ function figures(str:string,color:string){
     x+=rows[0].length+1
   }
   const length=x-2
-  const d=canvas(x*2+1,27)
+  const d=small(x*2+1,27)
   d.fillStyle='#0a0816'
   for(let n=0;n<marks.length;n+=2)d.fillRect(marks[n]*2-2,marks[n+1]*2-1,6,6)
   d.fillStyle=tint(color,'#141023',.55)
   for(let n=0;n<marks.length;n+=2)d.fillRect(marks[n]*2+1,marks[n+1]*2+1,2,3)
   d.fillStyle=gradient(d,0,2,0,22,'#fffbe3',tint(color,'#ffffff',.31),color,tint(color,'#513556',.28),color)
   for(let n=0;n<marks.length;n+=2)d.fillRect(marks[n]*2,marks[n+1]*2,2,2)
-  const out={image:d.canvas,length}
-  if(stamps.size>288)stamps.delete(stamps.keys().next().value!)
+  const out={image:seal(d),length}
+  if(stamps.size>288){
+    const head=stamps.keys().next().value!
+    release(stamps.get(head)?.image);stamps.delete(head)
+  }
   stamps.set(key,out)
   return out
 }

@@ -19,6 +19,11 @@ for(const [k,list] of Object.entries(each)){
   if(re.test(code))code=code.replace(re,v=>v+'if('+JSON.stringify(list)+'.includes(window.skipDraw))return;')
 }
 code=code.replace(/  function paintLevel\([^\n]*\{/,v=>v+'if(window.skipDraw==="noWorld")return {cx:g.camera.x,cy:g.camera.y};if(window.testScale)density=window.testScale;')
+if(process.env.SINGLE){
+  code=code.replace(/offset = paintLevel\(ui.world, ui.game, density, [^\n]+;/,'offset=paintLevel(c,ui.game,ui.sz);')
+    .replace('if(window.testScale)density=window.testScale;', '')
+  if(process.env.OPAQUE)code=code.replace('this.view = this.canvas.getContext("2d");','this.view = this.canvas.getContext("2d",{alpha:false});')
+}
 fs.mkdirSync(out,{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required',...(process.env.ARGS||'').split(' ').filter(Boolean)]})
@@ -54,6 +59,14 @@ fs.mkdirSync(out,{recursive:true})
     }
     setup()
   },process.argv[3]||'heart')
+  if(process.env.INK)await page.evaluate(n=>{
+    const ui=__dv.app.ui
+    ui.sz=n
+    ui.canvas.width=480*n;ui.canvas.height=270*n
+    ui.view.setTransform(n,0,0,n,0,0)
+  },Number(process.env.INK))
+  if(process.env.SINGLE)await page.addStyleTag({content:'#level{display:none}'})
+  if(process.env.LAYER)await page.addStyleTag({content:'#level,#ink{will-change:transform;transform:translateZ(0)}'})
   await page.waitForTimeout(500)
   let result=[]
   for(const key of variant){
@@ -63,6 +76,10 @@ fs.mkdirSync(out,{recursive:true})
       const phases=key.split(':')
       window.skipDraw=phases[0]
       window.testScale=+phases[1]||3
+      if(+phases[2]&&+phases[2]!==app.ui.sz){
+        const u=app.ui,n=+phases[2]
+        u.sz=n;u.canvas.width=480*n;u.canvas.height=270*n;u.view.setTransform(n,0,0,n,0,0)
+      }
       if(app.scenery)app.scenery.density=()=>window.testScale
       let n=-12,last=0,frames=[],u=app.ui
       const one=now=>{

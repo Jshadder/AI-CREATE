@@ -1,7 +1,7 @@
 // Gilt settings of the mariners' instruments. Coordinates are in the 480x270
 // stage, but these marks are drawn on the full-resolution type layer.
 import type {Ctx} from './draw.ts'
-import {diamond,dot,glow,gradient,images,ln,polygon,rect,ring,star,canvas} from './draw.ts'
+import {diamond,dot,glow,gradient,images,ln,polygon,rect,ring,star,small,seal,type Plate} from './draw.ts'
 import {sat,smooth,tint,TAU,lerp} from './math.ts'
 import type {Meter} from './vitals.ts'
 
@@ -13,7 +13,7 @@ const fittings={
 type Fitting=keyof typeof fittings
 // At two or three pixels across an engraved rim, straight bilinear
 // sampling drops highlights. Prefilter the icons once per target size.
-const cutouts=new Map<string,HTMLCanvasElement>()
+const cutouts=new Map<string,Plate>()
 export function goldwork(c:Ctx,k:Fitting,x:number,y:number,h:number,a=1,w?:number) {
   const s=images.insignia
   if(!s||a<=0)return
@@ -23,10 +23,10 @@ export function goldwork(c:Ctx,k:Fitting,x:number,y:number,h:number,a=1,w?:numbe
   const key=k+bucket
   let v=cutouts.get(key)
   if(!v){
-    const r=canvas(bucket*sw/sh,bucket)
+    const r=small(bucket*sw/sh,bucket)
     r.imageSmoothingEnabled=true;r.imageSmoothingQuality='high'
     r.drawImage(s,sx,sy,sw,sh,0,0,r.canvas.width,r.canvas.height)
-    v=r.canvas
+    v=seal(r)
     cutouts.set(key,v)
   }
   const before=c.globalAlpha

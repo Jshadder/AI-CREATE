@@ -1,5 +1,6 @@
 import type { Room } from './model.ts'
-import {images} from './draw.ts'
+import {images,installPose,hasPose} from './draw.ts'
+import {isBoss} from './catalog.ts'
 import {makeRoomArt} from './terrain.ts'
 declare const __STUDIO__:string
 export type RoomArt={middle:HTMLCanvasElement|ImageBitmap,ground?:HTMLCanvasElement|ImageBitmap,lights:ReturnType<typeof makeRoomArt>['lights']}
@@ -14,7 +15,7 @@ const waiting=new Map<string,Room>()
 const waveBank=new Map<string,Float32Array>()
 let artist:Worker|undefined
 let live='',ready=false
-export const prepStats={async:0,sync:0,sounds:0,ready:false,supported:false,fxReady:false}
+export const prepStats={async:0,sync:0,sounds:0,poses:0,ready:false,supported:false,fxReady:false}
 export const hasWorker=()=>!!artist
 export function takeWave(name:string){
   const data=waveBank.get(name)
@@ -38,11 +39,43 @@ function store(id:string,a:RoomArt) {
   totalArea+=area(a)
   stash.set(id,a)
 }
+// Let rooms, the first attack, and the rest of the character frames
+// interleave. At most one cel is outstanding so panning into a new room
+// never waits behind a long sequence of animation jobs.
+const castQueue=new Map<string,number>()
+let painting=false
+function paintNext(){
+  if(!artist||!ready||painting||pending.size)return
+  for(const [key,rim] of castQueue){
+    castQueue.delete(key)
+    if(hasPose(key,rim))continue
+    painting=true
+    try{artist.postMessage({kind:'pose',key,rim})}
+    catch{stop()}
+    return
+  }
+}
+function firstPoses(){
+  for(const n of [30,22,65,23,66,24,67,25,68,26,69,27,70,28,71,29,8,9,10,1,11,12,13,53,54,55,31,33,32,72,73,74,75,76,77,78,79,56,57,58,59])castQueue.set('hero'+n,.53)
+}
+function prepareCast(r:Room){
+  if(!artist)return
+  for(const {kind} of r.spawns){
+    const boss=isBoss(kind)
+    for(let i=0;i<(boss?12:kind==='blade'?4:8);i++){
+      const key=kind+i,rim=boss?.39:.264
+      if(!hasPose(key,rim))castQueue.set(key,rim)
+    }
+  }
+  paintNext()
+}
 function stop(){
   artist?.terminate()
   artist=undefined
   ready=false
   pending.clear()
+  castQueue.clear()
+  painting=false
   for(const r of waiting.values())prefetch(r)
   waiting.clear()
 }
@@ -61,6 +94,12 @@ export async function startStudio(){
         pending.delete(id)
         store(id,art)
         prepStats.async++
+        paintNext()
+      }else if(kind==='pose'){
+        const {pic,key,rim}=e.data
+        if(pic){installPose(key,rim,pic);prepStats.poses++}
+        painting=false
+        paintNext()
       }else if(kind==='sound'){
         waveBank.set(name,samples)
         prepStats.sounds++
@@ -68,19 +107,25 @@ export async function startStudio(){
         prepStats.fxReady=true
       }else if(kind==='ready'){
         ready=prepStats.ready=true
+        firstPoses()
         for(const r of waiting.values())prefetch(r)
         waiting.clear()
+        for(let i=0;i<96;i++)castQueue.set('hero'+i,.53)
+        paintNext()
       }
     }
-    const [atlas,masonry,craft]=await Promise.all([createImageBitmap(images.atlas),createImageBitmap(images.masonry),createImageBitmap(images.craft)])
-    artist?.postMessage({kind:'init',atlas,masonry,craft},[atlas,masonry,craft])
+    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company]=await Promise.all(
+      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company'].map(n=>createImageBitmap(images[n])))
+    const pages={gestures,bestiary,bossFrames,company}
+    artist?.postMessage({kind:'init',atlas,masonry,craft,pages},[atlas,masonry,craft,...Object.values(pages)])
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}
 }
 export function prefetch(r:Room){
   const key=r.id
-  if(stash.has(key)||pending.has(key))return
   if(artist&&!ready){waiting.set(key,r);return}
+  prepareCast(r)
+  if(stash.has(key)||pending.has(key))return
   pending.add(key)
   if(artist){
     try{artist.postMessage({kind:'room',r});return}catch{stop()}
@@ -94,6 +139,7 @@ export function prefetch(r:Room){
 }
 export function warmRoom(r:Room):RoomArt {
   const key=r.id,was=live
+  if(was!==key)prepareCast(r)
   live=key
   const prior=stash.get(key)
   if(prior){

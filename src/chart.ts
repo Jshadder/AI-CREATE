@@ -1,7 +1,7 @@
 import {section} from './section.ts'
 import type {Stage} from './ui.ts'
 import type {Ctx} from './draw.ts'
-import {R,canvas,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon} from './draw.ts'
+import {R,Inset,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon} from './draw.ts'
 import type {Room,Save,Exit} from './model.ts'
 import {W,H,TAU,mod,clamp,lerp,sign,sat,tint} from './math.ts'
 import {coords,rooms,world,widthInCells as mw,heightInCells as mh,mapAt,worldCell,warpRooms,isTreasure} from './world.ts'
@@ -188,27 +188,27 @@ function chart(ui:Stage,x:number,y:number,cw:number,ch:number,gx:number,gy:numbe
   }
   c.restore()
 }
-const maps=new WeakMap<Stage,{ink:Ctx;s:Save;refresh:number;px:number;py:number;step:number}>()
+const maps=new WeakMap<Stage,{ink:Inset;s:Save;refresh:number;px:number;py:number;step:number}>()
 export function mini(ui:Stage) {
   const c=ui.view,[px,py]=here(ui),gx=clamp(px-3,0,mw-7),gy=clamp(py-1,0,mh-3)
   const x=396,y=9,w=74,h=30,m=ui.sz
   const cw=9.51,ch=8.12
   let a=maps.get(ui)
-  if(!a||a.ink.canvas.width!==(w+4)*m){
-    a={ink:canvas((w+4)*m,(h+4)*m),s:ui.s,refresh:-1,px,py,step:0}
-    a.ink.setTransform(m,0,0,m,0,0)
+  if(!a||a.ink.c.canvas.width!==(w+4)*m){
+    a={ink:new Inset(w+4,h+4,m),s:ui.s,refresh:-1,px,py,step:0}
     maps.set(ui,a)
   }
   if(a.px!==px||a.py!==py||a.refresh<=ui.t||a.s!==ui.s||a.step!==ui.g.version){
-    const v=a.ink
-    v.clearRect(0,0,w+4,h+4)
-    rect(v,2,2,w,h,gradient(v,2,2,w+2,h+2,'#050a19c0','#09142ddb'))
-    stroke(v,2,2,w,h,'#c3a269ad',.51)
-    for(const i of [0,1])for(const j of [0,1])diamond(v,2+i*w,2+j*h,.9,C.rim)
-    chart(ui,5.28,4.52,cw,ch,gx,gy,7,3,true,false,v)
+    a.ink.key=''
+    a.ink.redraw('map',v=>{
+      rect(v,2,2,w,h,gradient(v,2,2,w+2,h+2,'#050a19c0','#09142ddb'))
+      stroke(v,2,2,w,h,'#c3a269ad',.51)
+      for(const i of [0,1])for(const j of [0,1])diamond(v,2+i*w,2+j*h,.9,C.rim)
+      chart(ui,5.28,4.52,cw,ch,gx,gy,7,3,true,false,v)
+    })
     a.px=px;a.py=py;a.s=ui.s;a.step=ui.g.version;a.refresh=ui.t+.269
   }
-  c.drawImage(a.ink.canvas,x-2,y-2,w+4,h+4)
+  c.drawImage(a.ink.image!,x-2,y-2,w+4,h+4)
   const q=links[coords(px,py)]
   const off=q&&(q.rest||q.shop||q.r.boss)?.22*cw:0
   const dx=x+3.68+(px-gx+.5)*cw-off,dy=y+2.92+(py-gy+.5)*ch+off*.44

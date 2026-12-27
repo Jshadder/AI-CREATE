@@ -1,7 +1,7 @@
 // This bundle runs entirely in a local Worker. Both rooms and transients
 // use exactly the same source as the main-thread compatibility path.
 import {makeRoomArt} from './terrain.ts'
-import {sheets} from './draw.ts'
+import {sheets,images,makePose} from './draw.ts'
 import {makeWave} from './foley.ts'
 declare const __EFFECT_IDS__:string[]
 const post=(message:any,items:Transferable[]=[])=>{
@@ -20,8 +20,14 @@ self.onmessage=e=>{
   const {kind,r,atlas,masonry,craft}=e.data
   if(kind==='init'){
     sheets(atlas,masonry,craft)
+    Object.assign(images,e.data.pages)
     post({kind:'ready'})
     nextSound()
+  }else if(kind==='pose'){
+    const {key,rim}=e.data
+    const pic=makePose(key,rim)
+    if(pic&&'close' in pic)post({kind,key,rim,pic},[pic])
+    else post({kind,key,rim})
   }else if(kind==='room'){
     const q=makeRoomArt(r)
     const a=q.middle as unknown as OffscreenCanvas,b=q.ground as unknown as OffscreenCanvas

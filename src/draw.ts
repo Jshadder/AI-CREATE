@@ -112,25 +112,97 @@ export function glow(c:Ctx,x:number,y:number,r:number,col:string,n=1){
   if(!(n>.002)||r<1)return
   let g=lamps.get(col)
   if(!g){
-    const d=canvas(96,96)
+    const d=small(96,96)
     const h=d.createRadialGradient(48,48,0,48,48,48)
     const base=col.slice(0,7)
     for(const [t,a] of [[0,'ea'],[.11,'a2'],[.27,'56'],[.48,'27'],[.76,'0c'],[1,'00']] as const)h.addColorStop(t,base+a)
-    rect(d,0,0,96,96,h);g=d.canvas
+    rect(d,0,0,96,96,h);g=seal(d)
     if(lamps.size<112)lamps.set(col,g)
   }
   const a=c.globalAlpha
   c.globalAlpha=a*sat(n);c.drawImage(g,R(x-r),R(y-r),R(r*2),R(r*2));c.globalAlpha=a
 }
-const lamps=new Map<string,HTMLCanvasElement>()
-export const images:Record<string,HTMLImageElement>={}
+// Frequently sampled sources should be immutable. Passing a live canvas
+// into another canvas can force a full raster flush between two glows.
+const canStamp=typeof OffscreenCanvas!=='undefined'&&!!OffscreenCanvas.prototype.transferToImageBitmap
+export function small(w:number,h:number):Ctx{
+  w=Math.max(1,Math.ceil(w));h=Math.max(1,Math.ceil(h))
+  if(!canStamp)return canvas(w,h)
+  const c=new OffscreenCanvas(w,h).getContext('2d')
+  if(!c)return canvas(w,h)
+  c.imageSmoothingEnabled=false
+  return c as unknown as Ctx
+}
+export type Plate=HTMLCanvasElement|ImageBitmap
+export function seal(c:Ctx):Plate{
+  const surface=c.canvas as unknown as OffscreenCanvas
+  if(surface.transferToImageBitmap)try{return surface.transferToImageBitmap()}catch{}
+  return c.canvas
+}
+export function release(img?:Plate){
+  if(img&&'close' in img)img.close()
+}
+// Reuse drawing contexts while keeping the copy used by the compositor
+// read-only. The HTML canvas fallback never has to read pixel data.
+export class Inset {
+  c:Ctx
+  key=''
+  image?:Plate
+  constructor(w:number,h:number,sz:number,x=0,y=0){
+    const d=this.c=small(w*sz,h*sz)
+    d.setTransform(sz,0,0,sz,-x*sz,-y*sz)
+    d.imageSmoothingEnabled=true
+  }
+  redraw(key:string,paint:(c:Ctx)=>void){
+    const d=this.c
+    if(key!==this.key||!this.image){
+      d.save()
+      d.resetTransform()
+      d.clearRect(0,0,d.canvas.width,d.canvas.height)
+      d.restore()
+      d.save()
+      paint(d)
+      d.restore()
+      release(this.image)
+      this.image=seal(d)
+      this.key=key
+    }
+    return this.image
+  }
+}
+const lamps=new Map<string,Plate>()
+export const images:Record<string,HTMLImageElement|ImageBitmap>={}
 let atlas:CanvasImageSource
 const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:company[k]?images.company:atlas
-const masks:Record<string,HTMLCanvasElement>={}
+type Cutout={picture:Plate;w:number;h:number}
+const motifs=new Map<string,Cutout>()
+let motifPixels=0
+// Keep very large source textures off the per-frame drawing list. Sharing
+// a 48 MB atlas across many tiny lights and badges can flush an entire
+// canvas command buffer when switching source.
+function cutout(key:string,f:number[],col?:string){
+  const id=col?key+col:key
+  let out=motifs.get(id)
+  if(!out){
+    const [sx,sy,w,h]=f
+    const d=small(w,h)
+    d.drawImage(sheetOf(key),sx,sy,w,h,0,0,w,h)
+    if(col){d.globalCompositeOperation='source-in';rect(d,0,0,w,h,col)}
+    while(motifPixels>2780000&&motifs.size){
+      const head=motifs.keys().next().value!,b=motifs.get(head)!
+      motifPixels-=b.w*b.h;motifs.delete(head)
+      release(b.picture)
+    }
+    out={picture:seal(d),w,h}
+    motifPixels+=w*h
+    motifs.set(id,out)
+  }
+  return out.picture
+}
 export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   atlas=a
-  images.masonry=masonry as unknown as HTMLImageElement
-  images.craft=craft as unknown as HTMLImageElement
+  images.masonry=masonry
+  images.craft=craft
 }
 type Progress=(i:number,n:number)=>void
 const pictures=()=>(window.__list||[]).filter(f=>/\.(png|webp|jpg)$/.test(f))
@@ -142,7 +214,10 @@ async function imageFile(f:string){
   try{await img.decode()}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
   const name=f.substring(f.lastIndexOf('/')+1,f.lastIndexOf('.'))
   images[name]=img
-  if(name==='atlas')atlas=img
+  if(f.startsWith('sprite/')&&typeof createImageBitmap!=='undefined'){
+    try{images[name]=await createImageBitmap(img)}catch{}
+  }
+  if(name==='atlas')atlas=images[name]
 }
 const fonts=[['Vesper','vesper'],['Tide','tide'],['Diary','diary'],['Roman','roman']]
 async function addFace([name,file]:string[]){
@@ -198,14 +273,35 @@ export function detail(c:Ctx,k:Engraving,x:number,y:number,w:number,h:number,alp
 // A silhouette and its key light travel as one bitmap, preventing a
 // half-pixel flicker during flips and sub-pixel movement. Only the poses
 // which actually enter the viewport need a backing surface.
-const cast=new Map<string,HTMLCanvasElement>()
+const cast=new Map<string,Plate>()
+const actors=new Map<string,Plate>()
 const margin=2
 let castPixels=0
-function outlined(k:string,f:number[],rim:number){
-  const stamp=cast.get(k)
-  if(stamp)return stamp
+// Hero frames remain resident (about 5 MiB). The other bank is a
+// bounded LRU for monsters plus a small reserve for alternative lighting.
+export function hasPose(key:string,rim:number){
+  return (key.startsWith('hero')?actors:cast).has(key+'/'+rim)
+}
+export function installPose(key:string,rim:number,pic:Plate){
+  const id=key+'/'+rim,hero=key.startsWith('hero')
+  const bank=hero?actors:cast
+  if(bank.has(id)){release(pic);return}
+  if(!hero){
+    const n=pic.width*pic.height
+    while(castPixels+n>3_700_000&&cast.size){
+      const head=cast.keys().next().value!,old=cast.get(head)!
+      castPixels-=old.width*old.height;cast.delete(head)
+      release(old)
+    }
+    castPixels+=n
+  }
+  bank.set(id,pic)
+}
+export function makePose(k:string,rim:number){
+  const f=frames[k]
+  if(!f||!sheetOf(k))return
   const [sx,sy,w,h]=f
-  const d=canvas(w+2*margin,h+2*margin),mask=canvas(w,h)
+  const d=small(w+2*margin,h+2*margin),mask=small(w,h)
   const source=sheetOf(k)
   mask.drawImage(source,sx,sy,w,h,0,0,w,h)
   mask.globalCompositeOperation='source-in'
@@ -216,18 +312,24 @@ function outlined(k:string,f:number[],rim:number){
   rect(mask,0,0,w,h,'#f8eacc')
   d.globalAlpha=rim;d.drawImage(mask.canvas,margin,margin-edge)
   d.globalAlpha=1;d.drawImage(source,sx,sy,w,h,margin,margin,w,h)
-  while(castPixels>3_200_000&&cast.size){
-    const key=cast.keys().next().value!,old=cast.get(key)!
-    castPixels-=old.width*old.height;cast.delete(key)
+  return seal(d)
+}
+function outlined(k:string,rim:number){
+  const id=k+'/'+rim,hero=k.startsWith('hero')
+  const bank=hero?actors:cast
+  const stamp=bank.get(id)
+  if(stamp){
+    if(!hero){bank.delete(id);bank.set(id,stamp)}
+    return stamp
   }
-  castPixels+=d.canvas.width*d.canvas.height
-  cast.set(k,d.canvas)
-  return d.canvas
+  const pic=makePose(k,rim)!
+  installPose(k,rim,pic)
+  return pic
 }
 export function figure(c:Ctx,k:string,x:number,y:number,face=1,scale=1,rim=.53){
   const f=frames[k]
   if(!f||!atlas)return
-  const a=outlined(k,f,rim)
+  const a=outlined(k,rim)
   const s=scale/f[6]
   const ox=snap((f[4]+margin)*s),oy=snap((f[5]+margin)*s)
   const w=snap(a.width*s),h=snap(a.height*s)
@@ -241,17 +343,8 @@ export function figure(c:Ctx,k:string,x:number,y:number,face=1,scale=1,rim=.53){
 export function sprite(c:Ctx,k:string,x:number,y:number,face=1,scale=1,color?:string,alpha=1){
   const f=frames[k]
   if(!f||!atlas||alpha<=0)return
-  let a=sheetOf(k),sx=f[0],sy=f[1]
-  if(color){
-    const id=k+color
-    if(!masks[id]){
-      const d=canvas(f[2],f[3])
-      d.drawImage(a,sx,sy,f[2],f[3],0,0,f[2],f[3]);d.globalCompositeOperation='source-in'
-      rect(d,0,0,f[2],f[3],color)
-      masks[id]=d.canvas
-    }
-    a=masks[id];sx=sy=0
-  }
+  const direct=typeof document==='undefined'&&!color
+  const a=direct?sheetOf(k):cutout(k,f,color),sx=direct?f[0]:0,sy=direct?f[1]:0
   const s=scale/f[6],ox=snap(f[4]*s),oy=snap(f[5]*s),w=snap(f[2]*s),h=snap(f[3]*s)
   const old=c.globalAlpha
   if(alpha!==1)c.globalAlpha=old*sat(alpha)
@@ -268,7 +361,8 @@ export function tile(c:Ctx,k:string,x:number,y:number,w:number,h:number,face=1,a
   if(!f||!atlas)return
   c.save();c.globalAlpha*=sat(alpha)
   if(face<0){c.translate(x+w,y);c.scale(-1,1);x=0;y=0}
-  c.drawImage(sheetOf(k),f[0],f[1],f[2],f[3],R(x),R(y),R(w),R(h))
+  if(typeof document==='undefined')c.drawImage(sheetOf(k),f[0],f[1],f[2],f[3],R(x),R(y),R(w),R(h))
+  else c.drawImage(cutout(k,f),R(x),R(y),R(w),R(h))
   c.restore()
 }
 export function icon(c:Ctx,id:string|number,x:number,y:number,size:number,alpha=1){

@@ -1,16 +1,16 @@
 import type { Stage } from './ui.ts'
 import type { Ctx } from './draw.ts'
-import { R,canvas,rect,ln,stroke,star,dot,polygon,diamond,gradient,ring,glow,ellipse,icon,clipRect } from './draw.ts'
+import { R,Inset,small,seal,type Plate,rect,ln,stroke,star,dot,polygon,diamond,gradient,ring,glow,ellipse,icon,clipRect } from './draw.ts'
 import { W,H,clamp,sat,TAU,lerp,mod,smooth,ease } from './math.ts'
 import { weapons,arts,has,hpMax,mpMax,cost,flaskMax } from './catalog.ts'
 import { C,text,measure,rule,portrait,caps } from './letter.ts'
 import { goldwork,setting,enamel,chasedRail } from './metal.ts'
 
-const portraits=new Map<number,HTMLCanvasElement>()
+const portraits=new Map<number,Plate>()
 function locket(c:Ctx,scale:number,x:number,y:number) {
   let art=portraits.get(scale)
   if(!art){
-    const d=canvas(46*scale,46*scale)
+    const d=small(46*scale,46*scale)
     d.setTransform(scale,0,0,scale,23*scale,23*scale)
     d.imageSmoothingEnabled=true;d.imageSmoothingQuality='high'
     dot(d,0,0,15.35,'#080916')
@@ -20,12 +20,13 @@ function locket(c:Ctx,scale:number,x:number,y:number) {
     d.restore()
     ring(d,0,0,13.27,'#ffdb9e',.54)
     goldwork(d,'bezel',0,1.32,41.24,1,36.55)
-    art=d.canvas;portraits.set(scale,art)
+    art=seal(d);portraits.set(scale,art)
   }
   c.drawImage(art,x-23,y-23,46,46)
 }
 
-const cache=new WeakMap<Stage,{key:string,draw:Ctx}>()
+const cache=new WeakMap<Stage,Inset>()
+const rails=new WeakMap<Stage,Inset>()
 export function heroBar(ui:Stage) {
   const {view:c,g,s,sz,vitals:v}=ui,p=g.p,a=hpMax(s),b=mpMax(s)
   const low=p.hp>0&&p.hp<a*.25
@@ -37,19 +38,11 @@ export function heroBar(ui:Stage) {
       f.drift,p.dashCooldown>0||p.dashAir&&!p.grounded&&!has(s,'lark'),f.wing,p.wings,f.thread,p.hookCD>0,
       f.trace,f.carp&&!!g.room.pools,p.swim&&p.rushCD>0].join(',')
     let entry=cache.get(ui)
-    if(!entry||entry.draw.canvas.width!==202*sz){
-      const d=canvas(202*sz,50*sz)
-      d.setTransform(sz,0,0,sz,0,0)
-      d.imageSmoothingEnabled=true
-      entry={key:'',draw:d}
+    if(!entry||entry.c.canvas.width!==202*sz){
+      entry=new Inset(202,50,sz)
       cache.set(ui,entry)
     }
-    if(key!==entry.key){
-      entry.draw.clearRect(0,0,202,50)
-      entry.key=key
-      gauges(ui,entry.draw,a,b,false)
-    }
-    c.drawImage(entry.draw.canvas,0,0,202,50)
+    c.drawImage(entry.redraw(key,d=>gauges(ui,d,a,b,false)),0,0,202,50)
   }
   const x=23.25,y=20.9
   if(!ui.settings.light){
@@ -75,11 +68,17 @@ function gauges(ui:Stage,c:Ctx,a:number,b:number,low:boolean){
   const len=89+Math.min(22,(a-100)*.112),mpLen=64+Math.min(22,(b-68)*.24)
   const x=36,y=10.73,bottom=21.34,h=6.36,mh=3.7
   const reduced=ui.settings.flash<=.15||ui.settings.light
-  const base=gradient(c,7,7,len+91,7,'#030612ed','#050a19e1','#05091cbf','#060c2284','#0c172700')
-  c.fillStyle=base
-  c.fillRect(12,8,len+72,19)
-  chasedRail(c,x,y,len,h)
-  chasedRail(c,x,bottom,mpLen,mh)
+  let frame=rails.get(ui)
+  if(!frame||frame.c.canvas.width!==202*ui.sz){
+    frame=new Inset(202,32,ui.sz)
+    rails.set(ui,frame)
+  }
+  c.drawImage(frame.redraw(len+'|'+mpLen,d=>{
+    d.fillStyle=gradient(d,7,7,len+91,7,'#030612ed','#050a19e1','#05091cbf','#060c2284','#0c172700')
+    d.fillRect(12,8,len+72,19)
+    chasedRail(d,x,y,len,h)
+    chasedRail(d,x,bottom,mpLen,mh)
+  }),0,0,202,32)
   enamel(c,x,y,len,h,v.life,reduced,1,8)
   enamel(c,x,bottom,mpLen,mh,v.resonance,reduced)
   // Marks remain fixed while the liquid retreats. They show how many

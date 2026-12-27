@@ -3,7 +3,7 @@ import {bestiary} from './bestiary.ts'
 import {combatNumber} from './figures.ts'
 import type { Stage } from './ui.ts'
 import type { Ctx } from './draw.ts'
-import { R,canvas,rect,ln,stroke,star,dot,polygon,diamond,gradient,ring,glow,ellipse,icon,clipRect,backdrop } from './draw.ts'
+import { R,Inset,rect,ln,stroke,star,dot,polygon,diamond,gradient,ring,glow,ellipse,icon,clipRect,backdrop } from './draw.ts'
 import { W,H,clamp,sat,TAU,lerp,mod,smooth,ease,rnd } from './math.ts'
 import { zones,monsters,weapons,arts,has,entry,hpMax,mpMax,needed,MAX_LEVEL,cost,flaskMax } from './catalog.ts'
 import { bossName, phaseCuts } from './boss.ts'
@@ -111,8 +111,7 @@ function prompts(ui:Stage,cx:number,cy:number){
     c.restore()
   }
 }
-type BattlePlaque={key:string,c:Ctx}
-let bossPlaque:BattlePlaque|undefined
+let bossPlaque:Inset|undefined
 function bossBar(ui:Stage){
   const {view:c,g}=ui,b=g.boss
   if(!b)return
@@ -125,10 +124,7 @@ function bossBar(ui:Stage){
   const h=5.57
   const sz=ui.sz
   if(!bossPlaque||bossPlaque.c.canvas.width!==360*sz){
-    const brush=canvas(360*sz,44*sz)
-    brush.setTransform(sz,0,0,sz,-60*sz,-226*sz)
-    brush.imageSmoothingEnabled=true
-    bossPlaque={c:brush,key:''}
+    bossPlaque=new Inset(360,44,sz,60,226)
   }
   const key=b.kind+'|'+life.limit+'|'+life.target
   const steady=!life.active&&fade>=1
@@ -159,13 +155,7 @@ function bossBar(ui:Stage){
     }
   }
   if(steady){
-    const q=bossPlaque
-    if(q.key!==key){
-      q.c.clearRect(60,226,360,44)
-      plaque(q.c)
-      q.key=key
-    }
-    c.drawImage(q.c.canvas,60,226,360,44)
+    c.drawImage(bossPlaque.redraw(key,plaque),60,226,360,44)
   }else plaque(c)
   const yy=y+9.17,u=sat(b.stagger)
   if(u>0){
