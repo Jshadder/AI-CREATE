@@ -170,6 +170,7 @@ function steps(){
      auto(k)
      held=read(k)
      sensor.pad.axes[2]=k&Key.swap?.97:0
+     sensor.pad.axes[3]=k&Key.skill?-.97:0
      for(let i=0;i<n;i++){
         const g=ui.g
         if(!ui.inField){
@@ -242,7 +243,7 @@ async function main(){
    page.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,130))})
    await page.addInitScript(install)
    await page.goto(url)
-   await page.waitForFunction(()=>window.__dv&&window.__dv.app)
+   await page.waitForFunction(()=>window.__dv&&window.__dv.app,null,{timeout:110000})
    await page.evaluate(steps)
    try{
     const result=await page.evaluate(args=>checks.replay(...args),[trace,Number(process.env.STRIDE||93),!!process.env.SHOTS])
@@ -253,16 +254,17 @@ async function main(){
       fs.writeFileSync(dir+'/'+key+'.png',Buffer.from(data.split(',')[1],'base64'))
     }
     await page.reload()
-    await page.waitForFunction(()=>window.__dv&&window.__dv.app)
+    await page.waitForFunction(()=>window.__dv&&window.__dv.app,null,{timeout:110000})
     await page.evaluate(steps)
     const loaded=await page.evaluate(()=>{
        checks.tap(0)
        const ui=__dv.app.ui
-       return {room:ui.game?.room.id,endings:ui.game?.s.endings,cells:Object.keys(ui.game?.s.map||{}).length,view:ui.top.view}
+       return {room:ui.game?.room.id,endings:ui.game?.s.endings,recording:ui.game?.s.events.find(n=>n.startsWith('foil1/')),cells:Object.keys(ui.game?.s.map||{}).length,view:ui.top.view}
     })
     console.log('Reload',loaded)
     assert.equal(loaded.room,trace.result.current);assert.equal(loaded.view,'play')
     assert.deepEqual(loaded.endings,trace.result.endings)
+    assert.equal(loaded.recording,trace.result.events.find(n=>n.startsWith('foil1/')))
     assert.equal(errors.length,0)
    }catch(e){
     console.log(await page.evaluate(()=>checks.status()))

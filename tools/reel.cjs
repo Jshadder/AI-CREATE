@@ -9,10 +9,17 @@ const dir=process.env.FILM||'test-results/cinema'
 const shotFile=process.env.LIST||'tools/clips.json'
 const record=process.argv[2]==='record'
 const list=record?JSON.parse(fs.readFileSync(shotFile,'utf8')):[]
+const test=process.env.TEST_REEL==='1'
 const step=Number(process.env.STEP||2)
 const width=Number(process.env.WIDTH||1440)
+if(record&&!test&&process.env.RESUME==='1'){
+  for(const [i,item] of list.entries()){
+    item.skip=0
+    while(item.skip<item.count&&fs.existsSync(dir+'/'+i+'/'+String(item.skip).padStart(5,'0')+'.jpg'))item.skip++
+  }
+}
 fs.mkdirSync(dir,{recursive:true})
-function viewer({list,step,width,record}){
+function viewer({list,step,width,record,test}){
  let audio=[],beats=[],frames=[],cur=0,start=0,room0='',sounds=[],lastView='',l=0,lastFight=0,lastHp=0
  let cuts=list.map((a,i)=>({...a,i}))
  const {app}=__dv,ui=app.ui
@@ -21,12 +28,13 @@ function viewer({list,step,width,record}){
  canvas.width=width;canvas.height=width*9/16
  const ink=canvas.getContext('2d',{alpha:false})
  work.output=async(i,n)=>{
+   if((test&&n!==Math.floor(cuts[i].count*.53))||n<(cuts[i].skip||0))return
    const w=canvas.width,h=canvas.height
    ink.imageSmoothingEnabled=false
    ink.drawImage(ui.world.canvas,0,0,w,h)
    ink.imageSmoothingEnabled=true
    ink.drawImage(ui.canvas,0,0,w,h)
-   await window.receive(i,n,canvas.toDataURL('image/jpeg',.975))
+   await window.receive(i,n,canvas.toDataURL('image/jpeg',.952))
  }
  // The audio pass later renders these sound events onto a constant-rate clock.
  ui.audio.suppress=true
@@ -34,6 +42,8 @@ function viewer({list,step,width,record}){
  if(record){
    ui.audio.support=false
    ui.settings.fps=false
+   ui.settings.quality='high'
+   ui.audio.play=(name,vol=1,pitch=1)=>{sounds.push({name,vol,pitch})}
  }
  work.title=async()=>{
    const id=cuts.find(c=>c.name==='title')
@@ -41,6 +51,27 @@ function viewer({list,step,width,record}){
    for(let n=0;n<id.count;n++){
      app.advance(step/120,true)
      await work.output(id.i,n)
+   }
+ }
+ // The normal replay holds no conversation open. Let the dialogue clock
+ // advance with gamepad taps while physics remains suspended.
+ work.dialogue=async clip=>{
+   const m=ui.top
+   const target=m.lines.findIndex(q=>q.text.includes(clip.dialogue))
+   if(target<0)throw Error(clip.name+' line unavailable '+JSON.stringify(m.lines))
+   const act=mask=>{window.sensor.set(mask);app.advance(1/60,true)}
+   sounds.length=0
+   act(0)
+   for(let t=0;m.step<target&&t<36;t++){
+     sounds.length=0
+     act(1);act(0)
+   }
+   if(m.step!==target)throw Error('unreachable dialogue '+clip.name)
+   for(let j=0;j<clip.count;j++){
+     act(0)
+     for(const snd of sounds)audio.push([clip.i,j*step,snd])
+     sounds.length=0
+     await work.output(clip.i,j)
    }
  }
  work.frame=async ({g,ui,app,frame,room,view})=>{
@@ -55,6 +86,12 @@ function viewer({list,step,width,record}){
    }else{
      for(const clip of cuts){
        if(clip.name==='title'||frame<clip.tick||frame>=clip.tick+step*clip.count)continue
+       if(clip.dialogue){
+         if(frame!==clip.tick)continue
+         if(state!=='dialogue'||clip.room!==g.room.id)throw Error('wrong scene '+clip.name)
+         await work.dialogue(clip)
+         continue
+       }
        const d=frame-clip.tick
        if(sounds.length)for(const snd of sounds)audio.push([clip.i,d,snd])
        if(d%step===0){
@@ -78,9 +115,9 @@ function viewer({list,step,width,record}){
     p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
     await p.addInitScript(install)
     await p.goto(url)
-    await p.waitForFunction(()=>window.__dv)
+    await p.waitForFunction(()=>window.__dv,null,{timeout:95000})
     await p.evaluate(steps)
-    const n=list.map(()=>0)
+    const n=list.map(c=>c.skip||0)
     if(record){
       for(let i=0;i<list.length;i++)fs.mkdirSync(dir+'/'+i,{recursive:true})
       await p.exposeFunction('receive',(i,f,img)=>{
@@ -89,7 +126,7 @@ function viewer({list,step,width,record}){
         n[i]++
       })
     }
-    await p.evaluate(viewer,{list,step,width,record})
+    await p.evaluate(viewer,{list,step,width,record,test})
     const result=await p.evaluate(async data=>{
       await review.title()
       const res=await checks.replay(data,0,false)
@@ -97,7 +134,7 @@ function viewer({list,step,width,record}){
       return {res,audio,beats,frames}
     },data)
     assert.deepEqual(errors,[])
-    if(record)assert.deepEqual(n,list.map(x=>x.count))
+    if(record)assert.deepEqual(n,list.map(x=>test?1:x.count))
     fs.writeFileSync(dir+(record?'/record.json':'/markers.json'),JSON.stringify(result))
     console.log(result.res.frames,'steps',result.audio.length,'audio samples',n)
  }finally{await browser.close()}
