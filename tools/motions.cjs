@@ -24,6 +24,8 @@ const cases=[
   ['dive',[38,40,42,45,47,52,55,58,61,65,66,69,72,76,81]],
   ['aerial',[20,24,26,28,31,35,38,41,48,54]],
   ['upper',[1,5,8,12,17,20,27,29,32,35]],
+  ['greatAir',[14,18,21,25,28,31,36,40,45,50,57,62,64,66,70]],
+  ['greatLow',[5,10,14,18,25,35,38,42,46,51]],
   ['great',[1,8,13,21,29,38,46,55,67,73,80,93,106,121,134]]
 ]
 const keys=process.argv.slice(2)
@@ -41,8 +43,8 @@ run(async({at,dir,width})=>{
         g.s.flags.safeHarbor=g.s.flags.twin=true
         g.s.inventory.push('moon')
       }
-      if(mode==='great'||mode==='needle'){
-        g.s.weapon=mode==='great'?'dirge':'needle'
+      if(mode.startsWith('great')||mode==='needle'){
+        g.s.weapon=mode.startsWith('great')?'dirge':'needle'
         g.s.inventory.push(g.s.weapon)
       }
       if(mode==='hook'){
@@ -90,7 +92,8 @@ run(async({at,dir,width})=>{
           mode==='dive'?(i<41?Key.jump:i<56?Key.attack|Key.down:0):
           mode==='aerial'?(i<23?Key.jump:i<31?Key.attack|Key.up:0):
           mode==='upper'?Key.up|Key.attack:
-          mode==='low'?Key.down|(i>6?Key.attack:0):Key.attack
+          mode==='greatAir'?(i<18?Key.jump:i<=22?Key.attack:0):
+          mode==='low'||mode==='greatLow'?Key.down|(i>6?Key.attack:0):Key.attack
         u.pad.touch(bits)
         a.advance(1/120,frames.includes(i)||i%4===0&&i>=frames[0]-38)
         if(frames.includes(i))draw()

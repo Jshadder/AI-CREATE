@@ -256,3 +256,18 @@ test('Air casting unfolds over the same four casting beats as ground casting',()
   }
   assert.deepEqual([...cels],[128,129,130,131])
 })
+
+test('Dirge sweeps low, uses a distinct aerial strike, and sparks once only at an actual floor',()=>{
+  for(const [x,contact] of [[134,true],[335,false]] as const){
+    const s=fresh()
+    s.flags.opened=true;s.weapon='dirge'
+    const g=new Game(s)
+    g.enter('breakwater',x,222)
+    g.mobs=[]
+    for(let i=0;i<46;i++)g.step(DT,{...empty,press:i?0:Key.attack,held:Key.attack})
+    assert.equal(g.sounds.filter(t=>t.name==='hit.iron').length,contact?1:0)
+  }
+  assert.equal(heroFrame('cut',.25,0,'dirge',true),143)
+  assert.equal(heroFrame('low',.36,0,'dirge'),140)
+  assert.equal(heroFrame('upper',.52,0,'dirge'),141)
+})

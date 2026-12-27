@@ -6,11 +6,12 @@ import {swimStep,dry} from './tide.ts'
 import {liftWind} from './weave.ts'
 import type { Game } from './game.ts'
 import type { Hero, ObjectDef, Save, Attack, Platform } from './model.ts'
-import { RUN, makeBody, JUMP, move, COYOTE, BUFFER, HERO_HEIGHT, HERO_WIDTH, LOW, ceiling, stopAtVeil, forgivingFloor, applyGravity, hull, touchesHazard, MAX_FALL } from './physics.ts'
+import { RUN, floorAt, makeBody, JUMP, move, COYOTE, BUFFER, HERO_HEIGHT, HERO_WIDTH, LOW, ceiling, stopAtVeil, forgivingFloor, applyGravity, hull, touchesHazard, MAX_FALL } from './physics.ts'
 import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import type { Frame } from './controls.ts'
 import { holding, tapped, Key } from './controls.ts'
 import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, artPower } from './catalog.ts'
+import {bladePoints,heroFrame} from './cels.ts'
 import { cast, doSwing, hurtHero, onSlam, touchObjects } from './combat.ts'
 
 export function hero(x:number,y:number,s:Save):Hero{
@@ -227,7 +228,19 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     g.useFlask()
   }
   if(p.swing){
+    const a=p.swing
     p.swing.t+=dt
+    // Only a descending greatsword that reaches the floor kicks up sparks.
+    if(s.weapon==='dirge'&&a.ground&&p.grounded&&(a.kind==='finish'||a.kind==='cut'||a.kind==='counter')&&
+      heroFrame(a.kind,a.t/a.duration,0,'dirge')===139&&heroFrame(a.kind,(a.t-dt)/a.duration,0,'dirge')!==139){
+      const tip=bladePoints[139],x=p.x+tip[2]*a.dir,y=p.y+tip[3]
+      const floor=floorAt(g.list,x,y-2,5)
+      if(floor){
+        g.burst(x,floor.y-1,'#ffba36',a.kind==='finish'?8:5,126,'streak',a.dir>0?-1.04:Math.PI+1.04,1.83,476,1.02,.24)
+        g.particle('glint',x,floor.y-1,'#fff9bc',3.95,.137)
+        g.sound('hit.iron',x,.29,1.19)
+      }
+    }
     if(p.swing.t>=p.swing.duration){
       p.swing=null;p.dive=0
     }
