@@ -1,3 +1,4 @@
+import {Swordbook} from './swordbook.ts'
 import {tuning,stock} from './loadout.ts'
 import {challenge,sluiceStep,type LockScore} from './sluices.ts'
 import {arrive,currentCell} from './pilotage.ts'
@@ -78,6 +79,7 @@ export class Game extends Effects {
   timely=false
   lockScore:LockScore|null=null
   lockMisses=0
+  swordbook?:Swordbook
   partner:Partner|null=null
   pilot:Pilot|null=null
   lesson:Lesson|null=null
@@ -190,6 +192,7 @@ export class Game extends Effects {
     s.seen[id]=true;s.current=id;s.start={x,y}
     if(id==='breakwater'&&!s.flags.drift&&!s.flags.twin){s.flags.oath=true;keep(s,'first')}
     this.pilot=null
+    this.swordbook=undefined
     this.partner=companion(this)
     this.lockScore=null;this.lockMisses=0
     this.reveal()
@@ -540,6 +543,7 @@ export class Game extends Effects {
     this.fight=true;this.fightTime=0;this.bossArrival=0;this.newArea=this.roomTitle=0
     this.toasts.length=0
     const m=this.boss
+    if(m.kind==='twin')this.swordbook=new Swordbook()
     state(m,'idle','idle');m.safe=.21;m.seen=true
     this.sound('seal',m.x);this.shake(1.37);this.vibrate(.31,112)
   }
@@ -563,7 +567,7 @@ export class Game extends Effects {
     this.s.flags[k]=true
     if(k==='siren'&&!s.flags.twin){s.flags.parted=true;keep(s,'shore')}
     if(k==='warden'&&!s.flags.twin)keep(s,'watch')
-    if(k==='twin')keep(s,'palm')
+    if(k==='twin'){keep(s,'palm');this.swordbook?.commit(s)}
     this.s.coins+=Math.round(42+monsters[k].xp*.21)
     this.addXP(monsters[k].xp)
     const reward=bossReward[k]

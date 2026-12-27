@@ -19,13 +19,14 @@ import {wearing} from './loadout.ts'
 import {equip,hpMax} from './catalog.ts'
 
 import type {Print} from './finals.ts'
+import type {OtherHand} from './otherhand.ts'
 import type {NightWatch} from './nightwatch.ts'
 import {Reeds} from './reeds.ts'
 import type {BrassHall} from './brasshall.ts'
 import type {Etude} from './etude.ts'
 import type {PadCheck} from './padcheck.ts'
 import type {Rehearsal} from './rehearsal.ts'
-export type View='brass'|'reeds'|'padcheck'|'tickets'|'watch'|'etude'|'training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
+export type View='reverse'|'brass'|'reeds'|'padcheck'|'tickets'|'watch'|'etude'|'training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
 export class Page {
   view:View
   age=0
@@ -44,6 +45,7 @@ export class Page {
   etude?:Etude
   reeds?:Reeds
   watch?:NightWatch
+  reverse?:OtherHand
   screening?:Print
   full=false
   then=''
@@ -160,7 +162,7 @@ export class Stage {
   get top(){return this.stack[this.stack.length-1]}
   get s(){return this.g.s}
   get playing(){return this.top.view==='play'}
-  get inField(){return this.playing||this.top.view==='brass'||this.top.view==='training'||this.top.view==='reeds'||this.top.view==='etude'||this.top.view==='watch'}
+  get inField(){return this.playing||this.top.view==='reverse'||this.top.view==='brass'||this.top.view==='training'||this.top.view==='reeds'||this.top.view==='etude'||this.top.view==='watch'}
   get instantInput(){return this.pad.device==='touch'}
   setInk(target:number){
     if(this.sz===target&&this.canvas.width===target*W&&this.canvas.height===target*H)return
@@ -405,7 +407,7 @@ export class Stage {
     this.clear('title')
   }
   protect(){
-    if(this.top.view==='brass'||this.top.view==='training'||this.top.view==='reeds'||this.top.view==='etude'||this.top.view==='watch'){this.pop();return}
+    if(this.top.view==='reverse'||this.top.view==='brass'||this.top.view==='training'||this.top.view==='reeds'||this.top.view==='etude'||this.top.view==='watch'){this.pop();return}
     if(this.playing&&this.game&&!this.g.dead&&this.g.victory<=0&&!this.g.commands.length)this.pause()
   }
   pause(){

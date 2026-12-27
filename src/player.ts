@@ -132,6 +132,7 @@ function beginSwing(g:Game,f:Frame,skill?:Weapon){
   if(kind==='dive')length=.59
   const duration=skill?forms[skill].duration:kind==='dive'||kind==='counter'?length:length/weapon.speed
   p.swing={kind,skill,t:0,duration,serial:++p.swingCount,accent:p.onBeat,hits:new Set(),fired:false,dir:p.face,ground:p.grounded}
+  g.swordbook?.mark(g.time,g.s.weapon,kind,skill)
   p.chainTime=duration+.24
   p.chain=skill?0:kind==='cut'?1:kind==='rise'?2:0
   p.swingBuffer=0;p.onBeat=false

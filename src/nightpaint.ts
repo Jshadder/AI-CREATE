@@ -1,3 +1,5 @@
+import {OtherHand} from './otherhand.ts'
+import {impressions,replies} from './swordbook.ts'
 import {NightWatch,readWatch,tickets} from './nightwatch.ts'
 import {itinerary,type Mark} from './westbank.ts'
 import {leapCel,beat} from './companion.ts'
@@ -14,15 +16,19 @@ import {jewel,fillet,corners} from './bookwork.ts'
 import {swordWind} from './swordwind.ts'
 import {shadow} from './actors.ts'
 
-const previews=['fareTicket','hourlocks','lifeboat','immersion','veilChoice']
-const travel=['倒雨长街','双闸上廊','渡船的名字','舷窗以外','无人应我']
+const previews=['fareTicket','hourlocks','lifeboat','immersion','veilChoice','rivalry']
+const travel=['倒雨长街','双闸上廊','渡船的名字','舷窗以外','无人应我','半寸之外']
 const intros=['昨夜，洛笙借给我一块表。','水珠停在半空中，能一路走到渡口。','那些灯，每一盏都要数到。','我还有一把剑，和三根红绳。','我一向是接第二下的那个。']
 export function stubs(ui:Stage){
   const {top:p,s,view:c}=ui
   const {count,bits,complete,page}=readWatch(s)
-  const at=Math.min(page,4)
+  const at=complete?5:Math.min(page,4)
   const start=()=>{
     if(p.index>at)return
+    if(p.index===5){
+      ui.push('reverse',{reverse:new OtherHand(s,ui.settings,()=>ui.g.commit())})
+      ui.click('watch');return
+    }
     const watch=new NightWatch(s,ui.settings,()=>ui.g.commit(),p.index)
     ui.push('watch',{watch})
     ui.click('page')
@@ -38,24 +44,38 @@ export function stubs(ui:Stage){
   caps(c,'FEI   /   THE NIGHT BEFORE',30,24,6.14,C.gold,'left',1.25)
   brush(c,'绯的前夜',28,49,21,C.vellum,'left',177,1.43)
   jewel(c,'mercy',103,69,150,8)
-  for(let i=0;i<itinerary.length;i++){
-    const y=89+i*22,ok=i<=at
-    if(n===i)current(c,23,y-10,157,20,ui.t)
-    caps(c,pad(i+1),38,y,8.21,ok?C.gold:C.edge,'left',.49)
+  const spacing=complete?18.45:22
+  for(let i=0;i<(complete?6:itinerary.length);i++){
+    const y=(complete?83:89)+i*spacing,ok=i<=at
+    if(n===i)current(c,23,y-spacing*.46,157,spacing*.92,ui.t)
+    caps(c,i===5?'◇':pad(i+1),38,y,8.21,ok?C.gold:C.edge,'left',.49)
     text(c,ok?travel[i]:'未抵达',57,y,10,ok?i===n?C.white:C.silver:C.dusk,'left',90,.82)
     const slip=tickets.find(a=>a.room===itinerary[i])
     if(slip&&ok)stub(c,163,y,!!(slip.bit&bits),.63)
-    if(ok)ui.row(i,23,y-11,158,22)
+    if(i===5)star(c,163,y,3.38,C.gold,ui.t*.52)
+    if(ok)ui.row(i,23,y-spacing*.5,158,spacing)
   }
   rule(c,28,194,146,C.edge)
   text(c,'船票   '+count+' / 3',31,212,8.51,C.gold)
   for(let i=0;i<3;i++)text(c,bits&tickets[i].bit?tickets[i].name:'···',99+i*29,212,8.11,bits&tickets[i].bit?C.vellum:C.sub,'center')
+  if(n===5){
+    const marks=replies(s)
+    text(c,'无影舞台    ·    '+(impressions(s).length?'你的剑路':'旧剑谱'),448,180,8.62,C.gold,'right',229,1.3)
+    text(c,'「这回，让我站到她那边。」',449,200,11.21,C.vellum,'right',250,1.13,'diary')
+    text(c,'以绯的视角接剑     ·     回应    '+marks.filter(Boolean).length+' / 3',447,221,8.24,C.silver,'right',236,1.12)
+    ui.foot('{ok} 进入镜中     {back} 返回','{up} {down} 选择路段')
+    return
+  }
   const slip=tickets.find(a=>a.room===itinerary[n])
   text(c,slip&&bits&slip.bit?slip.name+'的船票':complete?'绯  ·  前夜手记':'绯  ·  昨夜',448,182,8.7,C.gold,'right',229,.92)
   const message=slip&&bits&slip.bit?slip.text:intros[n]
   text(c,'「'+message+'」',449,201,10.23,C.vellum,'right',242,.97,'diary')
   text(c,complete&&count===3?'船已满员  ·  渡船靠岸后，绯的追击可恢复共鸣':'分段记录  ·  不会改变主线的位置和消耗品',447,221,7.78,C.silver,'right',236,.83)
-  ui.foot('{ok} '+(n!==at||complete?'重走这段':n?'继续前夜':'从头开始')+'    {back} 返回','{up} {down} 选择路段')
+  if(complete){
+    ui.onMore=()=>{p.index=5;ui.click('cursor');ui.changed=true}
+    ui.hit(259,242,108,27,ui.onMore)
+  }
+  ui.foot('{ok} '+(n!==at||complete?'重走这段':n?'继续前夜':'从头开始')+'    {back} 返回',complete?'{more} 半寸之外      {up} {down} 选择路段':'{up} {down} 选择路段')
 }
 
 function stub(c:Ctx,x:number,y:number,taken:boolean,scale=1){
@@ -149,7 +169,8 @@ function flash(c:Ctx,w:NightWatch,t:number){
   c.restore()
 }
 
-function pose(w:NightWatch){
+type Performer={g:import('./game.ts').Game}&Pick<NightWatch,'cast'|'drift'|'ready'|'canKeep'|'shot'>
+function pose(w:Performer){
   const p=w.g.p
   if(p.hp<=0||p.drink>0)return 35
   if(p.hurt>0)return 34
@@ -181,7 +202,7 @@ function pose(w:NightWatch){
   return Math.floor(p.idle*2.68)%2
 }
 export function paintFei(c:Ctx,w:NightWatch,t:number){
-  const {g}=w,p=g.p,x=snap(p.x),y=snap(p.y),d=p.face
+  const {g}=w
   for(const m of w.data.marks){
     if(m.kind==='silk')knot(c,m,t,g.time-(w.silks.get(m.id)??-30))
     if(m.kind!=='ticket'||tickets.some(a=>a.room===w.place&&a.bit&w.bits))continue
@@ -192,6 +213,10 @@ export function paintFei(c:Ctx,w:NightWatch,t:number){
   }
   if(w.place==='ship')deck(c,w,t)
   if(w.place==='reply')flash(c,w,t)
+  feiActor(c,w,t)
+}
+export function feiActor(c:Ctx,w:Performer,t:number){
+  const {g}=w,p=g.p,x=snap(p.x),y=snap(p.y),d=p.face
   const cel=pose(w),k='fei'+cel
   shadow(c,g,x,y,21)
   if(g.respawnTimer>0)return

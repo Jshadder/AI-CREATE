@@ -1,4 +1,5 @@
 import { DT,W,H,clamp,sat,smooth,mod } from './math.ts'
+import {reverseScreen,reverseActors} from './reversepaint.ts'
 import {practiceSword} from './brasspaint.ts'
 import {Stage} from './ui.ts'
 import type {View} from './ui.ts'
@@ -34,7 +35,7 @@ import {fresh,defaults} from './save.ts'
 
 declare const __DEV__:boolean
 const paint:Record<View,(ui:Stage)=>void>={
-  brass:practiceSword,reeds:reedScreen,training,tickets:stubs,watch:watchScreen,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
+  reverse:reverseScreen,brass:practiceSword,reeds:reedScreen,training,tickets:stubs,watch:watchScreen,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
   story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
   padcheck:checkScreen,settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
   pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
@@ -59,8 +60,9 @@ function chooseMusic(ui:Stage){
   if(p.memory){theme='promise';movement=p.memory.movement}
   if(p.view==='music'){advanceRecord(ui);theme=scores[p.index];movement='full'}
   if(p.view==='tickets'){theme='solitude';movement='visitor'}
+  if(p.reverse){theme='promise';movement=p.reverse.result>=0?'window':p.reverse.story?'friendship':'rival'}
   if(p.watch){theme='solitude';movement=p.watch.movement}
-  const dim=!g||p.watch||p.reeds||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
+  const dim=!g||p.reverse||p.watch||p.reeds||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
   if(p.view==='music'&&p.index!==ui.musicCursor){
     ui.musicCursor=p.index
     ui.trackAt=ui.t+.115
@@ -81,7 +83,7 @@ function chooseMusic(ui:Stage){
   }
 }
 const playBackdrop=new Set<View>(['padcheck','play','dialogue','pause','interval','get','death'])
-const animated=new Set<View>(['play','training','brass','reeds','etude','watch','title','recap','music','bind','dialogue','story','credits','get','death'])
+const animated=new Set<View>(['play','reverse','training','brass','reeds','etude','watch','title','recap','music','bind','dialogue','story','credits','get','death'])
 function performanceError(e:unknown){
   console.error(e)
   const el=document.getElementById('start')!
@@ -145,7 +147,7 @@ export class App {
     input.poll()
     if(!ui.inField)this.touch.clear()
     if(input.edges&Key.full){ui.fullScreen();input.edges&=~Key.full}
-    const drill=ui.top.brass||ui.top.rehearsal||ui.top.etude||ui.top.reeds||ui.top.watch
+    const drill=ui.top.reverse||ui.top.brass||ui.top.rehearsal||ui.top.etude||ui.top.reeds||ui.top.watch
     if(drill){
       this.accumulator+=dt*ui.settings.slow*(drill.slow?.5:1)
       this.steps=0
@@ -153,6 +155,9 @@ export class App {
         const frame=input.frame()
         if(tapped(frame,'menu')){ui.back();this.accumulator=0;break}
         drill.step(frame)
+        if(ui.top.reverse?.finished){
+          ui.pop();this.accumulator=0;break
+        }
         if(ui.top.reeds?.finished){
           const perfect=ui.top.reeds.perfect
           ui.pop();this.accumulator=0
@@ -161,7 +166,8 @@ export class App {
         if(ui.top.watch?.finished){
           const special=ui.top.watch.bits===7
           ui.pop();this.accumulator=0
-          ui.message=special?'三张船票已归还。渡船靠岸后，绯的追击可恢复 5 点共鸣。':'绯的前夜已记录。随时可以回去找其余船票。'
+          if(ui.top.view==='tickets')ui.top.index=5
+          ui.message=special?'三张船票已归还。渡船靠岸后，绯的追击可恢复 5 点共鸣。':'已开启「半寸之外」。其余船票可重走前夜时寻找。'
           ui.messageTime=3.75;break
         }
         this.accumulator-=DT;this.steps++
@@ -220,7 +226,10 @@ export class App {
       text(c,'点亮航灯    '+Math.floor(100*q)+'%',240,242,7.6,C.gold,'center')
       return
     }
-    if(v==='watch'&&ui.top.watch){
+    if(v==='reverse'&&ui.top.reverse){
+      const r=ui.top.reverse
+      if(!r.story)paintLevel(ui.world,r.g,density,c,(ctx,t)=>reverseActors(ctx,r,t))
+    }else if(v==='watch'&&ui.top.watch){
       const w=ui.top.watch
       if(!w.book)paintLevel(ui.world,w.g,density,c,(ctx,t)=>paintFei(ctx,w,t))
     }else if(v==='reeds'&&ui.top.reeds){
@@ -241,7 +250,7 @@ export class App {
       this.touch.paint()
     }else {
       paint[v](ui)
-      if(v==='brass'||v==='training'||v==='etude'||v==='reeds'||v==='watch')this.touch.paint()
+      if(v==='reverse'||v==='brass'||v==='training'||v==='etude'||v==='reeds'||v==='watch')this.touch.paint()
     }
     c.restore()
     if(ui.messageTime>0&&ui.message){
@@ -280,7 +289,7 @@ export class App {
       const f=this.fps
       const cost=performance.now()-t0
       const u=this.ui
-      const scene=u.top.brass?.g||u.top.reeds?.g||u.top.etude?.g||u.top.watch?.g||u.top.rehearsal?.g||u.game
+      const scene=u.top.reverse?.g||u.top.brass?.g||u.top.reeds?.g||u.top.etude?.g||u.top.watch?.g||u.top.rehearsal?.g||u.game
       this.scenery.measure(dt,cost,u.inField&&!u.settings.light&&u.settings.quality==='auto'&&!!scene&&!scene.travel&&scene.time>.63&&!u.top.watch?.book,u.nativeSize)
       f.frames++;f.seconds+=dt;f.spent+=cost
       if(f.seconds>=.61){

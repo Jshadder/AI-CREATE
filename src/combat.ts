@@ -221,6 +221,7 @@ export function onSlam(g:Game){
 }
 export function cast(g:Game){
   const p=g.p,s=g.s,a=s.art,c=arts[a]
+  g.swordbook?.mark(g.time,s.weapon,'cut',undefined,a)
   p.mp-=cost(s);p.regen=0;p.spell=.25;p.spellCD=c.cd
   const power=artPower(s)
   const x=p.x+p.face*17,y=p.y-23

@@ -37,9 +37,9 @@ export class Touchpad {
     this.stage.pad.touch(0)
   }
   visible({key}:Button){
-    const ui=this.stage,drill=ui.top.brass||ui.top.reeds||ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    const ui=this.stage,drill=ui.top.reverse||ui.top.brass||ui.top.reeds||ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
     if(ui.top.brass&&(key==='hook'||key==='trace'))return false
-    if(ui.top.reeds)return key==='map'||key==='menu'||key==='parry'||key==='attack'||key==='dash'||key==='jump'
+    if(ui.top.reverse||ui.top.reeds)return key==='map'||key==='menu'||key==='parry'||key==='attack'||key==='dash'||key==='jump'
     if(ui.top.watch){
       if(ui.top.watch.book)return false
       if(key==='use')return ui.top.watch.place==='reply'
@@ -55,7 +55,7 @@ export class Touchpad {
   pointer(id:number,x:number,y:number,down:boolean,start:boolean){
     const ui=this.stage
     let item=this.touches.get(id)
-    if(ui.top.watch?.book){this.clear();return false}
+    if(ui.top.watch?.book||ui.top.reverse?.story){this.clear();return false}
     if(!down){
       if(!item)return false
       if(item.joy){this.stick.dx=this.stick.dy=0}
@@ -91,7 +91,7 @@ export class Touchpad {
   }
   paint(){
     const ui=this.stage,c=ui.view,a=this.stick
-    if(!ui.mobile||ui.pad.device==='pad'||ui.top.watch?.book)return
+    if(!ui.mobile||ui.pad.device==='pad'||ui.top.watch?.book||ui.top.reverse?.story)return
     c.save()
     for(const b of buttons){
       const etude=ui.top.etude||ui.top.brass,study=ui.top.rehearsal||etude
@@ -113,7 +113,7 @@ export class Touchpad {
         for(const d of [-1,1])diamond(c,x+r*d,y,1.26,col)
       }
       if(due)ring(c,x,y,r+1.7+Math.max(0,lesson!.wait-.08)*14,col,1.24)
-      text(c,ui.top.reeds?(b.key==='menu'?'退':b.key==='map'?'重':label):ui.top.watch?(b.key==='art'?'表':b.key==='use'?'钟':b.key==='menu'?'退':b.key==='map'?'重':label):study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':label):label,b.x,b.y,b.r>15?11.5:8.86,C.white,'center')
+      text(c,ui.top.reeds||ui.top.reverse?(b.key==='menu'?'退':b.key==='map'?'重':label):ui.top.watch?(b.key==='art'?'表':b.key==='use'?'钟':b.key==='menu'?'退':b.key==='map'?'重':label):study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':label):label,b.x,b.y,b.r>15?11.5:8.86,C.white,'center')
     }
     c.globalAlpha=.49
     const x=a.x,y=a.y
