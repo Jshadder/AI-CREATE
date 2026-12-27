@@ -89,7 +89,7 @@ export class Ribbon {
 }
 const cloth=new WeakMap<Hero,Ribbon>()
 export function ribbons(c:Ctx,g:Game,x:number,y:number,n:number,t:number,dir:number){
-  if(n===108||n===109||n===16||n>=44&&n<=49||n===38||n===39)return
+  if(n===126||n===127||n===108||n===109||n===16||n>=44&&n<=49||n===38||n===39)return
   let rig=cloth.get(g.p)
   if(!rig){rig=new Ribbon();cloth.set(g.p,rig)}
   const z=g.room.zone

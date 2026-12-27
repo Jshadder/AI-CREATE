@@ -3,6 +3,8 @@
 const run=require('./study.cjs')
 const fs=require('node:fs')
 const cases=[
+  ['death',[2,19,27,35,44,50,61,70,79,83,95,109,129,145,160]],
+  ['skyDeath',[2,12,21,32,45,55,65,75,82,86,92,113,128,144,162]],
   ['walk',[2,10,17,24,31,38,45,52,59,66,73,80,87,94,102]],
   ['turn',[35,36,37,38,39,40,41,43,45,46,47,48,49,51,57]],
   ['stop',[39,40,41,42,43,44,45,46,48,50,51,52,53,56,59]],
@@ -41,6 +43,10 @@ run(async({at,dir,width})=>{
         g.s.inventory.push(g.s.weapon)
       }
       advance(26)
+      if(mode==='death'||mode==='skyDeath'){
+        if(mode==='skyDeath'){p.y-=88;p.grounded=false;p.floor=null}
+        p.hp=0;p.inv=1;g.die()
+      }
       if(mode==='walk')pad.axes[0]=.32
       const pixels=document.createElement('canvas')
       const cols=5,w=Number(window.frameSize)||248,h=mode==='upper'?274:216
@@ -62,7 +68,7 @@ run(async({at,dir,width})=>{
         log.push([p.pose,p.age,p.x,p.y,p.hp,p.mp])
       }
       for(let i=1;i<=frames[frames.length-1];i++){
-        const bits=mode==='walk'||mode==='listen'?0:
+        const bits=mode==='death'||mode==='skyDeath'||mode==='walk'||mode==='listen'?0:
           mode==='turn'?(i<38?Key.right:Key.left):
           mode==='stop'?(i<40?Key.right:0):
           mode==='run'?(i<68?Key.right:Key.left):

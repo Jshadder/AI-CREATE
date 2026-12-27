@@ -2,6 +2,7 @@ import type {Game} from './game.ts'
 import type {Mob} from './model.ts'
 import {gravityGround,HERO_HEIGHT} from './physics.ts'
 import {FLOOR,TAU,lerp,sign,sat} from './math.ts'
+import {footing} from './acoustics.ts'
 import {monsters} from './catalog.ts'
 
 // The outcome and loot are saved on the killing stroke. Only the unarmed
@@ -53,5 +54,32 @@ export function descend(g:Game,m:Mob,dt:number){
   if(old<1.21&&t>=1.21){
     g.ring(m.x,FLOOR-8,col,74,.53,2)
     g.burst(m.x,FLOOR-m.h*.25,col,20,85,'glint',-Math.PI/2,2.91,-112,1.51,.6)
+  }
+}
+
+// Enemy simulation and saves have already stopped. Complete the hero's
+// reaction under gravity using only the platforms present on the last tick.
+export function defeat(g:Game,dt:number){
+  const p=g.p,was=p.age
+  p.age+=dt
+  p.hurt=Math.max(0,p.hurt-dt*1.85)
+  if(p.swim){
+    p.swimAge+=dt*.33
+    p.swimAngle=lerp(p.swimAngle,-.86,Math.min(1,dt*3))
+    if(was<.32&&p.age>=.32)g.burst(p.x,p.y-12,'#bdefff',7,34,'bubble',-1.57,1.83,-16,2,.65)
+    return
+  }
+  if(p.pose==='struck'){
+    const h=gravityGround(p,g.list,dt)
+    if(!h.landed)return
+    p.age=.163;p.pose='dead'
+    g.dust(p.x,p.y,5,46)
+    if(h.vy>173)g.sound('land.'+footing(g.room.zone,p.floor),p.x,.41,.74)
+    return
+  }
+  if(was<.392&&p.age>=.392){
+    g.sound('land.'+footing(g.room.zone,p.floor),p.x,.27,.74)
+    g.dust(p.x,p.y,4,37)
+    g.burst(p.x+p.face*9,p.y-2,'#ffdf8e',5,58,'glint',-1.55,2.3,196,1.73,.31)
   }
 }

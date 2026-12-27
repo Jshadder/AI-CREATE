@@ -323,6 +323,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
   g.hitsTaken++
   p.hp=Math.max(0,p.hp-lost)
   p.hurt=environment?.137:.186
+  if(!p.swim){p.pose='hurt';p.age=0}
   p.inv=s.mode==='story'?1.32:.865
   p.vx=sign(p.x-x)*(environment?72:147);p.vy=environment?-221:-142
   g.timely=false;g.rhythmEnd=0

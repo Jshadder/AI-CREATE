@@ -1,7 +1,7 @@
 import {tuning,stock} from './loadout.ts'
 import {challenge,sluiceStep,type LockScore} from './sluices.ts'
 import {companion,companionStep,type Partner} from './companion.ts'
-import {descend,curtainCall,curtain} from './coda.ts'
+import {descend,curtainCall,curtain,defeat} from './coda.ts'
 import {nameByRoom} from './names.ts'
 import type {Lesson} from './cadence.ts'
 import {talkLesson,startLesson,lessonStep} from './cadence.ts'
@@ -579,7 +579,10 @@ export class Game extends Effects {
   die(){
     if(this.dead>0)return
     this.s.deaths++;this.dead=1.31;this.freeze(.144);this.shake(4.1)
-    this.p.pose='dead';this.p.age=0;this.p.swing=null
+    const p=this.p
+    p.pose=p.swim?'koi':floorAt(this.list,p.x,p.y,3,p.w*.37)?'dead':'struck'
+    p.age=0;p.swing=null;p.dash=p.counter=p.echo=p.drink=p.spell=p.parry=0;p.hook=null
+    p.inv=p.streak=0;p.vx=0;p.vy=Math.max(p.vy,-68)
     this.sound('death');this.flash('#8e1d39',.39,.38);this.vibrate(.69,236)
     this.burst(this.p.x,this.p.y-25,'#ff6c83',37,111,'petal',-1.5,5,-16,3,.99)
     this.commit()
@@ -813,7 +816,7 @@ export class Game extends Effects {
     this.fLast=f
     const p=this.p,s=this.s
     if(this.dead>0){
-      this.dead-=dt;p.age+=dt;this.updateFx(dt)
+      this.dead-=dt;defeat(this,dt);this.updateFx(dt)
       if(this.dead<=0){this.dead=.001;this.queue({type:'death'})}
       return
     }
