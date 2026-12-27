@@ -11,12 +11,9 @@ import {memories} from './story.ts'
 import {names,inscription} from './names.ts'
 import {activeQuest,journalEntries,questID,objectives as course,questClue,selectQuest} from './quest.ts'
 import {owns} from './save.ts'
-import {answer} from './cadence.ts'
 import {travelPlan} from './chart.ts'
 import {tabs,scroll} from './options.ts'
 
-const nameTag=(s:Save,id:string)=>entry(id).name+(s.rank[id]?' +'+s.rank[id]:'')
-const wearing=(s:Save,k:Gear)=>s.weapon===k||s.art===k||s.charms.includes(k as Charm)
 function place(ui:Stage,label:string,v:string,x:number,y:number,w:number,clr:string=C.vellum) {
   text(ui.view,label,x,y,8,C.sub)
   text(ui.view,v,x+w,y,8.59,clr,'right',w-measure(ui.view,label,8)-3)
@@ -71,163 +68,8 @@ function inventoryList(ui:Stage,items:Item[],accept?:()=>void,lines=8){
   scroll(c,194,81,146,items.length,start,lines)
   return items[p.index]
 }
-function itemPanel(ui:Stage,k:string,desc='',loading=false){
-  const {view:c,s}=ui,n=entry(k)
-  panel(c,210,72,254,165,C.edge,.86)
-  const x=252,y=112
-  if(!loading){
-    glow(c,x,y,38,n.color,.37)
-    ring(c,x,y,25,n.color+'73',.54)
-    ring(c,x,y,26,n.color+'4c',.3)
-    polygon(c,[x,y-29,x+29,y,x,y+29,x-29,y],'#060e2164',n.color+'76',.46)
-    icon(c,k,x,y,35)
-  }
-  text(c,nameTag(s,k),291,103,12.03,n.color,'left',156)
-  text(c,desc,291,123,8.18,C.silver,'left',154)
-  rule(c,222,144,228,C.edge,true)
-  const detail=k==='moon'&&s.flags.safeHarbor?'贴身闪避会缓时。格返或贴身闪避时，绯会追上一剑。':n.detail
-  return paragraph(c,detail,224,158,226,8.77,C.white,12.76,3)
-}
-export function inventory(ui:Stage) {
-  const {s,top:p,g,view:c}=ui
-  screenBase(c,g.room.zone,.88)
-  header(c,'装备与能力','EQUIPMENT','剑击  '+atk(s)+'    佩饰  '+s.charms.length+' / '+slots(s))
-  tabs(ui,['武器','奏术','佩饰','能力','行囊'])
-  const x=p.tab
-  const items:Item[]=[]
-  if(x<3){
-    for(const k of s.inventory){
-      if(kindOf(k)!==(['weapon','art','charm'][x]))continue
-      const ok=wearing(s,k)
-      items.push({key:k,name:nameTag(s,k),ok,meta:ok?'已装备':s.reserve.includes(k)?'备用':x===0?'剑击 '+atk(s,k as Weapon):x===1?'消耗 '+cost(s,k as Art):''})
-    }
-  }else if(x===3){
-    for(const k in powers)if(s.flags[k])items.push({key:k,name:entry(k).name,ok:true,meta:'掌握'})
-  }else{
-    const supplies:[Reward,string][]=[
-      ['name',s.names+' / 6'],['pottery',['fragment1','fragment2','fragment3'].filter(k=>s.flags[k]).length+' / 3'],['verse',s.verses+' / 4'],['scale',s.scales>=3?'已集齐  '+s.scales+' 枚':s.scales+' / 3'],['sigil',s.sigils+' / 3'],['shard',String(s.shards)],['ore',String(s.ore)],['vial',String(flaskMax(s))],['health',String(s.health)],['soul',String(s.soul)],['coin',String(s.coins)]
-    ]
-    for(const [k,m] of supplies)items.push({key:k,name:entry(k).name,meta:m})
-  }
-  const opt=inventoryList(ui,items,x<3?()=>{if(items[p.index])ui.putOn(items[p.index].key as Gear)}:undefined)
-  if(opt){
-    const k=opt.key,n=entry(k)
-    itemPanel(ui,k,x<3?opt.ok?'已装备':s.reserve.includes(k as Gear)?'备用':'持有':x===3?'探索能力 · 常驻':'旅途收集')
-    const y=209
-    if(x===0){
-      const w=k as Weapon,d=weapons[w],v=atk(s,w)
-      const [name,power]=answer[w]
-      text(c,'合鸣 · '+name+'    '+power,223,185,7.66,C.gold,'left',228)
-      place(ui,'剑击',atk(s)+' → '+v,224,y-6,99,v>=atk(s)?C.mint:C.ruby)
-      place(ui,'暴击',critRate(s,w)+' %',338,y-6,109)
-      place(ui,'攻速',R(d.speed*100)+' %',224,y+10,99)
-      place(ui,'调律',(s.rank[w]||0)+' / 3',338,y+10,109)
-    }else if(x===1){
-      const a=k as Art
-      place(ui,'基础威力',String(artPower(s,a)),224,y-6,111)
-      place(ui,'消耗',String(cost(s,a)),350,y-6,97)
-      place(ui,'间隔',arts[a].cd.toFixed(2)+' 秒',224,y+10,111)
-      keyText(c,'{art} 施放',ui.pad,447,y+10,8.18,C.gold,'right')
-    }else if(x===2){
-      for(let i=0;i<slots(s);i++){
-        const k=s.charms[i],x=257+i*78
-        if(k)icon(c,k,x,y-6,21)
-        else diamond(c,x,y-6,9.6,C.night,C.edge,.62,1.12)
-        text(c,k?entry(k).name:'空位',x,y+11,7.48,k?C.white:C.sub,'center',69)
-      }
-    }else if(x===3)keyText(c,n.effect||'',ui.pad,336,y+5,8.31,C.gold,'center',229)
-    else{
-      place(ui,'当前持有',opt.meta||'',224,y+4,221,C.gold)
-    }
-  }else{
-    panel(c,210,72,254,165,C.edge,.78)
-    paragraph(c,x===3?'守门人的能力会改变探索方式。\n留意那些暂时够不到的地方。':'佩饰可在宝箱和秘密通道中取得。\n灯市也有几件现货。',337,140,204,9.35,C.silver,17,4,'center')
-  }
-  ui.onMenu=()=>ui.escape()
-  let shortcut=''
-  if(x<2&&opt){
-    const k=opt.key as Gear
-    const note=s.reserve.includes(k)?'移出备用':'设为备用'
-    ui.onMore=()=>{
-      if(prepareItem(s,k)){
-        g.swapBuffer=0
-        g.commit();ui.click('sew')
-        ui.say(s.reserve.includes(k)?entry(k).name+'  ·  已设为备用':entry(k).name+'  ·  已移出备用',.94)
-      }else ui.say('请选择一件尚未装备的'+(x===0?'武器':'奏术')+'。',1.05)
-    }
-    shortcut='{more} '+note+'    '
-    const rest=keyText(c,'{ok} 装备     {back} 返回',ui.pad,0,0,7.7,C.silver,'right',281,false)
-    const keyW=keyText(c,shortcut,ui.pad,0,0,7.7,C.silver,'right',281,false)
-    ui.hit(463-rest-keyW-3,244,keyW+3,26,()=>ui.onMore?.())
-  }
-  ui.foot(shortcut+(x<3?'{ok} '+(x===2&&opt?.ok?'取下':'装备')+'     ':'')+'{back} 返回',x<2?'{prev} {next} 分类   {swap} 战中换装':'{prev} {next} 切换分类')
-}
-export function replace(ui:Stage) {
-  const {view:c,s,top:p}=ui
-  screenBase(c,'cover',.82)
-  panel(c,110,51,260,169,C.rim)
-  text(c,'替换一件佩饰',240,73,11.26,C.vellum,'center')
-  text(c,'要为「'+entry(p.key).name+'」腾出哪个位置？',240,93,8.69,C.silver,'center')
-  rule(c,145,106,190,C.edge,true)
-  ui.list(s.charms.length,()=>{
-    s.charms[p.index]=p.key as Charm
-    ui.g.p.hp=Math.min(ui.g.p.hp,hpMax(s))
-    ui.g.commit()
-    ui.pop();ui.click('forge')
-  })
-  for(let i=0;i<s.charms.length;i++){
-    const k=s.charms[i],h=i===p.index,y=129+i*30
-    if(h)current(c,136,y-12,201,24,ui.t)
-    icon(c,k,156,y,19)
-    text(c,entry(k).name,180,y,9.92,h?C.vellum:C.silver)
-    ui.row(i,138,y-14,208,28)
-  }
-  ui.foot('{ok} 替换    {back} 返回')
-}
-export function shop(ui:Stage) {
-  const {view:c,s,g,top:p}=ui
-  screenBase(c,'foundry',.81)
-  header(c,'灯市','THE TUNER','银铢  '+s.coins+'     星铁  '+s.ore)
-  tabs(ui,['购买','调律'])
-  if(p.tab===0){
-    const offered=storeItems.map((x,index)=>({...x,index})).filter(x=>owns(s,x.gate))
-    const items:Item[]=offered.map(x=>{
-      const ok=x.id!=='ore'&&!!(s.flags['buy.'+x.id]||s.inventory.includes(x.id as Gear))
-      return {key:x.id,name:entry(x.id).name,ok,meta:ok?'售罄':x.price+' 铢'}
-    })
-    const selected=inventoryList(ui,items,()=>{
-      const a=offered[p.index]
-      if(!a)return
-      if(!g.buy(a.index)){
-        ui.say(items[p.index].ok?'这件已经卖完了。':'还缺 '+Math.max(0,a.price-s.coins)+' 枚银铢。')
-        ui.click('locked')
-      }else ui.say('购入「'+entry(a.id).name+'」。')
-    })
-    if(selected){
-      const k=selected.key
-      itemPanel(ui,k,selected.ok?'售罄':selected.meta)
-      text(c,selected.ok?'已经售出。':k==='ore'?'可反复购买。':'此物仅此一件。',224,209,8.51,C.gold)
-    }
-  }else{
-    const list=s.inventory.filter(k=>k in weapons) as Weapon[]
-    const chosen=inventoryList(ui,list.map(k=>({key:k,name:nameTag(s,k),ok:s.weapon===k,meta:s.weapon===k?'装备中':''})),()=>{
-      const w=list[p.index]
-      if(!g.forge(w)){ui.say((s.rank[w]||0)>=3?'这把剑已经调到最好的音色了。':'银铢或星铁不足。');ui.click('locked')}
-      else ui.say('调律完成。')
-    })
-    if(chosen){
-      const w=chosen.key as Weapon,n=s.rank[w]||0
-      itemPanel(ui,w,'调律 '+n+' / 3')
-      if(n<3){
-        const future=atk({...s,rank:{...s.rank,[w]:n+1}},w)
-        place(ui,'剑击',atk(s,w)+'  →  '+future,224,202,222,C.mint)
-        place(ui,'所需','银铢 '+(62+62*n)+'   星铁 '+(n+1),224,218,222,C.gold)
-      }else text(c,'调律已满。',224,210,9.08,C.gold)
-    }
-  }
-  ui.foot('{ok} '+(p.tab?'调律':'购买')+'     {back} 离开','{prev} {next} 切换分类')
-}
-
+export {inventory,replace} from './wardrobe.ts'
+export {shop} from './market.ts'
 
 export function journal(ui:Stage) {
   const {view:c,s,g,top:p}=ui
@@ -405,7 +247,7 @@ export function manual(ui:Stage){
   for(let i=0;i<lines.length;i++){
     const [a,b,s]=lines[i],y=90+i*(lines.length===7?21.17:25)
     text(c,a,30,y,8.92,C.gold)
-    if(b)keyText(c,b,input,110,y,7.79,C.white,'center',75)
+    if(b)keyText(c,b,input,110,y,7.79,C.white,'center',75,true,'field')
     text(c,s,b?158:114,y,8.84,C.silver,'left',b?295:337)
     if(i<lines.length-1)rule(c,24,y+11,431,'#29394e')
   }

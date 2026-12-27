@@ -1,4 +1,5 @@
 import type { Stage } from './ui.ts'
+import {glint} from './bookwork.ts'
 import { C,text,rule,key,keyText,keyWidth,promptText,panel,header,footer,screenBase,caps,corner,pointer,current,paragraph,wrap,chip,embers,fillMeter } from './letter.ts'
 import { R,rect,stroke,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon,darken } from './draw.ts'
 import { W,H,mod,clamp,sat,ease,rnd } from './math.ts'
@@ -9,16 +10,31 @@ import type {Settings} from './model.ts'
 
 export function tabs(ui:Stage,labels:string[],x=17,y=44,w=446,h=19){
   const c=ui.view,p=ui.top,unit=w/labels.length
-  const n=labels.length
+  const n=labels.length,mid=y+h*.5
   ui.tabs(n)
+  rect(c,x,y,w,h,gradient(c,x,y,x,y+h,'#081124ab','#0c152ae6','#0911269c'))
   for(let i=0;i<n;i++){
-    const xx=x+i*unit,selected=i===p.tab
-    if(selected)chip(c,xx,y,unit,h)
-    else rect(c,xx+1,y,unit-2,h,'#111e30a6')
-    text(c,labels[i],xx+unit/2,y+h/2,9.39,selected?C.vellum:C.sub,'center',unit-8)
-    ui.hit(xx,y,unit,h,()=>{if(i!==p.tab)ui.onTab?.(i-p.tab)})
-    if(i!==0)ln(c,xx,y+4,xx,y+h-4,C.edge,.44)
+    const xx=x+i*unit,selected=i===p.tab,cx=xx+unit*.5
+    if(selected){
+      const grad=gradient(c,xx,y,xx+unit,y,'#47182c2a','#682941f7','#9c3746','#60203bfa','#41172c2b')
+      rect(c,xx,y,unit,h,grad)
+      rect(c,xx,y,unit,h,gradient(c,xx,y,xx,y+h,'#ffdb9833','#d46c6212','#22051a5b'))
+      rule(c,xx-1,y,unit+2,C.gold);rule(c,xx-1,y+h,unit+2,C.rim)
+      const v=Math.min(unit*.41,labels[i].length*5.04+15.7)
+      for(const d of [-1,1]){
+        diamond(c,cx+d*v,mid,2.11,'#e9b271','#472631',.73,1.2)
+        diamond(c,cx+d*(v+5),mid,.86,C.gold)
+      }
+      if(!ui.settings.light)glint(c,xx+4,y,unit-8,ui.t)
+    }
+    caps(c,labels[i],cx,mid+.13,selected?9.99:9.13,selected?C.vellum:C.sub,'center',1.1,unit-25,'body',.65)
+    ui.hit(xx,y-.62,unit,h+1.24,()=>{if(i!==p.tab)ui.onTab?.(i-p.tab)})
+    if(i!==0){
+      ln(c,xx,y+2,xx,y+h-2,'#96745ba7',.42)
+      diamond(c,xx,mid,1.19,C.edge,C.ink,.4,1.36)
+    }
   }
+  for(const d of [0,w])diamond(c,x+d,mid,1.94,C.night,C.rim,.47,1.91)
 }
 export function scroll(c:Stage['view'],x:number,y:number,h:number,n:number,start:number,visible:number){
   if(n<=visible)return

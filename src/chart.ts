@@ -273,7 +273,7 @@ export function mapScreen(ui:Stage){
   if(loc){
     const msg=ui.pad.device==='touch'?'点此查看详图':ui.pad.device==='pad'?'{attack} 详图':'{parry} 详图'
     rect(c,399,48,64,14,'#040b1dda')
-    keyText(c,msg,ui.pad,458,55,7.4,C.vellum,'right',57)
+    keyText(c,msg,ui.pad,458,55,7.4,C.vellum,'right',57,true,'menu')
     ui.hit(335,45,130,53,inspect)
   }
   text(c,loc?zones[loc.zone].name:'潮雾之中',342,71,7.22,col,'left',105,1)

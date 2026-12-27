@@ -1,3 +1,4 @@
+import {tuning,stock} from './loadout.ts'
 import {challenge,sluiceStep,type LockScore} from './sluices.ts'
 import {companion,companionStep,type Partner} from './companion.ts'
 import {descend,curtainCall,curtain} from './coda.ts'
@@ -12,7 +13,7 @@ import { DT, W, H, FLOOR, clamp, sat, sign, seed, rnd, sq, hit, box, dist2, lerp
 import type { Point } from './math.ts'
 import type { Save, Settings, Room, Hero, Platform, Mob, MobDef, Shot, ZoneHit, ItemDrop, ObjectDef, Command, Reward, Species, BossKind, NPC, Exit, Music, Line, Gear, Ability } from './model.ts'
 import { world, rooms, coords, mapAt, ground, worldCell, isTreasure, memories as tokens, regionCells, treasures, warpRooms } from './world.ts'
-import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, entry, has, hpMax, mpMax, flaskHeal, flaskMax, slots, needed, MAX_LEVEL, equip, npcNames, storeItems, powers } from './catalog.ts'
+import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, entry, has, hpMax, mpMax, flaskHeal, flaskMax, slots, needed, MAX_LEVEL, equip, npcNames, powers } from './catalog.ts'
 import { owns, gainReward, defaults, fresh } from './save.ts'
 import { Effects } from './effects.ts'
 import { hero, simulateHero, settle, bindInput } from './player.ts'
@@ -499,14 +500,16 @@ export class Game extends Effects {
     if(o.kind==='cache'){this.sound('open',o.x);this.vibrate(.26,75)}
   }
   buy(index:number){
-    const rec=storeItems[index],s=this.s
-    if(!rec||s.coins<rec.price||!owns(s,rec.gate)||s.flags['buy.'+rec.id]&&rec.id!=='ore'||rec.id in gear&&s.inventory.includes(rec.id as Gear))return false
+    const s=this.s,rec=stock(s,index)
+    if(!rec||rec.short||rec.sold)return false
     s.coins-=rec.price;s.flags['buy.'+rec.id]=true
     this.claim(rec.id,1,false);this.commit(true);return true
   }
   forge(w:Save['weapon']){
-    const s=this.s,rank=s.rank[w]||0,price=62+62*rank,ore=rank+1
-    if(!s.inventory.includes(w)||rank>=3||s.coins<price||s.ore<ore)return false
+    const s=this.s
+    if(!s.inventory.includes(w)||!(w in weapons))return false
+    const {rank,price,ore,ready}=tuning(s,w)
+    if(!ready)return false
     s.coins-=price;s.ore-=ore;s.rank[w]=rank+1
     this.sound('forge');this.vibrate(.46,143);this.commit(true);return true
   }

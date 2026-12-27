@@ -80,13 +80,13 @@ export function key(c:Ctx,s:string,x:number,y:number,size=7.3,keyColor:string=C.
   button(c,s,x,y,size,device,w,keyColor)
   return w
 }
-export function keyText(c:Ctx,s:string,input:Input,x:number,y:number,size=8,color:string=C.white,align:Align='left',max=400,display=true){
+export function keyText(c:Ctx,s:string,input:Input,x:number,y:number,size=8,color:string=C.white,align:Align='left',max=400,display=true,context:'auto'|'menu'|'field'='auto'){
   const mark=markFor(input)
   const bits=s.split(/({\w+})/).filter(Boolean)
   const parts=bits.map(piece=>{
     const k=piece.slice(1,-1)
     const keyed=piece.startsWith('{')&&Object.hasOwn(keys,k)
-    const str=keyed?input.name(k as Action):piece
+    const str=keyed?input.name(k as Action,context):piece
     return {keyed,str,w:keyed?keyWidth(c,str,size*.86,mark)+2.3:measure(c,str,size)}
   })
   const width=parts.reduce((a,b)=>a+b.w,0)

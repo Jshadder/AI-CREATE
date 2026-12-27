@@ -13,6 +13,7 @@ import {W,H,clamp,sat,mod,inside,box} from './math.ts'
 import type { Rect } from './math.ts'
 import {warmRoom} from './scenery.ts'
 import {C,current,header,footer,keyText,keyWidth,panel,text,measure} from './letter.ts'
+import {wearing} from './loadout.ts'
 import {equip,hpMax} from './catalog.ts'
 
 export type View='title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
@@ -415,7 +416,7 @@ export class Stage {
     if(p.then)this.g.after(p.then)
     this.command()
   }
-  putOn(k:Gear){
+  putOn(k:Gear,announce=true){
     const s=this.s
     if(!equip(s,k)){
       this.push('replace',{key:k})
@@ -423,7 +424,7 @@ export class Stage {
     }
     this.g.p.hp=Math.min(this.g.p.hp,hpMax(s))
     this.g.commit()
-    this.say(s.weapon===k||s.art===k||s.charms.includes(k as any)?'已装备':'已取下',.78)
+    if(announce)this.say(wearing(s,k)?'已装备':'已取下',.78)
     this.click('forge')
   }
   export(slot:number) {
