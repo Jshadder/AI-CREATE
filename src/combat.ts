@@ -294,7 +294,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   g.burst(gx,p.y-23,'#ffdd74',12,196,'streak',0,TAU,100,2,.28)
   if(q){
     const angle=m?Math.atan2(m.y-m.h*.5-q.y,m.x-q.x):Math.atan2(-q.vy,-q.vx)
-    q.fromHero=true;q.kind='reflect';q.vx=Math.cos(angle)*338;q.vy=Math.sin(angle)*338
+    q.fromHero=true;q.reflected=q.kind;q.kind='reflect';q.vx=Math.cos(angle)*338;q.vy=Math.sin(angle)*338
     q.gravity=0;q.wave=0;q.homing=4.8;q.radius+=3;q.color='#ffecae';q.dmg=Math.max(atk(g.s)*1.67,q.dmg*2.65);q.life=1.45;q.age=0;q.pierce=1
     q.hit.clear()
   } else if(m){

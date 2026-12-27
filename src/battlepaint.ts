@@ -4,6 +4,8 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {missile} from './ordnance.ts'
+import {torrent,maelstrom,redLine,spireFor} from './spires.ts'
 import {areaOmen} from './omens.ts'
 import {struck} from './struck.ts'
 import {duetBlade,monsterEdge} from './swordwind.ts'
@@ -120,92 +122,7 @@ export function particles(c:Ctx,g:Game,under:boolean) {
   c.restore()
   if(!under)struck(c,g)
 }
-function missile(c:Ctx,q:Shot,t:number) {
-  const {kind:k,radius:r,color:col}=q
-  const a=Math.atan2(q.vy,q.vx),x=R(q.x),y=R(q.y)
-  c.save();c.translate(x,y)
-  if(q.delay>0) {
-    c.globalAlpha=sat(1-q.delay*3)*.68
-    glow(c,0,0,16,col,1)
-    star(c,0,0,5,'#fff2bc',q.spin+t*3)
-    c.restore();return
-  }
-  const hot=q.parryable?'#fff0a2':'#ff9680', edge=q.fromHero?col:q.parryable?'#712e39':'#b02034'
-  glow(c,0,0,r*3.3+5,col,.68)
-  c.rotate(a)
-  if(!q.fromHero){
-    ring(c,0,0,r+1.23,edge,2);ring(c,0,0,r+.61,hot,.93)
-    if(!q.parryable){
-      for(let i=-1;i<=1;i+=2)polygon(c,[0,0,-r*.55,i*(r+.5),r*.13,i*(r+3),r*.53,i*(r+.5)],'#ff5251')
-    }
-  }
-  if(k==='feather'){
-    polygon(c,[r+4,0,r*.2,-r*.56,-r-5,-r*.55,-r,-.7,-r-6,3,-r,4.5,r*.34,3],col,'#ffedcb',.62)
-    ln(c,-r-4,2,r+4,0,'#fffef1',1.6)
-    for(let j=0;j<3;j++)ln(c,-1-j*3,1,-4-j*3,-r*.48,'#fffdf0',.73)
-  }else if(k==='ribbon'||k==='spool'){
-    for(let i=0;i<2;i++){
-      c.beginPath();c.moveTo(1,i-1)
-      const curl=Math.sin(q.age*21+q.spin+i)*7
-      c.bezierCurveTo(-14,curl,-18,-curl,-23-i*3,curl*.7)
-      c.strokeStyle=i?col:'#ffdce2';c.lineWidth=i?1.4:2;c.stroke()
-    }
-    c.rotate(q.age*14)
-    if(k==='spool'){
-      rect(c,-4,-4,8,8,col);rect(c,-5,-4,2,8,hot);rect(c,3,-4,2,8,hot)
-      for(let i=0;i<3;i++)line(c,-2,-1+i*2,2,-3+i*2,'#fff9e0')
-    }else{
-      for(const i of [-1,1])polygon(c,[0,0,r*i,-r*.58,r*.86*i,r*.6],col,hot,.91)
-      star(c,0,0,3.5,'#fffbe5')
-    }
-  }else if(k==='anchor'){
-    c.rotate(q.age*5)
-    ring(c,0,0,r-1,'#ffc573',2)
-    for(let i=0;i<3;i++){
-      c.rotate(TAU/3)
-      polygon(c,[-1,-1,6,-3,7,-6,9,-2,6,2,1,1],'#ffe2a9','#6e3140',.71)
-    }
-    diamond(c,0,0,4,'#a84840','#fff0bf',1)
-  }else if(k==='echo'||k==='tide'||k==='flame'){
-    const f=1+.07*Math.sin(q.age*17)
-    c.scale(f,f)
-    for(let i=0;i<3;i++) {
-      const h=r*(i*.19+1.1)
-      const dx=i*4
-      c.beginPath();c.moveTo(-h-dx,-h);c.quadraticCurveTo(r*1.42-dx,0,-h-dx,h)
-      c.quadraticCurveTo(r*(.52+i*.27)-dx,0,-h-dx,-h);c.fillStyle=i===0?'#fffde9':col;c.fill()
-    }
-    star(c,r*.3,0,5,'#fffffd',.26)
-  }else if(k==='knife'||k==='hand'||k==='meteor'||k==='page'){
-    polygon(c,[-r-5,-r*.24,0,-r*.58,r+5,0,-r-5,r*.37,-r+1,0],col,hot,.88)
-    ln(c,-r,0,r+4,0,'#fffce4',1.64)
-    if(k==='hand')ring(c,-r,0,2.5,hot,1.12)
-  }else if(k==='leaf'||k==='seed'||k==='fish'){
-    const color=k==='leaf'||k==='seed'?'#ffd4bf':'#cbfffc'
-    ellipse(c,-3,0,r*1.3,.68*r,col,-.23)
-    ellipse(c,0,0,r,.69*r,color,.21)
-    line(c,-r,1,r-1,-1,col)
-  }else if(k==='quake'||k==='wave'||k==='ice'){
-    polygon(c,[-15,8,-7,-3,-3,4,4,-14,9,8],col,hot,1.2)
-    polygon(c,[-7,7,4,-8,5,6],'#fffde4')
-  }else{
-    if(k==='ember'||k==='coal'||k==='cannon'||k==='gem'){
-      polygon(c,[-r*3,-2,-r*1.7,-5,r*.55,-r*.55,r*.71,r*.67,-r*2,4,-r,1],col)
-    }
-    c.rotate(q.spin)
-    if(k==='chord'||k==='bell'||k==='bubble'||k==='tear'){
-      ring(c,0,0,r-1,col,1.7)
-      ring(c,0,0,r*.61,'#fff8d3',.86,.3,3.4)
-      star(c,-r*.63,0,r*.52,'#ffffd8')
-      dot(c,0,0,r*.37,col)
-    }else{
-      diamond(c,0,0,r+.7,col,hot,1.13,1.13)
-      star(c,0,0,r*.97,'#ffffe8',0,.34)
-    }
-  }
-  c.restore()
-}
-function zone(c:Ctx,r:ZoneHit,t:number) {
+function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
   const k=r.kind.replace('!',''),{x,y,w,h,color:col}=r,xx=x+w*.5,yy=y+h*.5
   const u=sat((r.age-r.delay)/r.life),v=1-u
   const slash=k==='dancer'||k==='shade'||k==='slash'||k==='hookslash'||k==='axe'||k==='duel'||k==='arc'
@@ -225,7 +142,9 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
     }
   }
   if(r.age<r.delay){ if(!slash)areaOmen(c,r,t);return }
-  c.save();c.globalAlpha=sat(v*2.15)
+  const art=spireFor(r,k)
+  if(art){torrent(c,r,art,u,t,fine);return}
+  c.save();c.globalAlpha=.34+.66*sat(v*2.15)
   if(slash)monsterEdge(c,r.dir===1?x+4:x+w-4,yy,k==='hookslash'?-.12:0,r.dir,w-6,h*.64,u,col,w>75)
   else if(k==='shock'||k==='hymn'){
     const radius=w*.5
@@ -257,6 +176,7 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
     const high=y<10,dir=high?1:-1,mid=high?y+h:y
     const mass=['#ffdfa7e6',col+'ef','#de3215ea','#8b0c1bd8']
     rect(c,x,y,w,h,gradient(c,x,y,x,y+h,...(high?mass.reverse():mass)))
+    maelstrom(c,r,t,k,u,fine)
     for(let i=0;i<22;i++){
       const q=x+mod(37*i+42*Math.cos(4*t+i)+58*t,w)
       const lip=mid-dir*(7+12*Math.sin(t*12+i*.2))
@@ -272,6 +192,7 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
     line(c,x,mid-dir*2,x+w,mid-dir*2,'#ff9410')
   }else if(k==='storm'){
     rect(c,x,y,w,h,gradient(c,x,y,x+w,y,'#4b216cbc','#296c92cb','#72baeda6','#65396d94'))
+    maelstrom(c,r,t,k,u,fine)
     const side=x===0?1:-1
     const end=x===0?w:x
     line(c,end,y,end,y+h,'#ffada3')
@@ -285,6 +206,7 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
   }else if(k==='black'){
     rect(c,x,y,w,h,'#06041aec')
     rect(c,x,y,w,h,gradient(c,x,y,x+w,y,col+'9a',col+'00',col+'44'))
+    maelstrom(c,r,t,k,u,fine)
     for(let j=0;j<7;j++){
       const q=x+mod(j*53+t*155,w)
       rect(c,q,y,1,h,col)
@@ -293,6 +215,7 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
     rect(c,x,y,2,h,'#ff9665');rect(c,x+w-2,y,2,h,'#ff9665')
   }else if(k==='slashbeam'||k==='smash'){
     rect(c,x,y,w,h,gradient(c,x,y,x,y+h,col+'2c',col,'#fff3c9',col,col+'2c'))
+    if(r.origin?.kind==='twin')redLine(c,r,t,u)
     rect(c,x,yy-1,w,3,'#ffffff')
     for(let j=0;j<Math.ceil(w/22);j++){
       const dx=x+mod(j*23-t*281,w)
@@ -359,9 +282,10 @@ export function castArea(c:Ctx,g:Game,t:number,behind:boolean) {
   for(const r of g.zones){
     // Broad curtains of fire and ink lie behind the protagonist even while
     // live. Their bright borders still show through the space around her.
-    const backdrop=r.kind==='cinder'||r.kind==='storm'||r.kind==='black'
-    if(r.life>0&&(backdrop||r.age<r.delay)===behind)zone(c,r,t)
+    const k=r.kind.endsWith('!')?r.kind.slice(0,-1):r.kind
+    const backdrop=k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
+    if(r.life>0&&(backdrop||r.age<r.delay)===behind)zone(c,r,t,!g.settings.light)
   }
-  if(!behind)for(const q of g.shots)if(q.life>0)missile(c,q,t)
+  if(!behind)for(const q of g.shots)if(q.life>0)missile(c,q,t,!g.settings.light&&g.settings.particles>.34)
 }
 

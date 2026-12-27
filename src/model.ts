@@ -127,7 +127,7 @@ export interface Shot extends Point {
   id:string; owner:string; kind:string; fromHero:boolean; direct:boolean
   vx:number; vy:number; gravity:number; radius:number; life:number; age:number
   dmg:number; pierce:number; spin:number; t:number; homing:number; wave:number; color:string; trail:number
-  hit:Set<string>; parryable:boolean; delay:number; aim?:Point
+  hit:Set<string>; parryable:boolean; delay:number; aim?:Point; reflected?:string
 }
 export interface ZoneHit extends Rect {
   origin?:Technique
