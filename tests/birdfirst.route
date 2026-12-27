@@ -1,0 +1,50 @@
+# Visit the sky docks before entering the library or obtaining the needle.
+:atrium J250 J234 j92 w142 J218 J335 J406 R
+:canopy a211 J367 h583 J772 w777 @sunroom
+:sunroom w141 u236 u423 u623 h861 R
+:weatherdeck w201 J366 w366 D677 D864 R
+:postbox w255 @rest R
+:landing w187 sail111,52 w124 D395 R
+:spinnaker w129 D329 w353 D656 H863,8 w881 @lever !featherEast w839 D659 w638 D347 D102 L
+:landing w379 D151 w155 w203 j282,0,47 J92 L
+:weathercock w393 J264 w262 J102 w103 @lever !featherWest R
+:landing w111 J232 w232 @cloudbank
+:cloudbank w211 @save L
+:turbine w811 J645 w646 @coin w620 D350 D164 w62 @save L
+:tempestEye boss !alcyon L
+:drifting w780 @envelope !replyLetter R
+:tempestEye R
+:turbine w192 D488 w532 D815 R
+:cloudbank w313 @landing
+:landing v w107 L
+:postbox w256 @rest warp.atrium
+:atrium J250 J234 j92 L
+:vespers w891 J788 w690 u-606 u-454 h-151 @lever !vesperGate L
+:bindery w847 z-1 z-1 i31 w735 J577 w533 d379 x !binding J167 L
+:hush w222 @rest L
+:stacks w181 J237 J340 D103 L
+:folios w823 x-42 !folioWall z-1 z-1 i30 j727 D496 w452 h-83 J80 L
+:brake w372 D97 L
+:tailor w258 @rest w166 @stitch !trace w76 @pinrail
+:pinrail w221 pin J306 J144 j267 J115 J273 J422 R
+:catwalk a156 w158 pin D350 i21 D691 J858 w839 @lever !flyBridge R
+:cues w98 J95 pin w128 D380 w376 !stageStar recall L
+:catwalk w843 J703 J553 D366 D118 L
+:pinrail w416 v R
+:duetHall w90 J151 pin w194 D435 w465 @shard w513 D806 w820 !stageMoon recall L
+:pinrail w390 j250 J115 J273 D97 w73 @rehearsal
+:rehearsal w194 @save R
+:pendants w110 pin D334 J473 w473 @ore w519 J639 D843 R
+:royal w136 @lever !cuesLift R
+:upstage w213 @save R
+:ballet boss !prima R
+:ovation w233 @lever !dropLine w486 @envelope !inviteLetter L
+:ballet L
+:upstage L
+:royal w235 @cues
+:cues w61 L
+:catwalk w843 J703 J553 D366 D118 L
+:pinrail w415 v v w99 @tailor
+:tailor w258 @rest warp.postbox
+:postbox w163 @post !invitation w256 @rest warp.tailor
+:tailor w166 @stitch !encore

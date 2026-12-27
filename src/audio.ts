@@ -1,0 +1,261 @@
+import {loops} from './loops.ts'
+import {url,unpack} from './draw.ts'
+import {sat,clamp,TAU,rnd,lerp,seed,mod} from './math.ts'
+import type {Music,Settings,AudioEvent} from './model.ts'
+import {takeWave,hasWorker} from './prepare.ts'
+import {makeWave} from './foley.ts'
+
+export const score:Record<Music,[string,string,string]> = {
+  overture:['十三响之前','THE LAST FERRY','cover'],
+  quay:['归航者','HIGH WATER','quay'],
+  nave:['四千一百六十盏灯','VIGIL IN GLASS','nave'],
+  garden:['致明年的春天','A GARDENER’S LETTER','garden'],
+  foundry:['红铜与昨日','INTO THE CRUCIBLE','foundry'],
+  reef:['睡在海底的鲸','SLEEPING GIANTS','ribs'],
+  library:['合订本','PALIMPSEST','library'],
+  opera:['遗落在座位上的你','THE EMPTY SEAT','opera'],
+  zephyr:['把回信交给风','AIR MAIL','zephyr'],
+  tower:['借一刻黎明','BORROWED HOURS','tower'],
+  palace:['游出瓷碗的鱼','THE LIVING GLAZE','palace'],
+  deep:['无名者的挽歌','THE NAMELESS SEA','abyss'],
+  duel:['收名夜','THE LEVY','cloister'],
+  masque:['无人喝彩的独舞','ONE LAST PIROUETTE','enpointe'],
+  tempest:['振翅的城','THE CITY TAKES WING','cyclone'],
+  kiln:['最后一窑','THE FIRE KEEPER','cynosure'],
+  final:['逆行的长针','THE THIRTEENTH TOLL','deep'],
+  dawn:['一小节明天','A MEASURE OF TOMORROW','dawn']
+}
+const combatScore=(name?:Music)=>name==='duel'||name==='final'||name==='masque'||name==='tempest'||name==='kiln'
+// An offline file stores compressed music in inert data blocks, following
+// the title program. Resolve as soon as the requested cue has arrived.
+// No round-trip through fetch() or decoding megabyte-sized data URLs.
+async function sheet(name:string):Promise<ArrayBuffer>{
+  const bank=window.__res
+  if(!bank){
+    const r=await fetch(url(name))
+    if(!r.ok)throw Error(name)
+    return r.arrayBuffer()
+  }
+  if(!bank[name]&&document.readyState==='loading'){
+    await new Promise<void>(done=>{
+      const ready=()=>{
+        if(!bank[name]&&document.readyState==='loading')return
+        window.removeEventListener('vespers:cue',ready)
+        document.removeEventListener('DOMContentLoaded',ready)
+        done()
+      }
+      window.addEventListener('vespers:cue',ready)
+      document.addEventListener('DOMContentLoaded',ready)
+    })
+  }
+  const data=bank[name]
+  if(!data)throw Error(name)
+  return unpack(data)
+}
+interface Voice {id:Music;gain:GainNode;source:AudioBufferSourceNode;offset:number;start:number}
+interface EffectsVoice { end:number;gain:GainNode;source:AudioBufferSourceNode;pan?:StereoPannerNode }
+export class AudioEngine {
+  ctx?:AudioContext
+  master?:GainNode
+  soundbus?:GainNode
+  musicbus?:GainNode
+  settings:Settings
+  desired:Music='overture'
+  current?:Voice
+  pending?:Music
+  resetFor?:Music
+  errors=new Set<Music>()
+  memory=new Map<Music,AudioBuffer>()
+  promises=new Map<Music,Promise<AudioBuffer>>()
+  position=new Map<Music,number>()
+  bank=new Map<string,AudioBuffer>()
+  fx=new Set<EffectsVoice>()
+  last=new Map<string,number>()
+  muted=false
+  paused=false
+  dim=1
+  focus=true
+  started=false
+  support=true
+  suppress=false
+  volumeState=''
+  constructor(prefs:Settings){this.settings=prefs}
+  boot() {
+    if(this.ctx||!this.support)return
+    try{
+      const AC=window.AudioContext||(window as any).webkitAudioContext
+      const ctx:AudioContext=this.ctx=new AC({latencyHint:'interactive'})
+      this.master=ctx.createGain()
+      this.musicbus=ctx.createGain();this.soundbus=ctx.createGain()
+      this.musicbus.connect(this.master);this.soundbus.connect(this.master)
+      // The output path contains no look-ahead compressor: effects reach
+      // the audio device on the frame the collision resolves.
+      this.master.connect(ctx.destination)
+      this.master.gain.value=.00001
+      this.mix()
+    }catch{this.support=false}
+  }
+  wake(){
+    if(!this.support)return
+    if(!this.ctx)this.boot()
+    const a=this.ctx
+    if(!a)return
+    this.started=true
+    if(a.state!=='running')a.resume().catch(()=>{})
+    if(!this.current&&!this.pending)this.switchTheme(this.desired)
+  }
+  visible(yes:boolean){
+    this.focus=yes
+    this.mix()
+    if(this.ctx&&this.started){
+      if(!yes)this.ctx.suspend().catch(()=>{})
+      else this.ctx.resume().catch(()=>{})
+    }
+  }
+  get available(){return !!this.ctx&&this.ctx.state==='running'}
+  async decode(id:Music) {
+    const older=this.memory.get(id)
+    if(older){
+      this.memory.delete(id);this.memory.set(id,older)
+      return older
+    }
+    const exists=this.promises.get(id)
+    if(exists)return exists
+    const p=(async()=>{
+      const data=await sheet('snd/'+id+'.mp3')
+      const out=await this.ctx!.decodeAudioData(data)
+      this.memory.set(id,out)
+      while(this.memory.size>3)this.memory.delete(this.memory.keys().next().value!)
+      return out
+    })()
+    this.promises.set(id,p)
+    return p.finally(()=>this.promises.delete(id))
+  }
+  anticipate(id:Music){
+    if(!this.started||!this.ctx||!this.settings.music||!this.settings.vol||!this.focus||this.memory.has(id)||this.errors.has(id)||this.promises.has(id)||this.promises.size>1)return
+    // Decode while the door is closed or the introduction is on screen.
+    // An aborted entrance never changes the playing voice.
+    this.decode(id).catch(()=>{})
+  }
+  offset(v:Voice){
+    const now=(this.ctx?.currentTime||0)-v.start+v.offset
+    const [a,b]=loops[v.id]
+    return now>=b?a+mod(now-a,b-a):Math.max(0,now)
+  }
+  elapsed(){return this.current?this.offset(this.current):0}
+  fade(v:Voice,duration:number) {
+    const now=this.ctx!.currentTime
+    this.position.set(v.id,this.offset(v))
+    const f=v.gain.gain
+    f.cancelScheduledValues(now);f.setValueAtTime(f.value,now)
+    f.linearRampToValueAtTime(0,now+duration)
+    v.source.stop(now+duration+.03)
+    v.source.onended=()=>{v.source.disconnect();v.gain.disconnect()}
+    if(v===this.current)this.current=undefined
+  }
+  request(id:Music,dim=1,paused=false){
+    this.dim=dim
+    if(this.paused!==paused){
+      if(this.current&&paused)this.fade(this.current,.21)
+      this.paused=paused
+    }
+    this.desired=id;this.mix()
+    if(!this.started||this.paused||!this.ctx||!this.settings.vol||!this.settings.music)return
+    if(this.current?.id!==id&&this.pending!==id&&!this.errors.has(id))this.switchTheme(id)
+  }
+  restart(id:Music) {
+    this.desired=id;this.resetFor=id
+    this.wake()
+    if(this.pending!==id)this.switchTheme(id)
+  }
+  async switchTheme(id:Music){
+    if(!this.ctx||this.errors.has(id)||this.paused)return
+    this.pending=id
+    let decoded:AudioBuffer
+    try{decoded=await this.decode(id)}
+    catch(err){
+      this.errors.add(id);if(this.pending===id)this.pending=undefined
+      console.warn('Audio unavailable',id,err)
+      return
+    }
+    if(this.pending!==id)return
+    this.pending=undefined
+    if(this.desired!==id||this.paused)return
+    const ctx=this.ctx,now=ctx.currentTime,old=this.current
+    const battle=combatScore(id)
+    const fade=battle?.42:combatScore(old?.id)?1.83:.95
+    if(old)this.fade(old,fade)
+    const src=ctx.createBufferSource()
+    src.buffer=decoded;src.loop=true
+    const [a,b]=loops[id];src.loopStart=a;src.loopEnd=Math.min(b,decoded.duration-.01)
+    const gain=ctx.createGain();src.connect(gain);gain.connect(this.musicbus!)
+    gain.gain.setValueAtTime(.0001,now)
+    gain.gain.linearRampToValueAtTime(1,now+(old?fade*.92:.32))
+    const offset=id===this.resetFor||battle&&old||id==='dawn'&&old?0:(this.position.get(id)||0)
+    this.resetFor=undefined
+    this.current={id,gain,source:src,offset,start:now}
+    src.start(now,offset)
+  }
+  mix(){
+    if(!this.ctx)return
+    const {vol,music,fx}=this.settings
+    const state=[vol,music,fx,this.dim,this.muted,this.focus].join('/')
+    if(state===this.volumeState)return
+    this.volumeState=state
+    const t=this.ctx.currentTime
+    this.master!.gain.setTargetAtTime(this.muted||!this.focus?0:vol*.92,t,.021)
+    this.musicbus!.gain.setTargetAtTime(music*this.dim,t,.16)
+    this.soundbus!.gain.setTargetAtTime(fx*.78,t,.025)
+  }
+  synth(name:string){
+    if(this.bank.has(name))return this.bank.get(name)!
+    const ctx=this.ctx!
+    const data=takeWave(name)||makeWave(name)
+    const buf=ctx.createBuffer(1,data.length,24000)
+    buf.getChannelData(0).set(data)
+    this.bank.set(name,buf)
+    return buf
+  }
+  preload(){
+    if(hasWorker())return
+    const queue=['cursor','accept','move','open','cancel','jump','swing','hit','land','step','dodge','relic','save','parry','burst','bell','swing2','crush','heavy','die']
+    const next=()=>{
+      if(!this.ctx||!queue.length)return
+      this.synth(queue.shift()!)
+      if(queue.length)setTimeout(next,34)
+    }
+    setTimeout(next,50)
+  }
+  play(name:string,volume=1,rate=1,pan=0){
+    const ctx=this.ctx
+    if(!ctx||this.muted||this.suppress||!this.available||!this.settings.fx||!this.settings.vol||!this.focus)return
+    if(this.fx.size>=36)return
+    const now=ctx.currentTime
+    if(now-(this.last.get(name)??-1)<(name==='step'?.058:name==='cursor'?.039:.027))return
+    this.last.set(name,now)
+    const a=ctx.createBufferSource()
+    a.buffer=this.synth(name)
+    const gain=ctx.createGain()
+    gain.gain.value=volume
+    a.playbackRate.value=clamp(rate,.55,1.7)
+    a.connect(gain)
+    const voice:EffectsVoice={end:now+a.buffer.duration/a.playbackRate.value,gain,source:a}
+    if(Math.abs(pan)>.025&&ctx.createStereoPanner){
+      voice.pan=ctx.createStereoPanner()
+      voice.pan.pan.value=pan*.63
+      gain.connect(voice.pan);voice.pan.connect(this.soundbus!)
+    }else gain.connect(this.soundbus!)
+    this.fx.add(voice)
+    a.onended=()=>{
+      this.fx.delete(voice)
+      a.disconnect();gain.disconnect();voice.pan?.disconnect()
+    }
+    a.start()
+  }
+  flush(list:AudioEvent[]){
+    if(!list.length)return
+    for(const event of list)this.play(event.name,event.vol,event.pitch,event.pan)
+    list.length=0
+  }
+}
+

@@ -1,0 +1,16 @@
+# Revisit the vaults shown earlier, now with the resonator.
+:scriptorium warp.herbarium
+:herbarium w340 @child R
+:bloom R
+:bower w258 J336 J170 w221 J387 R
+:rosarium w64 z1 !roseSeal a316 w336 @memory w406 @coral L
+:bower w223 L
+:bloom L
+:herbarium w219 @rest warp.hush
+:hush L
+:stacks w181 J237 J340 D154 u152 j65 L
+:alphabet w918 z-1 !cryptSeal J723 w719 D466 D137 w146 @mirror wear.mirror R
+:stacks w61 D369 v v v v R
+:hush w214 @rest warp.scriptorium
+:scriptorium R
+:court R

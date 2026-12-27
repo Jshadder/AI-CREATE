@@ -1,0 +1,17 @@
+# Test forge first half from market after unlocking second jump.
+:flue w155 J307 w331 z1 z1 J536 J700 J851 @soul R
+:windlass w146 D354 w356 v w362 v R
+:rail w86 @memory w164 D469 w491 d640 J826 R
+:stoker w135 @diver w245 @rest R
+:furnace boss !plunge R
+:casting w386 w271 P !castFloor w389 v @mould
+:mould a463 @dirge wear.dirge w336 @lever !gardenLift w88 @lever !mouldDoor L
+:grind a1287 @sigil w1248 j1153 D943 D713 D510 D311 j202 L
+:windlass w386 v v R
+:rail w144 D466 D669 J833 R
+:stoker w242 @rest skip R
+:furnace R
+:casting w340 L
+:sluice w705 b-3 w562 g-1 J396 J190 L
+:reservoir a914 J849 @shard D586 J419 J215 L
+:windlass a217 L

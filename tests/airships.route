@@ -1,0 +1,27 @@
+# Launch the sky ferry from the garden's upper path.
+:crown R
+:chamber R
+:meridian w219 @rest warp.atrium
+:atrium J250 J234 j92 w142 J218 J335 J406 R
+:canopy a211 J367 h583 J772 w777 @sunroom
+:sunroom w141 u236 u423 u623 h861 R
+:weatherdeck w201 J366 w366 D677 D864 R
+:postbox w158 @post w259 @rest w354 @memory R
+:landing R
+:freight w118 J199 w237 D441 @cumulus D667 w667 @memory a744 @lever !freightLift L
+:landing w187 sail111,52 w124 D395 R
+:spinnaker w129 D329 @soul w353 D656 H863,8 w881 @lever !featherEast w839 D659 w638 D347 D102 L
+:landing w379 D151 w155 w203 j282,0,47 J92 L
+:weathercock w393 J264 w262 @memory J102 w103 @lever !featherWest R
+:landing w111 D398 R
+:kite L
+:landing w375 J232 w232 @cloudbank
+:cloudbank w211 @save R
+:zenith w124 J225 w215 @lever !kiteLadder w303 @kite
+:kite pin w405 j584 J675 w689 D887 w893 @health recall w375 @zenith
+:zenith pin w332 D595 J618 w613 @memory D857 w839 @ore recall L
+:cloudbank w211 @save L
+:turbine w811 J645 w646 @coin w620 D350 D164 w62 @save L
+:tempestEye boss !alcyon L
+:drifting w780 @envelope !replyLetter w743 D519 w512 @shard w482 D215 w98 @memory L
+:mooring w405 J356 D154 w178 @ore L

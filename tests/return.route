@@ -1,0 +1,15 @@
+# Go back over the ribcage. Open the first two vertical shortcuts.
+:haven skip w364 @spillway
+:spillway L
+:grotto w1324 u-1267 u-1119 h-754 w671 z-1 z-1 u-555 u-387 h-113 L
+:spine w382 u-334 h-65 L
+:ribs w862 u-739 h-459 w462 @shard w434 u-420 h-143 L
+:ballast w1324 J1213 @sabre D948 w948 @memory w916 g-1 J606 J378 J178 w165 @lever !hoist L
+:ballastCache w399 x-46 w261 @lever !liftRuin w86 w144 @ruin
+:ruin w395 @ballastCache
+:ballastCache R
+:ballast w82 @masts
+:masts w197 D475 w534 D770 R
+:lantern w228 @rest skip R
+:docks w84 J104 w163 D393 D651 J737 w741 J742 @memory D468 D209 L
+:lantern w228 @rest warp.atrium

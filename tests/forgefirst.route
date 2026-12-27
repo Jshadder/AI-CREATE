@@ -1,0 +1,20 @@
+# Reach the forge and plunge without acquiring salt wings.
+:atrium R
+:market w247 @smith buy.seal wear.seal R
+:flue w124 j162 d316 d545 j690 d857 w853 @soul R
+:windlass w132 d350 w356 v v R
+:rail w85 @memory w164 i124 j262 i37 d470 w492 d676 d825 R
+:stoker w244 @rest R
+:furnace boss !plunge L
+:stoker w239 @rest skip L
+:rail a811 d674 i34 d485 d316 d127 L
+:windlass w221 P !windlassFloor w115 L
+:sluiceway w810 j771 j601 j505 w471 d282 @soul j161 L
+:haven w221 @rest L
+:echoCave w854 i44 w791 d667 d488 w439 d265 d140 @save L
+:choir boss !thread L
+:spine w223 u211 h382 R
+:grotto w140 u228 u387 h674 w744 w805 u910 u1119 h1310 @lever !grottoLock R
+:spillway w229 @lever !marketLift w141 @market
+:market L
+:atrium w234 @rest

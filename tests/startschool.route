@@ -1,0 +1,10 @@
+# Four-button first visit via the lamp without any powers or gear.
+:breakwater i20 @memory w329 j448 a540 j610 j719 j840 R
+:masts a166 j222 j333 j484 a519 j603 j683 j793 w846 @coin R
+:lantern w211 @rest w339 @light w417 @school
+:school w208 practice !pupil L
+:solfege w247 practice !concert w136 @lever !courseGate w65 @masts
+:masts w524 @solfege
+:solfege R
+:school w69 @lantern
+:lantern

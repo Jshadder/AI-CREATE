@@ -1,0 +1,326 @@
+[
+  {
+    "hz": 30,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 40,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 50,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.228,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 60,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 72,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 75,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 90,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 100,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 120,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 144,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 165,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 240,
+    "speed": 1,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 360,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 30,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 40,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 50,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 60,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 72,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 75,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 90,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 100,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 120,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 144,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 165,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 240,
+    "speed": 0.75,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 270,
+    "firstFrame": 2,
+    "swings": 1
+  },
+  {
+    "hz": 30,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.228,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 40,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 50,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 60,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.2,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 72,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 75,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 90,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 100,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 120,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 144,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 1,
+    "swings": 1
+  },
+  {
+    "hz": 165,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 2,
+    "swings": 1
+  },
+  {
+    "hz": 240,
+    "speed": 0.6,
+    "top": 141.189,
+    "seen": 141.189,
+    "steps": 216,
+    "firstFrame": 3,
+    "swings": 1
+  }
+]

@@ -1,0 +1,49 @@
+import {build} from 'esbuild'
+import { fileURLToPath } from 'node:url'
+import { promises as fs } from 'node:fs'
+import { resolve, extname, sep } from 'node:path'
+import { createHash } from 'node:crypto'
+
+const root=fileURLToPath(new URL('../',import.meta.url))
+const dest=resolve(root,'dist')
+const dir=resolve(root,'game')
+const source=resolve(dir,'assets')
+const types={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff':'font/woff','.mp3':'audio/mpeg'}
+export async function compile(dev=false,single=!dev){
+ const files=(await fs.readdir(source,{recursive:true})).map(k=>k.split(sep).join('/')).filter(k=>types[extname(k)]).sort()
+ const effects=await fs.readFile(resolve(root,'src/foley.ts'),'utf8')
+ const ids=[...new Set(['cursor','accept','move','open','cancel','jump','swing','land','hit','step','parry','bell','victory',...Array.from(effects.matchAll(/case '([^']+)'/g),m=>m[1])])]
+ const studio=(await build({entryPoints:[resolve(root,'src/studio-worker.ts')],minify:true,format:'iife',write:false,bundle:true,define:{__EFFECT_IDS__:JSON.stringify(ids)},target:'es2021',legalComments:'none'})).outputFiles[0].text
+ const bundle=await build({entryPoints:[resolve(root,'src/main.ts')],minify:!dev,write:false,format:'iife',define:{__DEV__:JSON.stringify(dev),__STUDIO__:JSON.stringify(studio)},charset:'utf8',bundle:true,target:['safari15.4','chrome97','firefox97'],legalComments:'none',sourcemap:dev?'inline':false})
+ const code=bundle.outputFiles[0].text
+ const license=await fs.readFile(resolve(source,'font/OFL.txt'),'utf8')
+ let page=(await fs.readFile(resolve(root,'src/index.html'),'utf8')).replace('/*@assets*/',()=> 'window.__list='+JSON.stringify(files)+';').replace('/*@license*/',()=>license.replaceAll('--','–')).replace('/*@code*/',()=>code.replace(/<\/script/gi,'<\\/script'))
+ const icon='data:image/png;base64,'+(await fs.readFile(resolve(source,'sprite/icon.png'))).toString('base64')
+ page=page.replace('@icon@',icon)
+ await fs.writeFile(resolve(dir,'index.html'),page)
+ if(single){
+   await fs.mkdir(dest,{recursive:true})
+   // Keep the score out of the JavaScript parser. The title can respond
+   // while the browser reads the rest of the file. The first two songs
+   // are physically at the front to keep the initial audio gesture useful.
+   const res={},music={}
+   for(const x of files){
+     const t=types[extname(x)],data=(await fs.readFile(resolve(source,x))).toString('base64')
+     if(t==='audio/mpeg')music[x]=data
+     else res[x]='data:'+t+';base64,'+data
+   }
+   const visuals='<script id="folio" type="application/json">'+JSON.stringify(res)+'</script>'+
+      '<script>{const x=document.getElementById("folio");window.__res=JSON.parse(x.textContent);x.remove()}</script>'
+   const cue=(x)=>'<script type="audio/mpeg" id="'+x+'">'+music[x]+'</script>'+
+      '<script>{const x=document.currentScript.previousElementSibling;window.__res[x.id]=x.textContent;x.remove();dispatchEvent(new Event("vespers:cue"))}</script>'
+   const intro=['snd/overture.mp3','snd/quay.mp3']
+   const score=[...intro,...Object.keys(music).filter(x=>!intro.includes(x))].map(cue).join('\n')
+   const p=page.replace('<!-- @embed -->',()=>visuals).replace('<!-- @music -->',()=>score)
+   const file=resolve(dest,'Drowned-Vespers.html')
+   await fs.writeFile(file,p)
+   const size=(Buffer.byteLength(p)/1048576).toFixed(2)
+   console.log('Offline game',size+' MiB',files.length+' assets',createHash('sha256').update(p).digest('hex').slice(0,12))
+ }else console.log('Development game at game/index.html',files.length,'assets')
+}
+if(fileURLToPath(import.meta.url)===resolve(process.argv[1]))await compile(process.argv.includes('--dev'),process.argv.includes('--embed')||!process.argv.includes('--dev'))
+

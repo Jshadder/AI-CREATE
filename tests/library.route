@@ -1,0 +1,21 @@
+# Cross the two floors of the library from east gate. Route through the bell to Hush.
+:atrium J250 J234 j92 L
+:vespers w891 J788 @kite w690 u-606 u-454 h-151 @lever !vesperGate L
+:bindery w847 z-1 z-1 i31 w735 J577 @eye w533 d379 x !binding J167 L
+:hush w306 @ink w222 @rest w126 @catalogue
+:catalogue w331 @memory R
+:pendula a164 D362 w363 D595 J798 J798 @ore R
+:index w157 D469 D701 @health D867 R
+:atrium w108 J245 J406 R
+:canopy a211 J367 h583 J772 w777 @sunroom
+:sunroom w141 u236 u423 u623 h861 w884 @verse w832 u-756 u-623 u-423 h-105 w82 @canopy
+:canopy w734 J570 J403 D152 L
+:atrium w378 v v v v w236 @rest warp.hush
+:hush L
+:stacks w181 J237 J340 D103 L
+:folios w823 x-42 !folioWall z-1 z-1 i30 j727 D496 w452 h-83 J80 w81 @verse w130 z1 z1 i30 D375 J477 w516 D733 j837 R
+:stacks w87 J169 J329 D93 w67 D361 R
+:palimpsest w197 @memory w234 z1 z1 i35 u341 u534 b22 g1 a777 u850 u1068 b17 g1 J1305 @shard R
+:scriptorium w224 @rest R
+:court boss !chime L
+:scriptorium w227 @rest

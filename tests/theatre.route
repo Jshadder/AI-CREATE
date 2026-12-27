@@ -1,0 +1,27 @@
+ # Return from the ending through the archive and learn the art of doubling.
+:heart L
+:still w211 @rest warp.hush
+:hush L
+:stacks w181 J237 J340 D103 L
+:folios w823 z-1 z-1 i30 j727 D496 w452 h-83 J80 L
+:brake w405 v w403 @memory w235 @lever !flyLift L
+:wardrobe a218 x-29 !wardrobeWall J107 @health R
+:brake w118 J175 J102 L
+:tailor w364 @memory w258 @rest w166 @stitch !trace w76 @pinrail
+:pinrail R
+:lobby w120 z1 z1 i36 D337 w337 L
+:pinrail w221 pin J306 J144 j267 j384 R
+:duetHall w90 J151 pin w194 D435 w465 @shard w513 D806 w820 !stageMoon recall L
+:pinrail w390 j250 J115 J273 J422 w425 @memory R
+:catwalk a156 w158 pin D378 J549 w561 D717 J858 w839 @lever !flyBridge R
+:cues w98 J95 pin w128 D380 w376 !stageStar recall R
+:pianola a151 J154 w154 @memory J323 w323 @soul L
+:cues w375 heal J319 D127 L
+:catwalk w843 J703 J553 D366 D118 L
+:pinrail w409 D97 w73 @rehearsal
+:rehearsal w194 @save R
+:pendants w110 pin D334 J473 w473 @ore w519 J639 D843 R
+:royal w136 @lever !cuesLift w315 @memory R
+:upstage w213 @save R
+:ballet boss !prima R
+:ovation w233 @lever !dropLine J286 @shard w338 j442 v w486 @envelope !inviteLetter J589 w627 J805 w805 @coin R

@@ -1,0 +1,21 @@
+# Restore the market lift. Clear the one-way western grate in the foundry.
+:sluiceway a795 D505 w471 z-1 z-1 J281 @soul j155 L
+:haven w225 @rest w152 @diver w362 @spillway
+:spillway w294 @memory w226 @lever !marketLift R
+:runoff w122 D343 w353 D563 a886 w902 @lever !westTurn w811 D545 D172 L
+:spillway w149 @market
+:market w247 @smith buy.vial tune.dirge w369 @spillway
+:spillway w362 @haven
+:haven w225 @rest skip L
+:echoCave w854 i44 w791 D515 w481 w443 D155 w138 @save L
+:choir boss !thread L
+:spine w231 u211 h250 w242 v L
+:fossil w848 u-747 u-590 b-18 u-386 h-121 w108 @scale L
+:mirror boss !twin L
+:ruin w286 @memory w115 @verse R
+:mirror R
+:fossil w144 u227 u386 u590 h861 R
+:spine w220 u211 h388 R
+:grotto w140 u228 u387 h674 w744 w805 u910 u1119 h1310 @lever !grottoLock R
+:spillway w359 @haven
+:haven w155 @diver w225 @rest

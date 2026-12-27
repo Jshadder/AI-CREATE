@@ -1,0 +1,214 @@
+import { DT,W,H,clamp,sat,smooth,mod } from './math.ts'
+import {Stage} from './ui.ts'
+import type {View} from './ui.ts'
+import {Key,tapped} from './controls.ts'
+import {Game,battleTheme} from './game.ts'
+import {C,measure,text,panel,rule,keyText,wrap} from './letter.ts'
+import type {Music} from './model.ts'
+import {loadImages,darken,rect,stroke,gradient} from './draw.ts'
+import {paintLevel} from './render.ts'
+import {startStudio,prefetch,prepStats} from './prepare.ts'
+import {hud} from './hud.ts'
+import {recital,recap,interval,counter} from './recital-paint.ts'
+import {RecitalGame} from './recital.ts'
+import {Touchpad} from './touch.ts'
+import {score} from './audio.ts'
+import {world,rooms} from './world.ts'
+import {titleScreen,slotsScreen,newScreen,fileScreen,confirmScreen,musicScreen} from './front.ts'
+import {mapScreen,warpScreen} from './chart.ts'
+import {cinema,dialogue,relic,finalChoice,death,credits} from './scenes.ts'
+import {pause,system,inventory,replace,shop,journal,codex,manual} from './workshop.ts'
+import {options,controls} from './options.ts'
+import {kindOf,storeItems} from './catalog.ts'
+import {fresh,defaults} from './save.ts'
+
+declare const __DEV__:boolean
+const paint:Record<View,(ui:Stage)=>void>={
+  title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
+  story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
+  settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
+  pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
+}
+const scores=Object.keys(score) as Music[]
+function chooseMusic(ui:Stage){
+  const {top:p,game:g}=ui
+  let theme=g?g.music():'overture'
+  if(p.view==='recap')theme='overture'
+  if(p.view==='credits'||p.view==='story'&&p.key!=='intro')theme=p.key==='toll'?'deep':'dawn'
+  if(p.view==='story'&&p.key==='intro')theme='overture'
+  if(p.view==='music')theme=scores[p.index]
+  const dim=!g||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
+  if(p.view==='music'&&p.index!==ui.musicCursor){
+    ui.musicCursor=p.index
+    ui.trackAt=ui.t+.115
+  }
+  if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full)
+  if(!g)return
+  if(g.boss&&!g.fight&&!g.victory&&!g.boss.dead){
+    ui.audio.anticipate(battleTheme(g.boss.kind))
+  }else if(g.travel&&!g.travel.done){
+    const r=world[g.travel.destination]
+    const music=r.tune||r.zone
+    if(music!==theme)ui.audio.anticipate(music)
+    if(r.boss&&!g.s.flags[r.boss])ui.audio.anticipate(battleTheme(r.boss))
+  }
+}
+const playBackdrop=new Set<View>(['play','dialogue','pause','interval','get','death'])
+const animated=new Set<View>(['play','title','recap','music','bind','dialogue','story','credits','get','death'])
+function performanceError(e:unknown){
+  console.error(e)
+  const el=document.getElementById('start')!
+  el.hidden=false
+  document.getElementById('title')!.textContent='沉钟夜曲'
+  document.getElementById('load')!.textContent='未能启动游戏。请在新版浏览器中打开完整的游戏文件。'+(e instanceof Error?e.message:'')
+}
+export class App {
+  ui=new Stage()
+  touch=new Touchpad(this.ui)
+  alive=true
+  lastId=''
+  accumulator=0
+  last=0
+  fps={frames:0,seconds:0,spent:0}
+  frameNo=0
+  steps=0
+  manual=false
+  displayed=0
+  drawCount=0
+  maxDt=.09
+  unscaled=0
+  pending:string[]=[]
+  get g(){return this.ui.game}
+  warm() {
+    const g=this.g
+    if(!g)return
+    if(this.lastId!==g.room.id){
+      this.pending=[]
+      this.lastId=g.room.id
+      for(const e of g.room.exits)if(e.to!==g.lastRoom)this.pending.push(e.to)
+    }
+    if(g.travel){
+      if(g.travel.t<.04)prefetch(world[g.travel.destination])
+    }else if(this.pending.length&&this.frameNo%12===0&&g.time>.22){
+      const id=this.pending.shift()!
+      prefetch(world[id])
+    }
+  }
+  update(dt:number){
+    const ui=this.ui,input=ui.pad
+    ui.t+=dt;ui.dt=dt
+    this.unscaled+=dt
+    ui.pointerAge-=dt
+    if(ui.pointerAge<0&&ui.playing)ui.frame.style.cursor='none'
+    ui.messageTime=Math.max(0,ui.messageTime-dt)
+    ui.top.age+=dt
+    input.poll()
+    if(!ui.playing)this.touch.clear()
+    if(input.edges&Key.full){ui.fullScreen();input.edges&=~Key.full}
+    if(ui.playing){
+      this.accumulator+=dt*ui.settings.slow
+      this.steps=0
+      while(this.accumulator+1e-10>=DT&&ui.playing){
+        const frame=input.frame()
+        ui.g.step(DT,frame)
+        this.steps++
+        this.accumulator-=DT
+        ui.command()
+        if(this.steps>12)break
+      }
+      if(!ui.playing)this.accumulator=0
+    }else{
+      this.accumulator=0
+      const frame=input.frame()
+      if(frame.press||frame.release)ui.changed=true
+      ui.menu(frame,dt)
+    }
+    if(ui.game){
+      const g=ui.g
+      const vibrate=g.controller
+      if(vibrate){input.rumble(vibrate.strength,vibrate.ms);g.controller=null}
+      ui.audio.flush(g.sounds)
+      this.warm()
+    }
+    chooseMusic(ui)
+  }
+  draw(){
+    const ui=this.ui,c=ui.view,v=ui.top.view
+    let offset={cx:0,cy:0}
+    ui.clearActions()
+    if(ui.game&&playBackdrop.has(v))offset=paintLevel(ui.world,ui.game)
+    c.setTransform(ui.sz,0,0,ui.sz,0,0)
+    c.clearRect(0,0,W,H)
+    c.save()
+    if(v==='play'){
+      hud(ui,offset.cx,offset.cy)
+      if(ui.game instanceof RecitalGame)counter(ui)
+      this.touch.paint()
+    }else paint[v](ui)
+    c.restore()
+    if(ui.messageTime>0&&ui.message){
+      const w=clamp(measure(c,ui.message,8.6)+23,95,437)
+      const y=v==='play'?210:v==='title'?231:222
+      c.save();c.globalAlpha=sat(ui.messageTime*5.1)
+      rect(c,240-w*.5-4,y-11,w+8,22,'#070f23ef')
+      rule(c,240-w*.5-12,y-11,w+24,C.rim);rule(c,240-w*.5-12,y+11,w+24,C.rim)
+      text(c,ui.message,240,y,8.52,C.vellum,'center',w-6)
+      c.restore()
+    }
+    if(ui.settings.fps){
+      text(c,ui.fps,5,264,6.32,'#baffe1','left',126,1.23)
+    }
+    if(ui.pad.device==='pad'&&ui.audio.started&&!ui.audio.available&&ui.audio.support&&ui.audio.focus&&ui.settings.vol>0&&ui.t>1) {
+      text(c,'如无声音，请点一下画面',W/2,261,6.38,C.vellum,'center',154,1.12)
+    }
+    this.drawCount++
+    ui.changed=false
+    this.displayed=ui.t
+  }
+  advance(dt:number,render=true) {
+    this.frameNo++
+    this.update(clamp(dt,0,this.maxDt))
+    const ui=this.ui
+    if(render&&(ui.changed||animated.has(ui.top.view)||ui.t-this.displayed>=1/40||ui.top.age<.15))this.draw()
+  }
+  raf=(now:number)=>{
+    if(!this.alive)return
+    if(this.manual||document.hidden){this.last=0;requestAnimationFrame(this.raf);return}
+    const dt=this.last>0?(now-this.last)/1000:1/60
+    this.last=now
+    try{
+      const t0=performance.now()
+      this.advance(dt)
+      const f=this.fps
+      f.frames++;f.seconds+=dt;f.spent+=performance.now()-t0
+      if(f.seconds>=.61){
+        this.ui.fps=Math.round(f.frames/f.seconds)+' FPS   '+(f.spent/f.frames).toFixed(1)+' ms'
+        this.fps={frames:0,seconds:0,spent:0}
+      }
+      requestAnimationFrame(this.raf)
+    }catch(e){this.alive=false;performanceError(e)}
+  }
+  mount(){
+    this.ui.redraw=()=>this.draw()
+    this.draw()
+    this.ui.frame.focus({preventScroll:true})
+    window.addEventListener('pagehide',()=>{if(this.g)this.g.commit()})
+    if(__DEV__){
+      const w=window as any
+      w.__dv={app:this,prepStats,Game,world,rooms,fresh,defaults,kindOf,storeItems,Key}
+    }
+    document.getElementById('start')!.hidden=true
+    requestAnimationFrame(this.raf)
+  }
+}
+async function boot(){
+  const bar=document.getElementById('meter')!
+  await loadImages((i,n)=>{bar.style.width=Math.round(i/n*100)+'%'})
+  void startStudio()
+  prefetch(world.breakwater)
+  prefetch(world.masts)
+  const app=new App()
+  app.mount()
+}
+boot().catch(performanceError)
+

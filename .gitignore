@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+*.log
+.npmcache
+dist/
+.DS_Store
+game/test-scenes.html
+game/index.html

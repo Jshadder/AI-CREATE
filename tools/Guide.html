@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060c1c">
+<title>沉钟夜曲　随航手册</title>
+<link rel="icon" href="@@icon@@">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ecd099;--white:#fcf2db;--line:#93754e77;--water:#90dcd6}
+body{margin:0;background:#060b17;color:#d7e1e8;font:16px/1.7 "Noto Sans CJK SC","Microsoft Yahei",sans-serif}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3,button,b,strong{font-family:"Noto Serif CJK SC","Songti SC",serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(at top,#213455,#040914 80%);z-index:-1}
+main{max-width:1170px;margin:24px auto;background:#091224;border:1px solid #80694c;box-shadow:0 12px 65px #030710}
+header{position:relative;overflow:hidden;height:236px;background:linear-gradient(90deg,#050c1a 0%,#070f1fc9 32%,#07112511 68%),url("@@cover@@") 50% 5% /cover;border-bottom:2px solid #a7814a}
+header:before,header:after{content:"";position:absolute;inset:9px;border:1px solid #efd4a754;pointer-events:none}
+header:after{inset:auto 0 0;height:60px;border:0;background:linear-gradient(transparent,#060c1d80)}
+.logo{position:absolute;z-index:1;left:5%;top:20px;width:365px;max-width:47%;filter:drop-shadow(1px 3px 5px #070c19)}
+h1{position:absolute;z-index:1;bottom:22px;left:5.9%;font-size:19px;letter-spacing:.28em;color:var(--gold);font-weight:550;display:flex;align-items:center;gap:16px}
+h1 small{letter-spacing:.28em;font:13px Georgia,serif;color:#faf0d2}
+header>span{position:absolute;right:4%;bottom:19px;z-index:1;letter-spacing:.18em;color:#eeddc6;font:italic 17px Georgia,serif;text-shadow:1px 2px 3px #0c1117}
+section{padding:21px 4.2% 19px}
+.controls{background:linear-gradient(130deg,#0a182d,#07101f)}
+nav,.heading{display:flex;align-items:center;flex-wrap:wrap;gap:14px;justify-content:space-between}
+h2{color:var(--white);font-size:24px;letter-spacing:.11em;font-weight:600;display:flex;gap:12px;align-items:center}
+h2:before{display:inline-block;content:"";height:11px;width:11px;transform:rotate(45deg);background:var(--gold);border:2px solid #0e182d;outline:1px solid #ac8b58}
+.buttons{display:flex;gap:6px;max-width:100%}
+button{min-width:96px;background:#101c30;cursor:pointer;outline-offset:2px;padding:7px 15px;font-size:16px;line-height:1.35;border:1px solid var(--line);color:#cdd8e5}
+button[aria-pressed=true]{background:linear-gradient(#f2dda9,#caa063);color:#151a26;box-shadow:0 2px 15px #72562751;font-weight:700;border-color:#ffdda1}
+button:hover,button:focus-visible{outline:1px solid var(--gold)}
+.status{color:#9bb4c9;font-size:13.5px;letter-spacing:.02em;margin:9px 0 6px}
+#indicator{color:var(--water);margin-right:12px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4.5%}
+h3{font-size:18px;line-height:2.2;color:#ebcc91;font-weight:600;display:flex;align-items:center;justify-content:space-between;letter-spacing:.12em;border-bottom:1px solid #886b44}
+h3 small{font:10.5px Georgia,serif;color:#bb9d6f;letter-spacing:.17em}
+dl{margin:0}
+.row{display:flex;align-items:center;gap:5px;justify-content:space-between;min-height:40px;padding:4px 0;border-bottom:1px solid #36415a78}
+.row:last-child{border:0}
+dt{font-size:15px;color:#e3eaf3}dd{margin:0;font-size:14px;color:#8795aa;text-align:right}
+kbd{display:inline-block;line-height:21px;min-width:28px;text-align:center;padding:0 7px;margin:0 1px;background:#131f32;border:1px solid #8896a7;border-radius:4px;box-shadow:0 2px #374258;color:var(--white);font-family:Georgia,"Noto Serif CJK SC","SimSun",serif;font-size:14px}
+.row.active{background:linear-gradient(90deg,#24435000,#3068617a)}
+.row.active kbd{color:#061d23;background:#aafbea;border-color:#e3fff7;box-shadow:0 0 12px #befbe984}
+aside{position:relative;background:#142038;border-left:2px solid #c59a63;font-size:14px;line-height:1.8;padding:10px 18px;color:#ced9e6;margin-top:13px}
+b,strong{color:var(--gold)}
+.aboard{border-top:1px solid var(--line);background:linear-gradient(#090f20ee,#080d1efc),url("@@back@@") center/cover;padding-top:19px}
+.lessons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;margin-top:16px}
+figure{overflow:hidden}
+figure img{display:block;aspect-ratio:2.38;object-fit:cover;width:100%;border:1px solid #8a7359}
+figure b{display:block;margin:8px 0 3px;font-size:17px}figure p,footer{font-size:14px;line-height:1.75;color:#bccbde}
+footer{padding:17px 4.2% 18px;border-top:1px solid var(--line);display:flex;gap:13px}
+footer b{white-space:nowrap}
+@media(max-width:910px){main{margin:0}header{height:209px}.keys{gap:22px;grid-template-columns:1fr 1fr}.keys>div:last-child{grid-column:span 2}.keys>div:last-child dl{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}section{padding:20px}button{min-width:76px;padding:7px 12px}kbd{padding:0 5px}.lessons{gap:12px}figure b{font-size:16px}}
+@media(max-width:650px){header{height:168px;background-position:58% 9%}.logo{top:34px;max-width:53%}header>span,h1 small{display:none}h1{font-size:15px;bottom:15px}h2{font-size:20px}nav{display:block}.buttons{margin-top:12px;gap:4px;width:100%}button{padding:7px 3px;font-size:14px;min-width:unset;flex:1 0 auto}section{padding:16px}.keys,.lessons,.keys>div:last-child dl{display:block}.keys>div{margin-top:14px}footer{display:block}figure{margin:0 0 20px}figure:last-child{margin-bottom:0}kbd{font-size:15px}}
+@media print{*{print-color-adjust:exact}main{margin:0}nav{display:flex}button[aria-pressed=false]{display:none}header{height:150px}.logo{width:236px}.keys,.lessons{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.keys>div:last-child{grid-column:unset}.keys>div:last-child dl{display:block}footer,.status,aside,figure p{font-size:11px}kbd,dt,dd{font-size:12px}.row{min-height:30px}header>span{display:none}}
+</style>
+<main>
+<header>
+<img class="logo" src="@@title@@" alt="沉钟夜曲">
+<h1>随航手册<small>D R O W N E D　V E S P E R S</small></h1>
+<span>Field Notes　/　01</span>
+</header>
+<section class="controls">
+<nav><h2>操作速查</h2><div class="buttons" role="group" aria-label="切换按键布局">
+<button aria-pressed="true">键盘</button><button aria-pressed="false">Xbox</button><button aria-pressed="false">PlayStation</button><button aria-pressed="false">Switch</button></div></nav>
+<p class="status"><span id="indicator">默认按键</span><span id="hint">试着按键，下方对应行会亮起。选择手柄布局后可测试连接。</span></p>
+<div class="keys" id="cards"></div>
+<aside id="advice"></aside>
+</section>
+<section class="aboard">
+<div class="heading"><h2>从外港出发</h2><span class="status">首次建议选择「巡夜」　·　想专心探索可选「听潮」</span></div>
+<div class="lessons">
+<figure><img src="@@quay@@" alt="海上月夜"><b>壹　看脚下的缺口</b><p>起跑后再跳。轻点跳低，按住跳高。薄台上按下和跳跃可以穿下去。第一座灯台在引灯亭，互动能补满药瓶。</p></figure>
+<figure><img src="@@cloister@@" alt="学舍的拱廊"><b>贰　听猫守着的钟</b><p>引灯亭右边上楼。站在脚印上，等金珠进框再格返。拿到听潮匕后，向西去二重奏室。击钟后剑尖闪金光时换装。</p></figure>
+<figure><img src="@@nave@@" alt="礼堂与彩窗"><b>叁　选自己的路</b><p>中庭二层东走是温室，底层东走是铸所。把暂时过不去的门标在地图上。选中风景图能展开房间详图。</p></figure>
+</div>
+</section>
+<footer><b>保留旅程</b><p>更换浏览器、移动或更新文件前，从「歇息 → 记录与离开 → 导出存档」保留 JSON。在标题的「旅程记录」中选中栏位，再用附加操作键导入。此页仅用于查阅和测试默认键位。</p></footer>
+</main>
+<script>
+const headings=[['移动与探索','EXPLORATION'],['出剑与防守','COMBAT'],['菜单与换装','INTERFACE']]
+const data=[
+ ['方向','W A S D / 方向键','左杆 / 十字键','左杆 / 十字键','左杆 / 十字键','KeyA KeyS KeyD KeyW ArrowLeft ArrowRight ArrowUp ArrowDown','12 13 14 15 dir'],
+ ['跳跃','空格 / K / Z','A','×','B','Space KeyK KeyZ','0'],
+ ['互动','E / ↑','↑ / RS','↑ / R3','↑ / RS','KeyE ArrowUp KeyW','12 11'],
+ ['闪避 / 冲刺','Shift / L / C','B / RT','○ / R2','A / ZR','ShiftLeft ShiftRight KeyL KeyC','1 7'],
+ ['牵星索','O / R','LT','L2','ZL','KeyO KeyR','6'],
+ ['留影 / 折返','H / T','LS','L3','LS','KeyH KeyT','10'],
+ ['挥剑','J / X','X','□','Y','KeyJ KeyX','2'],
+ ['奏术','U / V','Y','△','X','KeyU KeyV','3'],
+ ['格返','I / F','RB','R1','R','KeyI KeyF','5'],
+ ['饮药','Q','LB','L1','L','KeyQ','4'],
+ ['切换装备','G','右杆横拨','右杆横拨','右杆横拨','KeyG','swap'],
+ ['设置备用','Y / U','Y','△','X','KeyY KeyU','3'],
+ ['确认 / 返回','回车 / Esc','A / B','× / ○','B / A','Enter Escape NumpadEnter','0 1'],
+ ['暂停','Esc / P','Menu','Options','+','Escape KeyP','9'],
+ ['潮汐图','Tab / M','View','Share','−','Tab KeyM','8'],
+ ['房间详图','I / F','X','□','Y','KeyI KeyF','2'],
+ ['切换页签','Q / E','LB / RB','L1 / R1','L / R','KeyQ KeyE PageUp PageDown','4 5'],
+ ['附加操作','Y / U','Y','△','X','KeyY KeyU','3']
+]
+let layout=0,rows=[],pressed=new Set(),detected=''
+const buttons=[...document.querySelectorAll('button')],indicator=document.querySelector('#indicator'),hint=document.querySelector('#hint')
+function show(n){
+ layout=n
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
+ document.querySelector('#cards').innerHTML=headings.map(([title,flag],j)=>'<div><h3>'+title+'<small>'+flag+'</small></h3><dl>'+data.slice(j*6,j*6+6).map(a=>'<div class="row"><dt>'+a[0]+'</dt><dd>'+a[1+n].split(' / ').map(k=>'<kbd>'+k+'</kbd>').join(' / ')+'</dd></div>').join('')+'</dl></div>').join('')
+ rows=[...document.querySelectorAll('.row')]
+ document.querySelector('#advice').innerHTML=n?'<b>手柄练习</b>　按任意手柄键激活。LS / L3、RS / R3 指按下摇杆。右杆横拨后需要回中才能再次切换。换图标不会对调按键位置。':'<b>键盘练习</b>　按住上再出剑可以上挑。空中按住下再挥剑，下刺命中可以弹起。在装备栏按 Y 预设备用武器，命中后按 G 试试合鸣。'
+ hint.textContent=n?'按下手柄键，对应行会亮起。若未识别，请从本机启动游戏，在系统设置中复核。':'试着按键，下方对应行会亮起。选择手柄布局后可测试连接。'
+ detected=''
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i))
+addEventListener('keydown',e=>{pressed.add(e.code);if(e.key.startsWith('Arrow')&&e.target===document.body)e.preventDefault()})
+addEventListener('keyup',e=>pressed.delete(e.code))
+addEventListener('blur',()=>pressed.clear())
+function tick(){
+ let active=pressed,state='默认按键'
+ if(layout){
+   active=new Set()
+   let pad=null
+   try{pad=Array.from(navigator.getGamepads()||[]).find(p=>p?.connected)}catch{}
+   if(pad){
+     state=pad.mapping==='standard'?'已连接标准手柄':'检测到非标准手柄'
+     pad.buttons.forEach((b,i)=>{if(b.pressed||b.value>.5)active.add(String(i))})
+     if(Math.hypot(pad.axes[0]||0,pad.axes[1]||0)>.25)active.add('dir')
+     if(Math.abs(pad.axes[2])>.74&&Math.abs(pad.axes[2])>.83*Math.abs(pad.axes[3]))active.add('swap')
+   }else state='等待手柄输入'
+ }
+ if(detected!==state)indicator.textContent=detected=state
+ rows.forEach((r,i)=>r.classList.toggle('active',data[i][layout?6:5].split(' ').some(k=>active.has(k))))
+ requestAnimationFrame(tick)
+}
+show(0)
+tick()
+</script>
+</html>

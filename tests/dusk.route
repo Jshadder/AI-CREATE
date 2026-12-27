@@ -1,0 +1,12 @@
+# Descend from the locked end of the western route, activate the second bell.
+:rosewind heal a818 J735 D494 D367 w361 v w299 g-1 L
+:skywalk w852 u-785 u-648 j529 w502 @health w461 u-381 u-228 j89 L
+:west w421 v w322 @save w245 z-1 !westBell w106 @memory L
+:planetarium w592 @memory w268 @lark w134 @verse w416 @child R
+:west w333 @save R
+:pawl a319 J451 J640 w635 D866 R
+:weights w148 u322 J467 w480 w534 D842 R
+:balance J192 u229 h244 w242 @meridian
+:meridian w219 @rest w121 @echo L
+:chamber boss !keeper L
+:crown w369 @memory w305 @queen

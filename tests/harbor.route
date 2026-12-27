@@ -1,0 +1,8 @@
+# ground. Run taking optional loot. Upper decks first. 
+:breakwater i20 @memory w329 j448 a540 j610 j719 j840 R
+:masts a166 j222 j333 j484 a519 j603 j683 j793 w846 @coin R
+:lantern w211 @rest w339 @light R
+:docks a186 a249 j288 w301 z1 i22 j407 w428 @health j571 j632 a850 heal R
+:customs boss !drift R
+:vestry w160 g1 a373 d590 a648 a739 j750 j847 @ash R
+:atrium w220 @rest

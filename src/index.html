@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#040716">
+<title>沉钟夜曲　·　Drowned Vespers</title>
+<link rel="icon" href="@icon@">
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#040611;color:#ead6af}
+body{display:grid;place-items:center;font-family:'Songti SC','SimSun',serif}
+#frame{position:absolute;overflow:hidden;inset:auto;isolation:isolate;cursor:default}
+canvas{image-rendering:auto;display:block;position:absolute;inset:0;width:100%;height:100%}
+#level{image-rendering:pixelated}
+#ink{pointer-events:none}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at center,#0b192e,#060817 65%,#020510);text-align:center;z-index:4;letter-spacing:.2em}
+#start[hidden]{display:none}
+#title{font-family:Georgia,serif;letter-spacing:.32em;font-weight:400;font-size:min(3.2vw,6vh);margin:0 0 min(4vh,2vw)}
+#load{font-size:min(2.1vw,4vh);line-height:1.72;max-width:70vw}
+#thread{width:clamp(80px,20vw,345px);height:2px;background:#313549;margin:min(3vh,2vw) 0}
+#meter{background:#f2d09d;height:100%;width:1%;transition:width .19s ease-out;box-shadow:0 0 16px #d9ad69}
+#frame:focus{outline:none}
+</style>
+</head>
+<body>
+<main id="frame" tabindex="0" aria-label="沉钟夜曲">
+<canvas id="level" width="480" height="270" aria-hidden="true"></canvas>
+<canvas id="ink" width="1440" height="810" aria-label="沉钟夜曲。方向键移动，回车确认，Esc 返回。可使用标准手柄。"></canvas>
+</main>
+<div id="start">
+<p id="title">DROWNED VESPERS</p>
+<div id="thread"><div id="meter"></div></div>
+<div id="load">点亮航灯</div>
+<noscript>请允许 JavaScript 后再打开游戏。</noscript>
+</div>
+<input type="file" id="import" accept=".json,application/json" hidden>
+<!-- Font license
+/*@license*/
+-->
+<script>/*@assets*/</script>
+<!-- @embed -->
+<script>/*@code*/</script>
+<!-- @music -->
+</body>
+</html>
+

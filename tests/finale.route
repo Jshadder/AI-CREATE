@@ -1,0 +1,14 @@
+# Watch all endings in one file, returning with the complete score.
+:crown choice.toll w190 @portal choice.ferry
+:breakwater w155 @portal
+:undertow w165 @memory w251 u347 J542 w546 w591 u680 J858 R
+:undertone w128 D332 J478 w486 @shard d673 D914 R
+:lowbell w134 @memory w213 @rest w317 @echo w218 @rest warp.atrium
+:atrium R
+:market w245 @smith buy.chart buy.needle buy.net tune.glass tune.glass tune.glass wear.glass L
+:atrium w246 @rest warp.lowbell
+:lowbell R
+:stilts w159 u274 J448 w455 u546 j654 w664 g1 w763 u854 b23 u1117 J1255 w1291 z1 !fallSeal R
+:submerged w114 J235 J416 D657 J657 @soul D904 R
+:still w211 @rest w329 @light !restored wear.eye R
+:heart boss !eclipse choice.tide w241 @end choice.duet

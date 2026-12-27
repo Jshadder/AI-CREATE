@@ -1,0 +1,438 @@
+{
+  "result": {
+    "status": "op=170 tick=6375 pause:0/0 atrium 220,762 hp123 mp71 stand 128c fork  ",
+    "seed": 58341,
+    "frames": 6375,
+    "skipped": 0,
+    "menuTaps": 12,
+    "polls": 6400,
+    "rumble": 63,
+    "draws": 3201,
+    "events": {
+      "new": 1,
+      "story": 1,
+      "play": 7,
+      "dialogue": 4,
+      "get": 2,
+      "map": 1,
+      "pause": 1
+    },
+    "visits": 7,
+    "rooms": 7,
+    "cells": 11,
+    "level": 3,
+    "kills": 4,
+    "parries": 2,
+    "fights": {
+      "warden": 1680
+    },
+    "endings": [],
+    "png": [
+      "map",
+      "pause"
+    ],
+    "seconds": 57.935,
+    "drawQuantiles": [
+      0.900000000372529,
+      4.599999999627471,
+      9.800000000745058
+    ]
+  },
+  "details": {
+    "total": {
+      "n": 3187,
+      "fps": 55.14,
+      "interval": [
+        16.7,
+        16.8,
+        50
+      ],
+      "late": 108,
+      "stalled": 37,
+      "work": [
+        0.9,
+        4.6,
+        9.8
+      ]
+    },
+    "kinds": {
+      "world": {
+        "n": 2155,
+        "fps": 54.84,
+        "interval": [
+          16.7,
+          16.8,
+          50
+        ],
+        "late": 73,
+        "stalled": 26,
+        "work": [
+          0.9,
+          4.9,
+          9.8
+        ]
+      },
+      "door": {
+        "n": 69,
+        "fps": 50.49,
+        "interval": [
+          16.7,
+          33.3,
+          116.6
+        ],
+        "late": 6,
+        "stalled": 2,
+        "work": [
+          0.8,
+          12.1,
+          65.2
+        ]
+      },
+      "duel": {
+        "n": 840,
+        "fps": 55.82,
+        "interval": [
+          16.7,
+          16.8,
+          33.4
+        ],
+        "late": 28,
+        "stalled": 8,
+        "work": [
+          1,
+          4,
+          8.1
+        ]
+      },
+      "victory": {
+        "n": 123,
+        "fps": 59.04,
+        "interval": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "late": 1,
+        "stalled": 1,
+        "work": [
+          0.8,
+          2.1,
+          5.8
+        ]
+      }
+    },
+    "rooms": {
+      "breakwater": {
+        "n": 406,
+        "fps": 44.21,
+        "interval": [
+          16.7,
+          33.4,
+          83.4
+        ],
+        "late": 42,
+        "stalled": 16,
+        "work": [
+          0.8,
+          6.3,
+          16
+        ]
+      },
+      "masts": {
+        "n": 474,
+        "fps": 58.88,
+        "interval": [
+          16.7,
+          16.8,
+          33.3
+        ],
+        "late": 5,
+        "stalled": 3,
+        "work": [
+          0.9,
+          3.7,
+          5.6
+        ]
+      },
+      "lantern": {
+        "n": 186,
+        "fps": 59.68,
+        "interval": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "late": 1,
+        "stalled": 0,
+        "work": [
+          0.9,
+          3.8,
+          7.2
+        ]
+      },
+      "docks": {
+        "n": 577,
+        "fps": 58.88,
+        "interval": [
+          16.7,
+          16.7,
+          33.3
+        ],
+        "late": 6,
+        "stalled": 2,
+        "work": [
+          1.1,
+          5.5,
+          9.8
+        ]
+      },
+      "customs": {
+        "n": 1077,
+        "fps": 55.95,
+        "interval": [
+          16.7,
+          16.8,
+          50
+        ],
+        "late": 35,
+        "stalled": 11,
+        "work": [
+          0.9,
+          3.7,
+          8.1
+        ]
+      },
+      "vestry": {
+        "n": 384,
+        "fps": 54.73,
+        "interval": [
+          16.7,
+          16.8,
+          50
+        ],
+        "late": 19,
+        "stalled": 5,
+        "work": [
+          1.1,
+          7.2,
+          12.2
+        ]
+      },
+      "atrium": {
+        "n": 83,
+        "fps": 60,
+        "interval": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "late": 0,
+        "stalled": 0,
+        "work": [
+          0.8,
+          2.2,
+          4.4
+        ]
+      }
+    },
+    "tracks": {
+      "quay": "4.00s",
+      "duel": "30.97s",
+      "nave": "51.38s"
+    },
+    "stats": {
+      "breakwater": {
+        "at": 2,
+        "prep": {
+          "async": 0,
+          "sync": 1,
+          "sounds": 0,
+          "ready": true,
+          "supported": true,
+          "fxReady": false
+        }
+      },
+      "masts": {
+        "at": 814,
+        "prep": {
+          "async": 3,
+          "sync": 1,
+          "sounds": 84,
+          "ready": true,
+          "supported": true,
+          "fxReady": true
+        }
+      },
+      "lantern": {
+        "at": 1762,
+        "prep": {
+          "async": 6,
+          "sync": 1,
+          "sounds": 84,
+          "ready": true,
+          "supported": true,
+          "fxReady": true
+        }
+      },
+      "docks": {
+        "at": 2134,
+        "prep": {
+          "async": 8,
+          "sync": 1,
+          "sounds": 84,
+          "ready": true,
+          "supported": true,
+          "fxReady": true
+        }
+      },
+      "customs": {
+        "at": 3288,
+        "prep": {
+          "async": 9,
+          "sync": 1,
+          "sounds": 84,
+          "ready": true,
+          "supported": true,
+          "fxReady": true
+        }
+      },
+      "vestry": {
+        "at": 5442,
+        "prep": {
+          "async": 10,
+          "sync": 1,
+          "sounds": 84,
+          "ready": true,
+          "supported": true,
+          "fxReady": true
+        }
+      },
+      "atrium": {
+        "at": 6210,
+        "prep": {
+          "async": 12,
+          "sync": 1,
+          "sounds": 84,
+          "ready": true,
+          "supported": true,
+          "fxReady": true
+        }
+      }
+    },
+    "prep": {
+      "async": 16,
+      "sync": 1,
+      "sounds": 84,
+      "ready": true,
+      "supported": true,
+      "fxReady": true
+    },
+    "peaks": [
+      {
+        "n": 2,
+        "room": "breakwater",
+        "dt": 883.3000000000002,
+        "ms": 1.300000000745058,
+        "v": "world"
+      },
+      {
+        "n": 30,
+        "room": "breakwater",
+        "dt": 400,
+        "ms": 0.5,
+        "v": "world"
+      },
+      {
+        "n": 1675,
+        "room": "customs",
+        "dt": 266.59999999999854,
+        "ms": 1.299999998882413,
+        "v": "duel"
+      },
+      {
+        "n": 2826,
+        "room": "vestry",
+        "dt": 199.90000000000146,
+        "ms": 2.900000000372529,
+        "v": "world"
+      },
+      {
+        "n": 1888,
+        "room": "customs",
+        "dt": 116.70000000000437,
+        "ms": 94.90000000037253,
+        "v": "duel"
+      },
+      {
+        "n": 1671,
+        "room": "customs",
+        "dt": 116.69999999999709,
+        "ms": 27.59999999962747,
+        "v": "duel"
+      },
+      {
+        "n": 2716,
+        "room": "customs",
+        "dt": 116.59999999999854,
+        "ms": 0.5,
+        "v": "door"
+      },
+      {
+        "n": 3040,
+        "room": "vestry",
+        "dt": 116.59999999999854,
+        "ms": 0.5,
+        "v": "world"
+      },
+      {
+        "n": 102,
+        "room": "breakwater",
+        "dt": 116.5,
+        "ms": 1.400000000372529,
+        "v": "world"
+      },
+      {
+        "n": 4,
+        "room": "breakwater",
+        "dt": 100,
+        "ms": 4.599999999627471,
+        "v": "world"
+      },
+      {
+        "n": 2130,
+        "room": "customs",
+        "dt": 100,
+        "ms": 90,
+        "v": "duel"
+      },
+      {
+        "n": 1673,
+        "room": "customs",
+        "dt": 83.40000000000146,
+        "ms": 18.09999999962747,
+        "v": "duel"
+      },
+      {
+        "n": 54,
+        "room": "breakwater",
+        "dt": 83.40000000000055,
+        "ms": 62.59999999962747,
+        "v": "world"
+      },
+      {
+        "n": 26,
+        "room": "breakwater",
+        "dt": 83.39999999999964,
+        "ms": 64.79999999888241,
+        "v": "world"
+      },
+      {
+        "n": 1323,
+        "room": "docks",
+        "dt": 83.29999999999927,
+        "ms": 11.100000001490116,
+        "v": "world"
+      }
+    ]
+  }
+}

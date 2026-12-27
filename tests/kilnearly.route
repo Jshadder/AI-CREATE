@@ -1,0 +1,29 @@
+:atrium skip R
+:market w254 @smith buy.vial w372 @spillway
+:spillway w360 @haven
+:haven w232 @rest skip R
+:sluiceway w155 d276 i27 j398 j487 w515 d605 j755 w870 R
+:windlass R
+:reservoir a238 @atelier
+:atelier w191 @rest w279 @painter !carp L
+:lotus s787,136 s654,124 oar-1 w556 j437 s286,176 L
+:cascade b-78 s243,491 oar1 s236,719 L
+:hotvalve w341 @lever !hotValve R
+:cascade R
+:claychutes s221,213 fin1 s343,212 fin1 s459,91 sw555,86 s581,209 s774,211 R
+:wellhouse w122 @save R
+:drain sw237,141 fin1 s496,222 sw614,133 fin1 R
+:cisternKoi R
+:coldvalve s167,174 fin1 s289,161 oar-1 w385 @lever !coldValve v w412 @coin L
+:cisternKoi L
+:drain sw767,129 sw691,89 fin-1 s568,116 s469,222 sw318,213 fin-1 L
+:wellhouse w253 @sagger
+:sagger w186 @rest R
+:dragon boss !chilong R
+:breakfast w335 @lever !chinaDoor R
+:cisternKoi
+s249,459 s233,340 oar-1 s209,195 L
+:longcanal s772,121 fin-1 sw531,109 sw477,201 s296,204 fin-1 L
+:atelier w93 @reservoir
+:reservoir L
+:windlass L

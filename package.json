@@ -1,0 +1,19 @@
+{
+  "name": "drowned-vespers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "沉钟夜曲 | A hand-authored 2D action RPG",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node tools/build.mjs",
+    "dev": "node tools/dev.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "verify": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

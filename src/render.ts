@@ -1,0 +1,76 @@
+import {beatCue} from './schoolpaint.ts'
+import {pools,paintFish} from './glazepaint.ts'
+import {hpMax} from './catalog.ts'
+import type { Ctx } from './draw.ts'
+import type { Game } from './game.ts'
+import { W,H,TAU,sat,smooth,lerp } from './math.ts'
+import { warmRoom,paintVignette,backdropLayer,weather,structure,doors,liveSurfaces,hazards,objects,nearLayer } from './scenery.ts'
+import { loopedShadow } from './loompaint.ts'
+import { avatar,enemies } from './actors.ts'
+import { castArea,particles } from './battlepaint.ts'
+import { R,rect,radial,gradient,glow,ring } from './draw.ts'
+
+export function paintLevel(c:Ctx,g:Game){
+  const r=g.room,a=warmRoom(r), t=g.animTime,p=g.p
+  const cam=g.camera,bump=cam.shock
+  const cx=R(cam.x+bump*Math.sin(247*t)),cy=R(cam.y+bump*Math.cos(195*t)+cam.landing)
+  c.save()
+  c.imageSmoothingEnabled=false
+  backdropLayer(c,r,g,t,cx,cy)
+  weather(c,r,g,t,cx,cy)
+  c.save()
+  c.translate(-cx,-cy)
+  structure(c,r,a,t,cx,cy,g.settings.light)
+  doors(c,g,t,cx,cy)
+  pools(c,g,t,cx,cy)
+  c.drawImage(a.ground,0,0)
+  liveSurfaces(c,g,t,cx,cy)
+  hazards(c,g,t,cx,cy)
+  objects(c,g,t,cx,cy)
+  particles(c,g,true)
+  castArea(c,g,t,true)
+  enemies(c,g,t,cx,cy)
+  loopedShadow(c,g,t,cx,cy)
+  if(p.swim)paintFish(c,g,t)
+  else avatar(c,g,t)
+  castArea(c,g,t,false)
+  particles(c,g,false)
+  if(g.rhythmEnd>g.time)beatCue(c,g,t)
+  c.restore()
+  nearLayer(c,g,t,cx,cy)
+  weather(c,r,g,t,cx,cy,true)
+  paintVignette(c,g.room.zone==='deep'?1:.86)
+  if(g.red>0||p.hp>0&&p.hp<hpMax(g.s)*.23){
+    const a=Math.max((.1+.064*Math.sin(t*5)),g.red*1.49)
+    c.globalAlpha=a
+    rect(c,0,0,W,H,radial(c,W/2,H/2,253,'#b9001200','#c1192f00','#b9071bbe','#f02536ff'))
+    c.globalAlpha=1
+  }
+  if(g.slow>0){
+    c.globalAlpha=sat(g.slow*7)
+    rect(c,0,0,W,H,radial(c,p.x-cx,p.y-cy-18,281,'#9fecff00','#93daf60c','#d2a7ff74'))
+    c.globalAlpha=1
+  }
+  if(g.screen.t>0){
+    c.globalAlpha=sat(g.screen.t/g.screen.duration)*g.screen.alpha
+    rect(c,0,0,W,H,g.screen.color)
+    c.globalAlpha=1
+  }
+  if(g.dead>0) {
+    c.globalAlpha=sat(1-g.dead*.78)
+    rect(c,0,0,W,H,radial(c,p.x-cx,p.y-cy-21,212,'#47071f1c','#1c0a28a2','#060617'))
+    c.globalAlpha=1
+  }
+  if(g.travel) {
+    const {t,duration,reason}=g.travel
+    const u=sat(t/duration),v=sat(1-Math.abs(u*2-1))
+    c.globalAlpha=smooth(v*1.29)
+    if(reason==='warp') {
+      rect(c,0,0,W,H,'#d6f9f6')
+      ring(c,p.x-cx,p.y-cy-24,v*161,'#e2fff6',8)
+    }else rect(c,0,0,W,H,'#040613')
+  }
+  c.restore()
+  return {cx,cy}
+}
+

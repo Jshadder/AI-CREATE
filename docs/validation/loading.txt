@@ -1,0 +1,6 @@
+seventh-playable.html {"splash":306,"first":4333,"dom":5081,"images":7163,"menu":7468,"received":2415,"paint":532,"heap":156}
+stream.html {"splash":119,"first":780,"images":4472,"dom":2867,"menu":4684,"received":2838,"paint":296,"heap":71}
+blob.html {"splash":170,"first":1876,"images":5147,"dom":2918,"menu":5294,"received":2878,"paint":332,"heap":52}
+seventh-playable.html {"splash":592,"first":4240,"dom":4559,"images":7405,"menu":7538,"received":2541,"paint":1064,"heap":156}
+stream.html {"splash":196,"first":1607,"images":5329,"dom":3200,"menu":5557,"received":3167,"paint":392,"heap":71}
+blob.html {"splash":79,"first":553,"images":3578,"dom":2674,"menu":3663,"received":2616,"paint":212,"heap":52}

@@ -1,0 +1,56 @@
+ # Dive through the drowned cemetery first. Reach the painter without her gift.
+:breakwater w317 D526 w854 R
+:masts w172 D445 w538 D806 R
+:lantern w233 @rest warp.still
+:still L
+:submerged a726 w615 D365 D124 w74 @saltpier
+:saltpier w177 @memory w269 j349 J493 w501 @coin D719 R
+:mosaic w134 u301 u532 h729 R
+:cascade w76 j86 u236 h407 w408 R
+:lotus w320 j416 J569 w720 J884 @pottery R
+:atelier w193 @rest w274 @painter !carp R
+:longcanal s203,201 fin1 s374,199 sw485,195 sw482,101 sw582,92 s674,113 fin1 R
+:cisternKoi s228,203 s282,189 R
+:cabinet w80 @memory J241 J358 w369 @ore w286 x80 !azure w420 L
+:cisternKoi s275,226 oar1 sw260,390 sw276,456 R
+:dryroom s163,201 fin1 s293,164 oar-1 w404 @shard s283,201 L
+:cisternKoi sw260,474 sw271,529 oar1 s234,727 R
+:coldvalve s166,189 fin1 s287,162 oar-1 w381 @lever !coldValve v w413 @coin L
+:cisternKoi L
+:drain sw767,129 sw691,89 fin-1 s568,116 s469,222 sw318,213 fin-1 L
+:wellhouse w129 @save L
+:claychutes s799,213 s653,213 s584,212 sw555,102 sw466,83 fin-1 s353,209 fin-1 L
+:cascade L
+:hotvalve w333 @lever !hotValve x-90 L
+:ashboats s753,169 s715,81 fin-1 sw479,132 s398,111 fin-1 s251,116 L
+:fireback w385 @ore w291 @memory w177 @lever !ashHoist w113 @saltpier
+:saltpier w107 @submerged
+:submerged w72 @saltpier
+:saltpier w263 @fireback
+:fireback R
+:ashboats sw259,116 fin1 sw476,136 sw527,94 fin1 R
+:hotvalve R
+:cascade s232,685 s232,621 oar-1 s196,331 w74 s235,393 s229,469 w382 @memory R
+:hangingpool s255,124 fin1 sw464,126 sw549,128 fin1 s711,147 fin1 R
+:sagger w188 @rest w380 @memory w66 @atelier
+:atelier w271 @painter !bowl wear.thimble wear.pearl w191 @rest skip w386 @sagger
+:sagger R
+:dragon boss !chilong wear.bluefin R
+:breakfast w124 @memory w250 @health w331 @lever !chinaDoor R
+:cisternKoi L
+:breakfast L
+:dragon L
+:sagger w190 @rest warp.atelier
+:atelier L
+:lotus s752,189 s662,153 oar-1 w515 J432 s278,168 L
+:cascade b-72 s249,459 s203,462 L
+:mosaic a781 s656,214 oar-1 w628 @shard s395,204 L
+:saltpier a595 D332 w106 @submerged
+:submerged a322 D518 a882 R
+:still w213 @rest warp.atelier
+:atelier w94 @reservoir
+:reservoir w241 @atelier
+:atelier w197 @rest warp.lantern
+:lantern L
+:masts w822 D488 w437 D159 L
+:breakwater w553 D222

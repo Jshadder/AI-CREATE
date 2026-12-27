@@ -1,0 +1,15 @@
+# Instead of resolving the tower bells, go into the theatre from both doors.
+:rosewind heal a818 J735 D494 D367 w361 v w299 g-1 L
+:skywalk w852 u-785 u-648 j529 w502 @health w461 u-381 u-228 j89 L
+:west w421 v w322 @save w245 z-1 !westBell w106 @memory L
+:planetarium w592 @memory w268 @lark w134 @verse w416 @child L
+:duetHall w817 J815 w788 D521 w465 @shard w417 D156 L
+:pinrail R
+:duetHall w90 J151 w194 D435 w513 D806 R
+:planetarium R
+:west w94 J123 J221 J73 L
+:pianola L
+:cues w375 heal J319 D127 L
+:catwalk w843 @lever !flyBridge J703 J553 D366 D118 L
+:pinrail w415 v v w99 @tailor
+:tailor w166 @stitch !trace
