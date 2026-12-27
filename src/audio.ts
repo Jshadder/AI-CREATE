@@ -1,4 +1,4 @@
-import {loops} from './loops.ts'
+import {type Movement,region,startAt,fadeTime,isBattle,joinLoop} from './movements.ts'
 import {url,unpack} from './draw.ts'
 import {sat,clamp,TAU,rnd,lerp,seed,mod} from './math.ts'
 import type {Music,Settings,AudioEvent} from './model.ts'
@@ -19,13 +19,13 @@ export const score:Record<Music,[string,string,string]> = {
   palace:['游出瓷碗的鱼','THE LIVING GLAZE','palace'],
   deep:['无名者的挽歌','THE NAMELESS SEA','abyss'],
   duel:['收名夜','THE LEVY','cloister'],
+  promise:['你接第二下','TAKE THE SECOND STROKE','rivalry'],
   masque:['无人喝彩的独舞','ONE LAST PIROUETTE','enpointe'],
   tempest:['振翅的城','THE CITY TAKES WING','cyclone'],
   kiln:['最后一窑','THE FIRE KEEPER','cynosure'],
   final:['逆行的长针','THE THIRTEENTH TOLL','deep'],
   dawn:['一小节明天','A MEASURE OF TOMORROW','dawn']
 }
-const combatScore=(name?:Music)=>name==='duel'||name==='final'||name==='masque'||name==='tempest'||name==='kiln'
 // An offline file stores compressed music in inert data blocks, following
 // the title program. Resolve as soon as the requested cue has arrived.
 // No round-trip through fetch() or decoding megabyte-sized data URLs.
@@ -52,7 +52,7 @@ async function sheet(name:string):Promise<ArrayBuffer>{
   if(!data)throw Error(name)
   return unpack(data)
 }
-interface Voice {id:Music;gain:GainNode;source:AudioBufferSourceNode;offset:number;start:number}
+interface Voice {id:Music;movement:Movement;gain:GainNode;source:AudioBufferSourceNode;offset:number;start:number}
 interface EffectsVoice { end:number;gain:GainNode;source:AudioBufferSourceNode;pan?:StereoPannerNode }
 export class AudioEngine {
   ctx?:AudioContext
@@ -61,6 +61,7 @@ export class AudioEngine {
   musicbus?:GainNode
   settings:Settings
   desired:Music='overture'
+  movement:Movement='full'
   current?:Voice
   pending?:Music
   resetFor?:Music
@@ -124,6 +125,11 @@ export class AudioEngine {
     const p=(async()=>{
       const data=await sheet('snd/'+id+'.mp3')
       const out=await this.ctx!.decodeAudioData(data)
+      if(id!=='promise'){
+        const [a,b]=region(id)
+        for(let channel=0;channel<out.numberOfChannels;channel++)
+          joinLoop(out.getChannelData(channel),out.sampleRate,a,b)
+      }
       this.memory.set(id,out)
       while(this.memory.size>3)this.memory.delete(this.memory.keys().next().value!)
       return out
@@ -139,13 +145,13 @@ export class AudioEngine {
   }
   offset(v:Voice){
     const now=(this.ctx?.currentTime||0)-v.start+v.offset
-    const [a,b]=loops[v.id]
+    const [a,b]=region(v.id,v.movement)
     return now>=b?a+mod(now-a,b-a):Math.max(0,now)
   }
   elapsed(){return this.current?this.offset(this.current):0}
   fade(v:Voice,duration:number) {
     const now=this.ctx!.currentTime
-    this.position.set(v.id,this.offset(v))
+    if(v.movement==='full')this.position.set(v.id,this.offset(v))
     const f=v.gain.gain
     f.cancelScheduledValues(now);f.setValueAtTime(f.value,now)
     f.linearRampToValueAtTime(0,now+duration)
@@ -153,7 +159,8 @@ export class AudioEngine {
     v.source.onended=()=>{v.source.disconnect();v.gain.disconnect()}
     if(v===this.current)this.current=undefined
   }
-  request(id:Music,dim=1,paused=false){
+  request(id:Music,dim=1,paused=false,movement:Movement='full'){
+    this.movement=id==='promise'?movement:'full'
     this.dim=dim
     if(this.paused!==paused){
       if(this.current&&paused)this.fade(this.current,.21)
@@ -161,10 +168,10 @@ export class AudioEngine {
     }
     this.desired=id;this.mix()
     if(!this.started||this.paused||!this.ctx||!this.settings.vol||!this.settings.music)return
-    if(this.current?.id!==id&&this.pending!==id&&!this.errors.has(id))this.switchTheme(id)
+    if((this.current?.id!==id||this.current.movement!==this.movement)&&this.pending!==id&&!this.errors.has(id))this.switchTheme(id)
   }
   restart(id:Music) {
-    this.desired=id;this.resetFor=id
+    this.desired=id;this.movement='full';this.resetFor=id
     this.wake()
     if(this.pending!==id)this.switchTheme(id)
   }
@@ -182,18 +189,22 @@ export class AudioEngine {
     this.pending=undefined
     if(this.desired!==id||this.paused)return
     const ctx=this.ctx,now=ctx.currentTime,old=this.current
-    const battle=combatScore(id)
-    const fade=battle?.42:combatScore(old?.id)?1.83:.95
+    // A chapter can advance while decodeAudioData is in flight. Resolve
+    // the requested movement here so an instant skip stays in sync.
+    const movement=this.movement
+    const battle=isBattle(id)
+    const fade=fadeTime(old?.id,movement,id)
     if(old)this.fade(old,fade)
     const src=ctx.createBufferSource()
     src.buffer=decoded;src.loop=true
-    const [a,b]=loops[id];src.loopStart=a;src.loopEnd=Math.min(b,decoded.duration-.01)
+    const [a,b]=region(id,movement),hz=decoded.sampleRate
+    src.loopStart=Math.round(a*hz)/hz;src.loopEnd=Math.round(Math.min(b,decoded.duration-.01)*hz)/hz
     const gain=ctx.createGain();src.connect(gain);gain.connect(this.musicbus!)
     gain.gain.setValueAtTime(.0001,now)
     gain.gain.linearRampToValueAtTime(1,now+(old?fade*.92:.32))
-    const offset=id===this.resetFor||battle&&old||id==='dawn'&&old?0:(this.position.get(id)||0)
+    const offset=movement!=='full'?startAt(id,movement):id===this.resetFor||battle&&old||id==='dawn'&&old?0:(this.position.get(id)||0)
     this.resetFor=undefined
-    this.current={id,gain,source:src,offset,start:now}
+    this.current={id,movement,gain,source:src,offset,start:now}
     src.start(now,offset)
   }
   mix(){

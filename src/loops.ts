@@ -1,6 +1,10 @@
 import type { Music } from './model.ts'
 // Timestamps in decoded PCM seconds. The score retains a one-time introduction.
 export const loops: Record<Music, [number,number]>={
+  "promise": [
+    0.004,
+    160.875
+  ],
   "dawn": [
     1.365,
     79.1644583

@@ -2,6 +2,7 @@ import { DT,W,H,clamp,sat,smooth,mod } from './math.ts'
 import {Stage} from './ui.ts'
 import type {View} from './ui.ts'
 import {Key,tapped} from './controls.ts'
+import {type Movement,concert} from './movements.ts'
 import {Game,battleTheme} from './game.ts'
 import {C,measure,text,panel,rule,keyText,wrap} from './letter.ts'
 import type {Music} from './model.ts'
@@ -37,19 +38,27 @@ function chooseMusic(ui:Stage){
   if(p.view==='recap')theme='overture'
   if(p.view==='credits'||p.view==='story'&&p.key!=='intro')theme=p.key==='toll'?'deep':'dawn'
   if(p.view==='story'&&p.key==='intro')theme='overture'
-  if(p.view==='music')theme=scores[p.index]
+  let movement:Movement='full'
+  if(theme==='promise'&&g)movement=concert(g)
+  if(g&&p.view==='dialogue'&&g.room.id==='haven'&&p.lines.some(l=>l.art==='lifeboat')){
+    theme='promise';movement='friendship'
+  }
+  if(g&&p.view==='story'&&p.key==='duet'&&p.step===3&&g.s.flags.safeHarbor){
+    theme='promise';movement='window'
+  }
+  if(p.view==='music'){theme=scores[p.index];movement='full'}
   const dim=!g||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
   if(p.view==='music'&&p.index!==ui.musicCursor){
     ui.musicCursor=p.index
     ui.trackAt=ui.t+.115
   }
-  if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full)
+  if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full,movement)
   if(!g)return
   if(g.boss&&!g.fight&&!g.victory&&!g.boss.dead){
     ui.audio.anticipate(battleTheme(g.boss.kind))
   }else if(g.travel&&!g.travel.done){
     const r=world[g.travel.destination]
-    const music=r.tune||r.zone
+    const music=['mirror','tideglass','quayside'].includes(r.id)?'promise':r.tune||r.zone
     if(music!==theme)ui.audio.anticipate(music)
     if(r.boss&&!g.s.flags[r.boss])ui.audio.anticipate(battleTheme(r.boss))
   }

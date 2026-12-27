@@ -212,6 +212,8 @@ export class Game extends Effects {
   }
   music():Music {
     if(this.fight&&this.boss)return battleTheme(this.boss.kind)
+    if(this.room.id==='mirror'||this.room.id==='tideglass'||this.room.id==='quayside')return 'promise'
+    if(this.partner?.mode==='meal'||this.room.id==='breakwater'&&this.partner?.mode==='shore')return 'promise'
     if(this.s.flags.eclipse&&this.room.zone==='deep')return 'dawn'
     return this.room.tune||this.room.zone
   }
@@ -871,7 +873,8 @@ export function overview(s:Save){
 
 export function battleTheme(id:Species):Music {
   if(id==='chilong')return 'kiln'
-  if(id==='prima'||id==='twin')return 'masque'
+  if(id==='twin')return 'promise'
+  if(id==='prima')return 'masque'
   if(id==='alcyon'||id==='anvil')return 'tempest'
   if(id==='keeper'||id==='eclipse')return 'final'
   return 'duel'
