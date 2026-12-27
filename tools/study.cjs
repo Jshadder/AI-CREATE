@@ -14,7 +14,7 @@ async function run(code){
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
     page.on('console',m=>{if(m.type()==='error')console.log('Console',m.text().slice(0,200))})
     await page.goto(process.env.URL||'http://127.0.0.1:3000/')
-    await page.waitForFunction(()=>!!window.__dv?.app,null,{timeout:50000})
+    await page.waitForFunction(()=>!!window.__dv?.app,null,{timeout:120000})
     await page.evaluate(()=>{
       const a=__dv.app,u=a.ui
       a.manual=true

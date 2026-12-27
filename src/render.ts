@@ -1,3 +1,4 @@
+import {passage} from './passage.ts'
 import {mirrorOfReeds} from './reflection.ts'
 import {meetingPoint} from './reedpaint.ts'
 import {sluicePartner,sluiceGleam} from './sluicepaint.ts'
@@ -100,15 +101,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
     rect(c,0,0,W,H,radial(c,p.x-cx,p.y-cy-21,212,'#47071f1c','#1c0a28a2','#060617'))
     c.globalAlpha=1
   }
-  if(g.travel) {
-    const {t,duration,reason}=g.travel
-    const u=sat(t/duration),v=sat(1-Math.abs(u*2-1))
-    c.globalAlpha=smooth(v*1.29)
-    if(reason==='warp') {
-      rect(c,0,0,W,H,'#d6f9f6')
-      ring(c,p.x-cx,p.y-cy-24,v*161,'#e2fff6',8)
-    }else rect(c,0,0,W,H,'#040613')
-  }
+  if(g.travel)passage(c,g,g.travel)
   c.restore()
   return {cx,cy}
 }

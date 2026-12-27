@@ -29,7 +29,7 @@ import {homeward,meal,waterline,byThePier,reed,inviteReeds,afterReeds} from './v
 import { hints, talk, line, beforeFight, afterFight, memories, endings, opening } from './story.ts'
 
 export interface Crossing {
-  destination:string; x:number;y:number; duration:number;t:number; dir:number
+  origin:string;destination:string; x:number;y:number; duration:number;t:number; dir:number
   full:boolean; reason:'door'|'lift'|'warp'|'respawn'|'ferry'; done:boolean
 }
 export interface Notice {text:string;time:number}
@@ -311,7 +311,7 @@ export class Game extends Effects {
   cross(destination:string,x:number,y:number,dir:number,reason:Crossing['reason']='door'){
     if(this.travel||!world[destination])return
     const full=reason!=='door'
-    this.travel={destination,x,y,t:0,dir,duration:!full?.185:reason==='lift'?.53:.81,full,reason,done:false}
+    this.travel={origin:this.room.id,destination,x,y,t:0,dir,duration:!full?.185:reason==='lift'?.53:.81,full,reason,done:false}
     this.focus=null
     if(full)this.sound(reason==='lift'?'elevator':'warp')
   }
