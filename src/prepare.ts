@@ -48,7 +48,7 @@ function stop(){
 }
 export async function startStudio(){
   if(typeof __STUDIO__==='undefined'||typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||
-     typeof createImageBitmap==='undefined'||!OffscreenCanvas.prototype.transferToImageBitmap||!images.masonry)return
+     typeof createImageBitmap==='undefined'||!OffscreenCanvas.prototype.transferToImageBitmap||!images.masonry||!images.craft)return
   let src=''
   try{
     src=URL.createObjectURL(new Blob([__STUDIO__],{type:'text/javascript'}))
@@ -72,8 +72,8 @@ export async function startStudio(){
         waiting.clear()
       }
     }
-    const [atlas,masonry]=await Promise.all([createImageBitmap(images.atlas),createImageBitmap(images.masonry)])
-    artist?.postMessage({kind:'init',atlas,masonry},[atlas,masonry])
+    const [atlas,masonry,craft]=await Promise.all([createImageBitmap(images.atlas),createImageBitmap(images.masonry),createImageBitmap(images.craft)])
+    artist?.postMessage({kind:'init',atlas,masonry,craft},[atlas,masonry,craft])
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}
 }

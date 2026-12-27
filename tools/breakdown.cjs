@@ -19,7 +19,6 @@ for(const [k,list] of Object.entries(each)){
   if(re.test(code))code=code.replace(re,v=>v+'if('+JSON.stringify(list)+'.includes(window.skipDraw))return;')
 }
 code=code.replace(/  function paintLevel\([^\n]*\{/,v=>v+'if(window.skipDraw==="noWorld")return {cx:g.camera.x,cy:g.camera.y};if(window.testScale)density=window.testScale;')
-code=code.replace('const unified = v ===','const unified = window.skipDraw!=="dual" && v ===')
 fs.mkdirSync(out,{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required',...(process.env.ARGS||'').split(' ').filter(Boolean)]})

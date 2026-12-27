@@ -17,9 +17,9 @@ function nextSound(){
   setTimeout(nextSound,2)
 }
 self.onmessage=e=>{
-  const {kind,r,atlas,masonry}=e.data
+  const {kind,r,atlas,masonry,craft}=e.data
   if(kind==='init'){
-    sheets(atlas,masonry)
+    sheets(atlas,masonry,craft)
     post({kind:'ready'})
     nextSound()
   }else if(kind==='room'){

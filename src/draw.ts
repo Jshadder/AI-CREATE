@@ -1,5 +1,6 @@
 import {clamp, rgb, sat, TAU, tint} from './math.ts'
 import {frames} from './frames.ts'
+import {pieces,type Engraving} from './engraving.ts'
 import {entry} from './catalog.ts'
 export type Ctx = CanvasRenderingContext2D
 export type Paint = string|CanvasPattern|CanvasGradient
@@ -122,9 +123,10 @@ const lamps=new Map<string,HTMLCanvasElement>()
 export const images:Record<string,HTMLImageElement>={}
 let atlas:CanvasImageSource
 const masks:Record<string,HTMLCanvasElement>={}
-export function sheets(a:ImageBitmap,masonry:ImageBitmap) {
+export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   atlas=a
   images.masonry=masonry as unknown as HTMLImageElement
+  images.craft=craft as unknown as HTMLImageElement
 }
 export async function loadImages(on:(i:number,n:number)=>void){
   const all=(window.__list||[]).filter(f=>/\.(png|webp|jpg)$/.test(f)), n=all.length+1
@@ -147,6 +149,18 @@ export async function loadImages(on:(i:number,n:number)=>void){
   }))
   await promise
   if(!atlas||!images.cover)throw Error('缺少画集或封面。')
+}
+// One sheet of fixture and ledge art shared by live scenery and the
+// offline room painter. Keep the top of every platform on its collider.
+export function detail(c:Ctx,k:Engraving,x:number,y:number,w:number,h:number,alpha=1,flip=1) {
+  if(!images.craft||w<.01||h<.01||alpha<=0)return
+  const [sx,sy,sw,sh]=pieces[k]
+  c.save()
+  c.imageSmoothingEnabled=true
+  c.globalAlpha*=sat(alpha)
+  if(flip<0){c.translate(x+w,y);c.scale(-1,1);x=0;y=0}
+  c.drawImage(images.craft,sx,sy,sw,sh,snap(x),snap(y),snap(w),snap(h))
+  c.restore()
 }
 // A silhouette and its key light travel as one bitmap, preventing a
 // half-pixel flicker during flips and sub-pixel movement. Only the poses

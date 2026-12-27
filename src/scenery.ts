@@ -1,12 +1,12 @@
 import {names} from './names.ts'
 import type { Ctx } from './draw.ts'
 import { airAndSilk,footlights } from './loompaint.ts'
-import { canvas, snap, plate, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
+import { canvas, snap, plate, detail, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign } from './math.ts'
 import { zones, entry } from './catalog.ts'
 import { ground } from './world.ts'
-import { pal } from './terrain.ts'
+import { pal,planking } from './terrain.ts'
 import type {RoomArt as Art} from './prepare.ts'
 export {warmRoom} from './prepare.ts'
 import type { Game } from './game.ts'
@@ -233,17 +233,15 @@ export function doors(c:Ctx,g:Game,t:number,cx:number,cy:number){
     c.save();c.translate(x,y);c.scale(d,1)
     rect(c,0,-132,28,132,gradient(c,0,0,28,0,'#050717c6','#040b1d00'))
     if(r.h>H||close||['nave','library','foundry','tower'].includes(r.zone)){
-      const q=close?'#ea6969':zones[r.zone].color
-      polygon(c,[0,-103,0,-73,12,-68,18,-59,20,-49,20,-101],p.ink)
-      for(let k=0;k<3;k++)line(c,0,-80-k*3,20,-62-k*3,k===0?p.metal:p.stone)
-      tile(c,'harbor0',6,-141,16,78,1,.86)
+      // The column sits to the outside of the opening, leaving the
+      // player, access arrow and floor line visible from either side.
+      detail(c,'jamb',-9,-109,48,109,.86)
       if(close){
-        for(let i=0;i<13;i+=5){
-          rect(c,i,-74,4,74,p.ink);rect(c,i,-74,1,74,p.trim)
-          rect(c,i,-74,1,74,'#fa523351')
-        }
-        for(let i=0;i<2;i++)line(c,1,-64+12*i,15,-35+10*i,p.metal)
-        diamond(c,9,-42,5,q,p.ink,1,1.38);glow(c,9,-43,15,q,.8)
+        detail(c,'grate',-5,-82,25,82)
+        const pulse=1+Math.sin(t*3.45)*.09
+        glow(c,9,-40,21,'#f7472e',.65*pulse)
+        detail(c,'lion',0,-47,18,13)
+        star(c,10,-40,1.36*pulse,'#fffbb8')
       }
     }
     if(!close){
@@ -280,14 +278,17 @@ export function liveSurfaces(c:Ctx,g:Game,t:number,cx:number,cy:number) {
       const k=weak&&s.pressed>0?R(Math.sin(t*53)):0
       c.save();c.translate(R(x),R(y+k))
       if(light)c.globalAlpha=.79+.2*Math.sin(t*9)
-      polygon(c,[0,0,w,0,w-7,9,w*.63,9,w*.5,14,w*.36,9,7,9],p.edge,p.ink,1)
-      rect(c,0,0,w,2,col);rect(c,3,2,w-6,3,p.stone);rect(c,6,5,w-12,1,p.chip)
-      for(let j=6;j<w-4;j+=12){
-        if(weak)line(c,j,0,j-3,7,p.edge)
-        else diamond(c,j,4,2,col)
-      }
       if(s.kind==='lift'){
-        wheel(c,w/2,7,15,t*1.9,1);rect(c,w*.5-1,6,3,3,col)
+        planking(c,'lift',0,0,w)
+        glow(c,w*.5,6,9,'#ffac32',.48+.11*Math.sin(t*6))
+        star(c,w*.5,6,2.78,'#ffffb8',t*.7)
+      }else{
+        polygon(c,[0,0,w,0,w-7,9,w*.63,9,w*.5,14,w*.36,9,7,9],p.edge,p.ink,1)
+        rect(c,0,0,w,2,col);rect(c,3,2,w-6,3,p.stone);rect(c,6,5,w-12,1,p.chip)
+        for(let j=6;j<w-4;j+=12){
+          if(weak)line(c,j,0,j-3,7,p.edge)
+          else diamond(c,j,4,2,col)
+        }
       }
       if(weak&&s.pressed>0||light){
         for(let j=0;j<8;j++)rect(c,mod(t*13+j*33,w),5+mod(t*45+j*3,22),1,2,col)
@@ -376,12 +377,25 @@ export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){
     if(x+w<cx-15||x>cx+W+15||y+b<cy-9||y>cy+H+20)continue
     if(h.kind==='spike'||h.kind==='thorn'){
       const large=b>20,hh=Math.min(b,large?22:15),yy=y+b-hh
-      rect(c,x,yy+hh-3,w,3,p.edge)
-      for(let j=0;j<w-4;j+=7){
-        const d=(j/7)%2===1?3:0
-        polygon(c,[x+j,yy+hh,x+j+3,yy+d,x+j+7,yy+hh],h.kind==='thorn'?'#933656':'#722c46','#221229',.86)
-        line(c,x+j+1,yy+hh-3,x+j+3,yy+d,'#ff8192')
-        line(c,x+j+3,yy+d,x+j+3,yy+d+3,'#ffdab3')
+      if(h.kind==='spike'){
+        const n=Math.max(1,R(w/34))
+        for(let j=0;j<n;j++){
+          const l=R(j*w/n),width=R((j+1)*w/n)-l
+          detail(c,'spike',x+l,yy,width,hh)
+          for(let i=0;i<5;i++){
+            const tip=x+l+width*(.154+.176*i)
+            ln(c,tip,yy+.39,tip-.92,yy+5.82,'#ff735b',.58)
+            dot(c,tip,yy+.19,.51,'#ffe6b9')
+          }
+        }
+      }else{
+        rect(c,x,yy+hh-3,w,3,p.edge)
+        for(let j=0;j<w-4;j+=7){
+          const d=(j/7)%2===1?3:0
+          polygon(c,[x+j,yy+hh,x+j+3,yy+d,x+j+7,yy+hh],'#933656','#221229',.86)
+          line(c,x+j+1,yy+hh-3,x+j+3,yy+d,'#ff8192')
+          line(c,x+j+3,yy+d,x+j+3,yy+d+3,'#ffdab3')
+        }
       }
       if(large)for(let j=0;j<w-18;j+=22)glow(c,x+j,y+b-7,21,'#eb466b',.32)
     }else if(h.kind==='magma'||h.kind==='tide'){
@@ -405,12 +419,11 @@ export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){
       }
       glow(c,X,Y,w*.88,'#ff5349',.49)
       c.save();c.translate(X,Y);c.rotate(t*2.73)
-      for(let j=0;j<12;j++){
-        polygon(c,[0,-w*.41,w*.03,-w*.56,w*.16,-w*.38],'#ffad89','#6b2538',.69)
-        c.rotate(TAU/12)
-      }
-      tile(c,'objects10',-w*.45,-w*.45,w*.90,w*.90)
-      dot(c,0,0,w*.073,'#ff6946');c.restore()
+      detail(c,'blade',-w*.525,-w*.525,w*1.05,w*1.05)
+      ring(c,0,0,w*.424,'#ff9376',.7,.16,2.13)
+      dot(c,0,0,w*.064,'#ff6946')
+      dot(c,0,-w*.016,w*.026,'#ffe4a8')
+      c.restore()
     }else if(h.kind==='steam'||h.kind==='ray'){
       const fire=h.kind==='steam',col=fire?'#ff9d53':'#ff5f88'
       rect(c,x-2,y+b-4,w+4,5,p.edge);rect(c,x-1,y+b-4,w+2,1,p.rim)
@@ -502,22 +515,12 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
     if(kind==='plate'||kind==='breeze'||kind==='envelope'){airAndSilk(c,g,o,t);continue}
     if(kind==='lamp'){
       const d=wave*.69
-      let support=y-42
-      for(const s of g.list)if(s.active&&x>=s.x&&x<=s.x+s.w&&s.y<y-8)support=Math.min(y-18,Math.max(support,s.y+7))
-      const hung=g.room.zone!=='quay'&&g.room.zone!=='reef'
-      if(hung){
-        for(let i=Math.max(0,y-42);i<y-7;i+=3){
-          rect(c,x-1,i,2,3,p.edge);rect(c,x,i,1,1,p.metal)
-        }
-      }else{
-        rect(c,x-1,y+3,3,36,p.ink);rect(c,x-1,y+5,1,30,p.metal)
-        rect(c,x-4,y+31,9,5,p.edge);rect(c,x-4,y+31,9,1,p.trim)
-      }
       const hot=.64+.079*Math.cos(t*11+x)
       glow(c,x,y,28,'#ff9c3a',.61)
       sprite(c,'objects2',x+d*.51,y+11,1,.91)
       glow(c,x,y,11,'#ffbc38',hot)
-      rect(c,x-1,y-4,2,7,'#fff3bd')
+      ellipse(c,x+d*.42,y+.49,1.04,2.83+wave*.61,'#fff7bb',wave*.12)
+      star(c,x-.82,y-3,1+.46*wave,'#fffbcd')
       rect(c,x+2,y-7-mod(t*13+x,17),1,1,'#ffe5a6')
     }
     if(kind==='portal'){
@@ -679,9 +682,12 @@ export function nearLayer(c:Ctx,g:Game,t:number,cx:number,cy:number){
     const x=R(-111+i*289+mod(a,104)-cx*1.24),y=R(r.h-cy)
     if(x< -92||x>W+90||y>H+53)continue
     if(z==='quay'){
-      sprite(c,'harbor8',x,y+13,i%2?1:-1,.78,'#030817',.81)
-      const next=x+163
-      c.beginPath();c.moveTo(x,y-27);c.quadraticCurveTo(x+69,y+45,next,y-35);c.strokeStyle='#030612';c.lineWidth=2.5;c.stroke()
+      if(i%3===0)detail(c,'bow',x-29,y-38,92,75,.85,i%2?-1:1)
+      else if(i%3===1)detail(c,'piles',x-31,y-32,112,68,.81)
+      else {
+        detail(c,'piles',x-49,y-33,107,63,.87)
+        detail(c,'net',x-42,y-25,93,81,.82)
+      }
     }else if(z==='garden'||z==='reef'){
       sprite(c,z==='reef'?'relics7':'relics5',x,y+33,i%2?1:-1,.517,'#03091b',.81)
     }else if(z==='tower'||z==='foundry'){

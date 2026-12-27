@@ -1,5 +1,5 @@
 import type { Ctx } from './draw.ts'
-import { canvas, plate, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken } from './draw.ts'
+import { canvas, plate, detail, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint } from './math.ts'
 import { zones } from './catalog.ts'
@@ -27,14 +27,14 @@ function slab(c:Ctx,x:number,y:number,w:number,h:number,col:string,bright:string
   rect(c,x+w-1,y+1,1,h-1,shade);rect(c,x,y+h-1,w,1,base)
 }
 function chain(c:Ctx,x:number,y:number,end:number,wide=1,color='#93663c'){
-  if(y< -100)y=Math.max(y,-20)
-  for(let j=R(y);j<end;j+=5*wide){
-    const w=wide+1
-    rect(c,x-w,j,w*2+1,4*wide,'#080817');rect(c,x-w+1,j+1,w*2-1,4*wide-2,color)
-    rect(c,x,j+1,1,4*wide-3,'#080c17')
-    rect(c,x-1,j+3*wide,3,3*wide,'#0d0e22')
-    rect(c,x-1,j+3*wide,1,2*wide,color)
-  }
+  y=Math.max(y,-36)
+  if(end<=y)return
+  const width=wide*3.59,h=width*8.3
+  c.save();clipRect(c,x-width,y,width*2,end-y+.25)
+  ln(c,x,y,x,end,'#04051e',Math.max(1,wide*1.91))
+  for(let j=y;j<end;j+=h-.75)detail(c,'chain',x-width*.5,j,width,h,.71)
+  ln(c,x-width*.245,y,x-width*.245,end,color+'45',.34)
+  c.restore()
 }
 export function vine(c:Ctx,x:number,y:number,len:number,k:number,col:string,leaves:string,flower=false){
   let X=x
@@ -262,38 +262,25 @@ export function staticSurface(c:Ctx,r:Room,s:Surface){
       }
     }
   }else if (s.kind==='ledge'){
-    if(r.zone==='garden'){
-      polygon(c,[x+3,y+5,x+w-2,y+5,x+w-9,y+10,x+w*.63,y+12,x+w*.42,y+15,x+14,y+12],p.shade,p.ink,1)
-      for(let i=0;i<w;i+=3+rand()*6){
-        ellipse(c,x+i,y+6,3.5,2.7,rand()>.55?p.stone:'#3f6c63')
-        rect(c,x+i,y+4,3,1,'#7d9b72')
-        if(rand()<.31)vine(c,x+i,y+8,6+rand()*28,i,p.edge,p.stone,true)
-        if(rand()<.35){dot(c,x+i,y+7,2.1,'#ba5369');rect(c,x+i-1,y+5,2,1,'#ffbdaf')}
-      }
-      rect(c,x,y+1,w,2,'#688855');rect(c,x,y,w,1,'#dfe993')
-      for(let i=0;i<w;i+=2)if(rand()<.52){rect(c,i+x,y-1,2,1,'#acc885');if(rand()<.21)rect(c,i+x,y-2,1,1,'#e7eeaa')}
-      return
+    planking(c,r.zone,x,y,w)
+  }
+}
+// The silhouette starts on the collision line. Allow for one stray rope
+// knot on the timber tile. The white hairline means "land here" throughout.
+export function planking(c:Ctx,zone:Zone|'lift',x:number,y:number,w:number){
+  const broken=zone==='garden'||zone==='reef'
+  const n=Math.max(1,Math.ceil(w/135))
+  const h=clamp((w/n)*.16,10.5,17.38)+(broken?1.25:0)
+  const rim=zone==='lift'?'#ffe290':pal[zone].top
+  for(let j=0;j<n;j++){
+    const start=x+R(j*w/n),len=x+R((j+1)*w/n)-start
+    detail(c,zone,start,y-(zone==='quay'?.46:0),len,h)
+    ln(c,start+.93,y+.51,start+len-.93,y+.51,rim,.79)
+    ln(c,start+1.87,y+1.94,start+len-1.87,y+1.94,'#03061d43',.56)
+    // Two notches at either end stay recognisable in peripheral vision.
+    for(const side of [start+2,start+len-2]){
+      ln(c,side-1,y+.65,side+1,y+.65,'#fff4cd',.66)
     }
-    polygon(c,[x,y+4,x+w,y+4,x+w-9,y+12,x+w*.63,y+12,x+w*.5,y+17,x+w*.38,y+12,x+9,y+12],p.edge,p.ink)
-    if(metal||r.zone==='quay'){
-      for(let j=6;j<w-8;j+=11)line(c,x+j,y+5,x+j+4,y+10,p.chip)
-    }else {
-      const xx=x+w*.5
-      for(const d of [-1,1]){
-        line(c,xx+2*d,y+13,xx+(w/2-5)*d,y+6,p.chip)
-        line(c,xx+2*d,y+15,xx+(w/2-18)*d,y+10,p.metal)
-      }
-    }
-    rect(c,x,y,w,1,p.top);rect(c,x+1,y+1,w-2,2,p.rim)
-    rect(c,x,y+3,w,2,p.stone);rect(c,x+1,y+5,w-2,1,p.ink)
-    rect(c,x+4,y+6,w-8,1,p.chip)
-    for(let i=10;i<w-5;i+=13+rand()*9){rect(c,x+i,y+1,1,4,p.edge);rect(c,x+i+2,y+2,4,1,p.chip)}
-    for(const side of [x+3,x+w-4]){
-      rect(c,side-2,y,5,7,p.metal);rect(c,side-2,y,5,1,p.top)
-      rect(c,side-1,y+2,3,2,p.trim);rect(c,side-1,y+6,3,1,p.ink)
-    }
-    diamond(c,x+w*.5,y+9,3.2,p.trim,p.ink,1,1.5)
-    rect(c,x+w*.5-1,y+7,2,3,p.metal)
   }
 }
 const signFace=(rng:()=>number)=>rng()>.5?1:-1
@@ -341,19 +328,24 @@ function columns(c:Ctx,r:Room,x:number,h:number,p:Palette,w=39){
 function parapet(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,random:()=>number) {
   if(w<48)return
   if(r.zone==='quay'&&['pier','wreck'].includes(r.scheme||'')){
-    const n=Math.ceil(w/49)
-    for(let i=0;i<=n;i++){
-      const xx=x+w/n*i
-      const sy=y-23-random()*7
-      slab(c,xx-3,sy+2,7,33,p.shade,p.chip,p.ink,p.ink)
-      rect(c,xx-4,sy,9,3,p.stone);rect(c,xx-3,sy,7,1,p.rim)
-      rect(c,xx-3,sy+5,6,3,p.metal);rect(c,xx-4,sy+6,8,1,p.trim)
-      if(i!==n&&random()>.25){
-        for(let j=0;j<2;j++){
-          c.strokeStyle=j?p.metal:p.ink;c.lineWidth=j?.84:2.32
-          c.beginPath();c.moveTo(xx+2,sy+7);c.quadraticCurveTo(xx+w/n*.5,y+3,xx+w/n-2,y-19);c.stroke()
-        }
-      }
+    const n=Math.ceil(w/61)
+    const posts=Array.from({length:n+1},(_,i)=>({
+      x:x+i*w/n,h:22+random()*6,link:random()>.16,
+      key:i%5===3?'netpost' as const:i%4===1?'fender' as const:'bollard' as const
+    }))
+    for(let i=1;i<posts.length;i++){
+      const a=posts[i-1],b=posts[i]
+      if(!a.link)continue
+      const width=b.x-a.x
+      c.save()
+      c.translate(a.x,y-a.h*.69)
+      c.transform(1,(a.h-b.h)*.69/width,0,1,0,0)
+      detail(c,'hawser',0,0,width,12,.68)
+      c.restore()
+    }
+    for(const post of posts){
+      const w=post.h*(post.key==='netpost'?.71:post.key==='fender'?.618:.416)
+      detail(c,post.key,post.x-w*.5,y-post.h,w,post.h,.88)
     }
   } else if(r.zone==='reef'||r.zone==='deep'){
     railing(c,x,y,w,'harbor9',26,.48)
@@ -419,17 +411,24 @@ export function buildArchitecture(r:Room,lights:Emitter[]){
       bgProp(c,'harbor4',26,floor+1,44,2.04,1,-1,.29);gas(67,floor,84)
       bgProp(c,'harbor5',306,floor+1,32,1.4,1,1,.38)
       bgProp(c,'harbor11',427,floor,42,.83,1,1,.48)
+      detail(c,'fishsign',321,floor-33,28,33,.74)
       gas(465,floor,73)
       bgProp(c,'harbor7',647,floor,121,.98,.96,1,.49)
+      detail(c,'winch',724,floor-45,47,45,.81)
       bgProp(c,'harbor6',844,floor,248,.85,.85,1,.54)
       cable(847,0,95)
     }else if(r.id==='masts'){
       bgProp(c,'harbor6',172,floor,224,.96,.82,-1,.42)
       bgProp(c,'harbor7',469,floor,146,.96,.97,1,.48)
       bgProp(c,'harbor5',544,floor,45,1.41,1,1,.37);gas(815,floor,78)
+      detail(c,'cormorant',268,floor-77,54,77,.82)
+      detail(c,'swinglamp',115,31,53,58,.73)
+      light('lantern',155,75,37)
     }else if(r.id==='lantern'){
       for(const x of [65,420])bgProp(c,'harbor10',x,floor,194,.77,.86,x<100?-1:1,.51)
       candle(186,floor,64);candle(275,floor,49)
+      detail(c,'niche',50,floor-98,35,98,.79)
+      detail(c,'niche',398,floor-98,35,98,.79,-1)
     }else {
       for(let x=81;x<r.w;x+=242){
         bgProp(c,rand()<.5?'harbor10':'harbor7',x,floor,146,.94,.89,signFace(rand),.45)
@@ -592,8 +591,9 @@ export function buildArchitecture(r:Room,lights:Emitter[]){
         line(c,x+d*(s.w*.5-5),s.y+8,x+d*5,s.y+28,p.metal)
       }
       if(floor-s.y<137) {
-        slab(c,x-5,s.y+8,10,floor-s.y-8,p.edge,p.shade,p.ink,p.ink)
-        rect(c,x-8,floor-5,16,5,p.shade);rect(c,x-7,floor-5,14,1,p.chip)
+        const pole=r.zone==='quay'||r.zone==='library'?'column':'niche'
+        const h=floor-s.y-6,w=clamp(h*.238,14,22)
+        detail(c,pole,x-w*.5,s.y+6,w,h,.7)
       }
     }
   }
@@ -605,9 +605,37 @@ export function buildMasonry(r:Room,c=plate(r.w,r.h)){
   for(const s of r.surfaces)if(!s.key&&!s.period)staticSurface(c,r,s)
   return c.canvas
 }
+// Broken lanterns leave the physical support behind. A suspended lamp
+// always attaches to the nearest platform or ceiling, including in shafts.
+function mounts(c:Ctx,r:Room){
+  const p=pal[r.zone]
+  for(const o of r.objects){
+    if(o.kind!=='lamp')continue
+    const {x,y}=o
+    let top=0,floor=r.h+99
+    for(const s of r.surfaces){
+      if(s.key||s.period||x<s.x||x>s.x+s.w)continue
+      if(s.y+8<y-11)top=Math.max(top,s.y+8)
+      if(s.y>y+11)floor=Math.min(floor,s.y)
+    }
+    if(floor-y>=49||(top>1&&y-top<72&&r.zone!=='quay')){
+      chain(c,x,top,y-8,.62,p.metal)
+      ring(c,x,y-9,1.52,p.trim,.48)
+    }else{
+      const h=floor-y-8.8
+      const w=clamp(h*.43,9,13)
+      const statue=r.zone==='nave'||r.zone==='library'||r.zone==='palace'
+      const shape=statue?'plinth':r.zone==='quay'?'column':'niche'
+      detail(c,shape,x-w*.5,y+8.8,w,h,.87)
+      ln(c,x-w*.39,floor-.8,x+w*.39,floor-.8,p.trim,.48)
+      ellipse(c,x,floor-.43,w*.54,.6,'#05051d8a')
+    }
+  }
+}
 export function makeRoomArt(r:Room){
   const lights:Emitter[]=[]
   const middle=buildArchitecture(r,lights)
+  mounts(middle.getContext('2d')!,r)
   // Opaque platforms can share the architectural pass in dry rooms.
   // Water is drawn behind masonry, so wet rooms keep a second layer.
   const ground=r.pools?.length?buildMasonry(r):undefined
