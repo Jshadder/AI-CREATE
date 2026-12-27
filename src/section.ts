@@ -6,6 +6,7 @@ import {world,coords,worldCell,isTreasure} from './world.ts'
 import {active} from './physics.ts'
 import {owns} from './save.ts'
 import {has,zones} from './catalog.ts'
+import {crest} from './landmarks.ts'
 import {sideLock} from './paths.ts'
 import {W,H,mod,clamp} from './math.ts'
 import {clipRect,rect,stroke,ln,diamond,star,ring,dot,glow,polygon,backdrop,gradient} from './draw.ts'
@@ -19,7 +20,7 @@ export function surveyed(s:Save,r:Room):Port[]{
   for(const e of r.exits){
     const cell=end(r,e.x,e.y),target=end(world[e.to],e.targetX,e.targetY)
     const known=!!s.map[target]
-    if(!s.map[cell]||e.secret&&!known)continue
+    if(!s.map[cell]||!owns(s,e.hidden)||e.secret&&!known)continue
     list.push({cell,to:e.to,target,known,dir:dir[e.side],open:owns(s,sideLock(r.id,e)),x:e.x,y:e.y})
   }
   for(const o of r.objects){
@@ -82,8 +83,19 @@ export function section(ui:Stage,r:Room,exit:()=>void){
       ln(c,x+w/2,y,xx(a.x+a.dx)+w/2,yy(a.y+a.dy),C.mint,.58)
       c.restore()
     }
-    if(!a.oneWay)rect(c,x,y,Math.max(1,w),Math.max(1,h),sealed?'#f56770b2':'#101632dd')
-    ln(c,x,y,x+w,y,sealed?'#fe9599':a.kind==='crumb'?C.amber:a.dx||a.dy?C.mint:zone.light,a.oneWay?1.17:1.33)
+    const col=sealed?'#fe9599':a.kind==='crumb'?C.amber:a.dx||a.dy?C.mint:zone.light
+    if(!a.oneWay){
+      rect(c,x,y,Math.max(1,w),Math.max(1,h),sealed?'#f56770b2':'#101632ed')
+      c.save()
+      clipRect(c,x,y,w,h)
+      for(let l=-h;l<w;l+=4.34)ln(c,x+l,y,x+l+h,y+h,sealed?'#ffe29558':zone.color+'28',.46)
+      if(sealed)stroke(c,x,y,w,h,col,.71)
+      c.restore()
+    }else{
+      ln(c,x,y+1.07,x+w,y+1.07,C.ink,1.88)
+      for(const xx of [x+1.7,x+w-1.7])polygon(c,[xx-1.17,y+1,xx+1.17,y+1,xx,y+2.77],col)
+    }
+    ln(c,x,y,x+w,y,col,a.oneWay?1.17:1.33)
   }
   for(const a of r.hazards){
     const x=xx(a.x),y=yy(a.y)
@@ -131,7 +143,8 @@ export function section(ui:Stage,r:Room,exit:()=>void){
   }
   c.restore()
   panel(c,322,44,143,156,C.edge,.85)
-  text(c,'相连的出口',332,57,9.27,C.gold)
+  crest(c,r.zone,338,55.7,17.8)
+  text(c,'相连的出口',352,57,9.27,C.gold)
   text(c,String(known.length),454,57,8.38,C.sub,'right')
   rule(c,329,66,129,C.edge)
   const step=Math.min(21,124/Math.max(1,known.length))

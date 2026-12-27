@@ -6,7 +6,7 @@ import {W,H,clamp} from './math.ts'
 import {owns} from './save.ts'
 
 type Way='inside'|'passage'|'lift'|'lamp'|'boat'
-export interface Link {cell:string;via:Way;needs?:string;side?:Exit['side']}
+export interface Link {cell:string;via:Way;needs?:string;hidden?:string;side?:Exit['side'];vehicle?:string}
 export interface Path {steps:Link[];to:string;from:string;detail:string;warps:number;doors:number}
 const net:Record<string,Link[]>={}
 const xy:Record<string,number[]>={}
@@ -56,7 +56,9 @@ for(const key of Object.keys(mapAt)){
   for(const e of r.exits){
     if(worldCell(r,clamp(e.x,1,r.w-1),e.y-4)!==key)continue
     const cell=worldCell(world[e.to],e.targetX,e.targetY-2)
-    list.push({cell,via:e.side==='left'||e.side==='right'?'passage':'lift',side:e.side,needs:sideLock(r.id,e)})
+    const style=r.objects.find(o=>o.kind==='lift'&&o.to===e.to)?.style
+    const vehicle=style==='stairs'?'楼梯':style==='mirror'?'镜梯':'升降笼'
+    list.push({cell,vehicle,via:e.side==='left'||e.side==='right'?'passage':'lift',side:e.side,hidden:e.hidden,needs:sideLock(r.id,e)})
   }
   for(const o of r.objects){
     if(o.kind!=='portal'||!o.to||worldCell(r,o.x,o.y-2)!==key)continue
@@ -79,7 +81,7 @@ export function routes(s:Save,from:string){
     queue[i]=queue[queue.length-1];queue.pop()
     for(const step of net[cur]){
       const cell=step.cell
-      if(!s.map[cell]||!owns(s,step.needs)||step.via==='lamp'&&!s.flags[beacons.get(cur)!])continue
+      if(!s.map[cell]||!owns(s,step.hidden)||!owns(s,step.needs)||step.via==='lamp'&&!s.flags[beacons.get(cur)!])continue
       const d=amount.get(cur)!+cost[step.via]
       if(d<(amount.get(cell)??Infinity)){
         parent.set(cell,{p:cur,step})
@@ -101,7 +103,7 @@ export function routes(s:Save,from:string){
     const doors=steps.filter(q=>q.via!=='inside').length
     const first=steps.find(q=>q.via!=='inside')??steps[0]
     const next=world[mapAt[first.cell]]
-    const detail=first.via==='boat'?(mapAt[from]==='crown'?'在钟前选「回到渡船」':'乘船至'+next.name):first.via==='lamp'?'传送至'+next.name:first.via==='lift'?'搭升降笼去'+next.name:first.via==='passage'?(first.side==='right'?'东行至':'西行至')+next.name:'同一房间'
+    const detail=first.via==='boat'?(mapAt[from]==='crown'?'在钟前选「回到渡船」':'乘船至'+next.name):first.via==='lamp'?'传送至'+next.name:first.via==='lift'?first.vehicle+'至'+next.name:first.via==='passage'?(first.side==='right'?'东行至':'西行至')+next.name:'同一房间'
     return {from,to,steps,detail,warps,doors}
   }
   const nearest=(cells:string[],rooms:string[])=>{

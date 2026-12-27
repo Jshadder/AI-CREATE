@@ -9,8 +9,9 @@ import { zones,monsters,weapons,arts,has,entry,hpMax,mpMax,needed,MAX_LEVEL,cost
 import { bossName, phaseCuts } from './boss.ts'
 import { C,text,measure,wrap,rule,key,keyText,keyWidth,panel,chip,fillMeter,corner,portrait,paragraph,caps } from './letter.ts'
 import { practiceHelp } from './schoolpaint.ts'
-import { mini } from './chart.ts'
+import {mini,courseCue} from './chart.ts'
 
+import {titles} from './landmarks.ts'
 import {heroBar} from './masthead.ts'
 import {goldwork,enamel,chasedRail,setting} from './metal.ts'
 
@@ -36,7 +37,7 @@ function popups(ui:Stage,cx:number,cy:number){
     c.restore()
   }
   const t=g.animTime
-  let y=ui.settings.minimap&&!g.fight?44:12
+  let y=ui.settings.minimap&&!g.fight?(g.s.bearing&&g.settings.guide?60:44):!g.fight&&g.s.bearing&&g.settings.guide?27:12
   for(const m of g.toasts.slice(-2).reverse()){
     const x=W-11+(1-ease(m.age*6))*54
     const col=m.tone||C.gold
@@ -62,27 +63,6 @@ function popups(ui:Stage,cx:number,cy:number){
     text(c,'已记录',448,251,7.2,C.vellum,'right',48,1.2)
     c.restore()
   }
-}
-function titles(ui:Stage) {
-  const {view:c,g}=ui,p=g.p,r=g.room,z=zones[r.zone]
-  c.save()
-  if(g.newArea>0&&!g.fight){
-    const u=1-g.newArea/3.18
-    c.globalAlpha=smooth(u*5.2)*smooth(g.newArea*1.42)
-    const x=W/2,y=59-ease(u*4)*3
-    rect(c,x-101,y-20,202,45,gradient(c,x-101,y,x+101,y,'#040a1a00','#0712288f','#060d20a8','#07122889','#07091e00'))
-    rule(c,x-88,y-14,176,z.light,true)
-    rule(c,x-88,y+21,176,z.light,true)
-    caps(c,z.name,x,y-.1,15,C.vellum,'center',2.58,162)
-    caps(c,z.english,x,y+12,5.6,z.light,'center',1.25,149)
-  }else if(g.roomTitle>0&&!g.fight){
-    c.globalAlpha=smooth((2.1-g.roomTitle)*7)*smooth(g.roomTitle*1.96)
-    const x=W/2
-    rect(c,x-71,7,142,24,gradient(c,x-71,0,x+71,0,'#070f2200','#070b1aa6','#070f2200'))
-    text(c,r.name,x,18,9,C.white,'center',121,1.08)
-    rule(c,x-49,26,98,C.gold,true)
-  }
-  c.restore()
 }
 function prompts(ui:Stage,cx:number,cy:number){
   const {view:c,g,pad}=ui,p=g.p
@@ -245,14 +225,15 @@ export function hud(ui:Stage,cx:number,cy:number){
   heroBar(ui)
   c.restore()
   if(g.travel)return
-  if(ui.settings.minimap&&!g.fight&&!g.victory){
+  if(!g.fight&&!g.victory&&(ui.settings.minimap||g.s.bearing&&g.settings.guide)){
     c.save()
     if(g.p.x-cx>379&&g.p.y-cy<72)c.globalAlpha=.38
-    mini(ui)
+    if(ui.settings.minimap)mini(ui)
+    else courseCue(ui)
     c.restore()
   }
   if(g.fight||g.victory)bossBar(ui)
-  else titles(ui)
+  else titles(ui,cx,cy)
   if(g.lesson)practiceHelp(ui)
   else prompts(ui,cx,cy)
   popups(ui,cx,cy)

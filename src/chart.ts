@@ -1,3 +1,6 @@
+import {crest} from './landmarks.ts'
+import {jewel} from './bookwork.ts'
+import {currentCell,guidance,requestCourse,areaSurvey,destination} from './pilotage.ts'
 import {section} from './section.ts'
 import type {Stage} from './ui.ts'
 import type {Ctx} from './draw.ts'
@@ -7,14 +10,13 @@ import {W,H,TAU,mod,clamp,lerp,sign,sat,tint} from './math.ts'
 import {coords,rooms,world,widthInCells as mw,heightInCells as mh,mapAt,worldCell,warpRooms,isTreasure} from './world.ts'
 import {owns} from './save.ts'
 import {objectives,mapMarks,activeQuest} from './quest.ts'
-import {routes,pos,type Path} from './paths.ts'
+import {routes,pos,sideLock,type Path} from './paths.ts'
 import {zones,has} from './catalog.ts'
 import {overview} from './game.ts'
 import {C,panel,keyText,header,rule,screenBase,text,measure,corner,caps,current,fillMeter,paragraph} from './letter.ts'
 
 export function here(ui:Stage){
-  const r=ui.g.room,p=ui.g.p
-  return [r.gridX+clamp(Math.floor(p.x/W),0,r.w/W-1),r.gridY+clamp(Math.floor((p.y-14)/H),0,r.h/H-1)]
+  return pos(currentCell(ui.g))||[ui.g.room.gridX,ui.g.room.gridY]
 }
 function exitCell(r:Room,e:Exit) {
   return worldCell(r,clamp(e.x,1,r.w-1),e.y-4)
@@ -129,8 +131,8 @@ function chart(ui:Stage,x:number,y:number,cw:number,ch:number,gx:number,gy:numbe
     const dx=X+cw*.5+gap*.5,dy=Y+ch*.5+gap*.5
     let lift=''
     for(const e of q.list){
-      if(e.secret&&!s.seen[e.to])continue
-      const open=owns(s,e.key),c1=open?C.vellum:'#ff7b67'
+      if(!owns(s,e.hidden)||e.secret&&!s.seen[e.to])continue
+      const open=owns(s,sideLock(r.id,e)),c1=open?C.vellum:'#ff7b67'
       if(e.side==='left'||e.side==='right'){
         const d=e.side==='left'?-1:1,edge=X+(d<0?gap:cw),m=ch*(mini?.15:.159)
         c.fillStyle=col;c.fillRect(edge-1.37,dy-m,2.74,2*m)
@@ -162,6 +164,11 @@ function chart(ui:Stage,x:number,y:number,cw:number,ch:number,gx:number,gy:numbe
       star(c,dx+offset,dy-2.63,4.47,'#100622',.1,.39)
       mapSymbol(c,'goal',dx+offset,dy-2.63,rad*.74,'#fffda6')
     }
+    if(s.bearing===id&&ui.settings.guide){
+      ring(c,dx,dy,rad+1.94,'#031320',2.1)
+      ring(c,dx,dy,rad+1.94,C.mint,1.19)
+      if(!mini)star(c,dx+rad*1.28,dy-rad*1.03,2.23,'#e0ffe3')
+    }
     if(pin)mapSymbol(c,'pin',dx+cw*.17,dy-ch*.18,rad,pinColors[pin]||C.gold)
     if(!travel&&!mini&&xx===px&&yy===py){
       const off=q.rest||q.shop||r.boss||(q.boat&&s.flags.keeper)?.22*cw:0
@@ -189,6 +196,14 @@ function chart(ui:Stage,x:number,y:number,cw:number,ch:number,gx:number,gy:numbe
   c.restore()
 }
 const maps=new WeakMap<Stage,{ink:Inset;s:Save;refresh:number;px:number;py:number;step:number}>()
+function sea(c:Ctx,charted:number,dim=false){
+  // Allow the drawing to show through the fog. As the map fills in,
+  // keep the gilding well below the luminance of the passages.
+  c.save()
+  c.globalAlpha=(dim?.51:.84)-.29*sat(charted/140)
+  backdrop(c,'chartwater',16,46,307,152)
+  c.restore()
+}
 export function mini(ui:Stage) {
   const c=ui.view,[px,py]=here(ui),gx=clamp(px-3,0,mw-7),gy=clamp(py-1,0,mh-3)
   const x=396,y=9,w=74,h=30,m=ui.sz
@@ -214,7 +229,32 @@ export function mini(ui:Stage) {
   const dx=x+3.68+(px-gx+.5)*cw-off,dy=y+2.92+(py-gy+.5)*ch+off*.44
   mapSymbol(c,'self',dx,dy,1.43,'#fffde0')
   ring(c,dx,dy,2.74+.64*Math.sin(ui.t*6),'#fffbc6',.51)
+  courseCue(ui)
   ui.hit(x,y,w,h,()=>ui.bringMap())
+}
+export function courseCue(ui:Stage){
+  const c=ui.view,guide=guidance(ui.g)
+  if(guide&&!ui.g.dead){
+    const {kind,cue}=guide
+    const light=kind==='lost'?C.amber:C.mint
+    const y0=ui.settings.minimap?47.6:16
+    const long=measure(c,cue,7.48)>62
+    const left=long?374:391
+    const b=470-left
+    rect(c,left-17,y0-7,b+18,14,gradient(c,left-17,y0,471,y0,'#02081800','#071125dc','#0c1427ed'))
+    const r=left+6
+    if(kind==='boat'||kind==='lift'||kind==='lamp')mapSymbol(c,kind==='lamp'?'rest':kind,r,y0,3.45,light)
+    else if(kind==='lost')text(c,'？',r,y0,8.12,light,'center')
+    else{
+      c.save();c.translate(r,y0);c.rotate(({right:0,left:Math.PI,up:-1.571,down:1.571})[kind])
+      const dx=ui.settings.light?0:Math.sin(ui.t*4)*1.18
+      c.translate(dx,0)
+      polygon(c,[-4,-3.6,5,0,-4,3.6,-1,0],light)
+      c.restore()
+    }
+    text(c,cue,left+14.32,y0,7.43,C.vellum,'left',b-16,1.13)
+    ui.hit(left,y0-7,b,14,()=>ui.bringMap())
+  }
 }
 function selectCell(ui:Stage,d:number,vertical:boolean){
   const p=ui.top
@@ -222,7 +262,7 @@ function selectCell(ui:Stage,d:number,vertical:boolean){
   else p.x=clamp(p.x+d,0,mw-1)
   ui.click('cursor')
 }
-const names=[['self','所在位置','#fff9ce'],['rest','传送灯台','#a9ffce'],['save','休息处',C.vellum],['shop','灯市','#ffd086'],['lift','升降笼',C.vellum],['boss','守门人','#ff8a8d'],['goal','线索',C.vellum],['pin','标记','#ff9f80']]
+const names=[['self','所在位置','#fff9ce'],['rest','传送灯台','#a9ffce'],['save','休息处',C.vellum],['shop','灯市','#ffd086'],['lift','楼梯与升降笼',C.vellum],['boss','守门人','#ff8a8d'],['goal','线索',C.vellum],['pin','标记','#ff9f80']]
 export function mapScreen(ui:Stage){
   const {view:c,top:p,s,g}=ui,cell=coords(p.x,p.y),total=overview(s)
   const q=links[cell],r=q?.r
@@ -235,9 +275,18 @@ export function mapScreen(ui:Stage){
   if(p.full&&loc){section(ui,loc,inspect);return}
   p.full=false
   ui.onPage=inspect
+  if(ui.settings.guide){
+    ui.onCourse=()=>{
+      const before=s.bearing,msg=requestCourse(g,cell)
+      ui.say(msg,1.4)
+      ui.click(before!==s.bearing?'bell':'cursor')
+      ui.changed=true
+    }
+  }
   screenBase(c,'prologue',.865)
   header(c,'潮汐图','CHART OF THE BELLS',total.cells+' / '+total.total+' 格    '+total.percent.toFixed(1)+' %')
   panel(c,14,44,311,156,C.edge,.82,1)
+  sea(c,total.cells)
   chart(ui,19,49,15,chartStep,0,0,mw,mh)
   const go=()=>{
     if(!loc){ui.say('走过这里后，才能留下标记。',1.21);return}
@@ -276,14 +325,23 @@ export function mapScreen(ui:Stage){
     keyText(c,msg,ui.pad,458,55,7.4,C.vellum,'right',57,true,'menu')
     ui.hit(335,45,130,53,inspect)
   }
-  text(c,loc?zones[loc.zone].name:'潮雾之中',342,71,7.22,col,'left',105,1)
-  text(c,loc?loc.name:'未知地点',342,87,11,C.vellum,'left',116,1.2)
+  if(loc){
+    const area=areaSurvey(s,loc.zone)
+    glow(c,352.39,76.38,25,zones[loc.zone].color,.45)
+    crest(c,loc.zone,352.39,76.38,31)
+    text(c,zones[loc.zone].name,371,71,7.61,col,'left',51,1.13)
+    text(c,area.seen+' / '+area.total,458,71,7.18,C.gold,'right',35,1)
+    text(c,loc.name,371,86.33,10.6,C.vellum,'left',89,1.2)
+  }else{
+    text(c,'潮雾之中',342,71,7.22,col,'left',105,1)
+    text(c,'未知地点',342,87,11,C.vellum,'left',116,1.2)
+  }
   let next=109
   if(loc){
     const pin=s.pins[cell],treasure=loc.objects.filter(o=>isTreasure(o.kind))
     const lines=[q.boat&&s.flags.keeper?(r?.zone==='quay'?'渡船可去无名海':'渡船可回外港'):q.rest?(s.flags[q.rest]?'灯台已点亮':'灯台尚未点亮'):q.save?'可歇息':q.shop?'可交易与调律':q.r.boss?(s.flags[q.r.boss]?'守门人已退却':'有强敌守卫此地'):null,
       has(s,'chart')&&treasure.length?'宝藏  '+treasure.filter(o=>s.flags[o.id]).length+' / '+treasure.length:null,
-      q.list.some(e=>e.key&&!owns(s,e.key))?'仍有门锁着':null,
+      q.list.some(e=>owns(s,e.hidden)&&(!e.secret||s.seen[e.to])&&!owns(s,sideLock(q.r.id,e)))?'仍有门锁着':null,
       pin?pinNames[pin]+'标记':null].filter(Boolean)
     if(lines.length)next=paragraph(c,lines.join('  ·  '),337,next,127,7.55,C.silver,10,3)
     else next=paragraph(c,loc.flavor||'此处已绘入潮汐图。',337,next,126,7.5,C.sub,11,2)
@@ -296,8 +354,8 @@ export function mapScreen(ui:Stage){
     const path=loc?travelPlan(ui).query(cell):null
     paragraph(c,b,337,165,126,7.68,C.silver,10.34,path?4:5)
     if(path){
-      text(c,path.detail,337,208,7.57,C.mint,'left',125)
-      if(path.warps)mapSymbol(c,'rest',460,208,2.71,C.mint)
+      text(c,path.detail,337,207,7.57,C.mint,'left',path.warps?112:125)
+      if(path.warps)mapSymbol(c,'rest',460,207,2.71,C.mint)
     }
   }else{
     text(c,'航路指引已关闭',337,155,8,C.sub)
@@ -309,7 +367,15 @@ export function mapScreen(ui:Stage){
     text(c,label,x+8,y,7.65,C.silver)
   }
   text(c,'宝藏  '+total.loot+'/'+total.treasures+'    守门人  '+total.boss+'/'+total.bossTotal,337,226,8,C.vellum,'left',127)
-  ui.foot('{prev} {next} 灯台    {more} 归位    {ok} 标记    {back} 返回',g.room.name)
+  if(ui.settings.guide){
+    const stop=s.bearing&&(cell===s.bearing||cell===currentCell(g))
+    const caption=ui.pad.device==='touch'?(stop?'收灯':'引路'):(stop?'{hook} 收灯':'{hook} 引路')
+    rect(c,337,47,58,15,'#040b1dbf')
+    keyText(c,caption,ui.pad,366,54.75,7.48,stop?C.gold:C.mint,'center',55,true,'menu')
+    ui.hit(336,45,61,18,ui.onCourse!)
+  }
+  const to=ui.settings.guide?destination(s):undefined
+  ui.foot('{prev} {next} 灯台    {more} 归位    {ok} 标记    {back} 返回',to?'引路 · '+to.name:g.room.name)
 }
 export function warpScreen(ui:Stage){
   const {view:c,top:p,g}=ui
@@ -320,6 +386,7 @@ export function warpScreen(ui:Stage){
   screenBase(c,r.vista||r.zone,.84)
   header(c,'灯台传送','BETWEEN TWO LIGHTS',destinations.length+' / '+warpRooms.length+' 座')
   panel(c,14,44,311,156,C.edge,.86)
+  sea(c,overview(ui.s).cells,true)
   chart(ui,19,49,15,chartStep,0,0,mw,mh,false,true)
   ui.list(destinations.length,()=>{
     if(r===g.room){ui.pop();return}
@@ -331,12 +398,17 @@ export function warpScreen(ui:Stage){
     const gx=room.gridX+Math.floor(o.x/W),gy=room.gridY+Math.floor((o.y-2)/H)
     if(i===p.index)current(c,334,y-8,132,16,ui.t)
     ui.row(i,334,y-spacing*.5,135,spacing)
-    mapSymbol(c,'rest',x+3,y,2.45,zones[room.zone].light)
+    crest(c,room.zone,x+3,y,Math.min(15,spacing-.26))
     text(c,room.name,x+12,y,8.78,i===p.index?C.white:C.silver)
     if(room===g.room)text(c,'这里',459,y,7.59,C.mint,'right')
     ui.row(i,19+gx*15,49+gy*chartStep,15,chartStep,()=>ui.select(i))
   }
-  text(c,zones[r.zone].name+'    '+r.name,20,220,11,zones[r.zone].light)
+  crest(c,r.zone,34,220,31)
+  text(c,zones[r.zone].name,57,212,8.19,zones[r.zone].light)
+  text(c,r.name,57,225,11.75,C.vellum,'left',152)
+  const area=areaSurvey(ui.s,r.zone)
+  text(c,'已绘  '+area.seen+' / '+area.total+' 格',313,220,8.4,C.silver,'right',92)
+  jewel(c,'plume',219,220,26,8,.98)
   ui.foot('{ok} 前往     {back} 返回','已恢复生命、共鸣与药液')
 }
 

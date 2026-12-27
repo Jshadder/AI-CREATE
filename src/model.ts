@@ -62,7 +62,7 @@ export interface Exit {
   side:'left'|'right'|'up'|'down'|'link'
   to:string; targetX:number; targetY:number
   key?:string; hint?:string
-  color?:string; secret?:boolean
+  color?:string; secret?:boolean; hidden?:string
 }
 export interface Pool extends Rect {
   dx:number; dy:number; period:number; phase:number
@@ -147,7 +147,7 @@ export interface Save {
   duets:number; deaths:number; kills:number; parries:number; bestChain:number
   current:string; start:Point; rest:string; restPoint:Point; savedHP:number; savedMP:number; savedVials:number
   flags:Flags; known:Flags; seen:Flags; map:Flags; hidden:Flags
-  tracking:string; pins:Record<string,number>; bestiary:Record<string,number>
+  tracking:string; bearing:string; pins:Record<string,number>; bestiary:Record<string,number>
   weapon:Weapon; art:Art; reserve:Gear[]; charms:Charm[]; rank:Record<string,number>
   records:string[]; messages:Record<string,number>; inventory:Gear[]
   defeatTimes:Record<string,number>; endings:string[]; events:string[]

@@ -178,3 +178,101 @@ test('The optional lessons are discoverable at the first lamp and retire after b
  assert.ok(journalEntries(s,here).find(e=>e[2]==='cat')![4])
 })
 
+
+import {currentCell,requestCourse,guidance,areaSurvey,destination} from '../src/pilotage.ts'
+import {regionCells} from '../src/world.ts'
+import {zones} from '../src/catalog.ts'
+import type {Zone} from '../src/model.ts'
+
+test('A course crosses only surveyed cells, recalculates at a turn, survives an export and clears on actual arrival',()=>{
+ const s=fresh();s.flags.opened=true
+ const g=new Game(s)
+ const goal=cell('lantern')
+ requestCourse(g,goal)
+ assert.equal(s.bearing,'')
+ s.map[goal]=true
+ requestCourse(g,goal)
+ assert.equal(s.bearing,'')
+ for(let i=1;i<=4;i++)s.map[i+',6']=true
+ requestCourse(g,goal)
+ assert.equal(s.bearing,goal)
+ const p=guidance(g)!
+ assert.equal(p.kind,'right')
+ assert.equal(p.path?.steps.length,4)
+ assert.equal(guidance(g),p)
+ g.p.x=623;g.reveal()
+ assert.equal(guidance(g)!.cue,world.masts.name)
+ assert.equal(guidance(g)!.path?.steps.length,3)
+ const restored=importSave(exportSave(s),2)!
+ assert.equal(destination(restored),world.lantern)
+ assert.equal(ngPlus(restored,0,'normal').bearing,'')
+ g.enter('lantern',19,222)
+ assert.equal(g.s.bearing,'')
+ assert.equal(guidance(g),undefined)
+ assert.ok(g.toasts.some(t=>t.title.includes('引灯亭')))
+})
+test('The bearing can be extinguished anywhere, respects guidance settings and rejects malicious or stale coordinates',()=>{
+ const g=new Game(charted())
+ const a=cell('masts')
+ requestCourse(g,a)
+ g.settings.guide=false
+ assert.equal(guidance(g),undefined)
+ g.settings.guide=true
+ assert.equal(guidance(g)?.to,world.masts)
+ requestCourse(g,currentCell(g))
+ assert.equal(g.s.bearing,'')
+ for(const bad of ['0,-1','-1,-1','constructor','toString','bad']){
+   g.s.bearing=bad
+   g.reveal()
+   assert.equal(g.s.bearing,'')
+   requestCourse(g,bad)
+   assert.equal(g.s.bearing,'')
+ }
+ requestCourse(g,a)
+ requestCourse(g,a)
+ assert.equal(g.s.bearing,'')
+})
+test('Survey counts match chart cells even for a room with multiple floors',()=>{
+ const s=charted()
+ let total=0
+ for(const zone of Object.keys(zones) as Zone[]){
+   const info=areaSurvey(s,zone)
+   assert.equal(info.seen,info.total)
+   total+=info.seen
+ }
+ assert.equal(total,regionCells)
+ delete s.map[cell('atrium')]
+ const b=areaSurvey(s,'nave')
+ assert.equal(b.seen,b.total-1)
+})
+test('Active courses use lit lamp pairs and mark the first lift on arrival',()=>{
+ const s=fresh();s.flags.opened=s.flags.hotValve=s.flags.coldValve=true
+ const g=new Game(s)
+ for(const a of ['lantern','atelier','sagger'])s.map[cell(a)]=true
+ g.enter('lantern',232,222)
+ s.flags['rest.lantern']=s.flags['rest.atelier']=true
+ requestCourse(g,cell('sagger'))
+ assert.equal(guidance(g)?.kind,'lamp')
+ g.enter('atelier',198,222)
+ assert.equal(guidance(g)?.kind,'lift')
+})
+
+import {surveyed} from '../src/section.ts'
+test('A hidden hoist is absent from the playable scene, the chart and the itinerary until its story beat',()=>{
+  const s=fresh()
+  s.map[cell('breakwater')]=s.map[cell('oldstairs')]=true
+  s.flags.ebbLift=true
+  const from=cell('breakwater'),to=cell('oldstairs')
+  const route=()=>routes(s,from).query(to)
+  const visible=()=>surveyed(s,world.breakwater).some(a=>a.to==='oldstairs')
+  assert.equal(visible(),false)
+  assert.equal(route(),null)
+  s.flags.twin=true
+  assert.equal(visible(),true)
+  assert.equal(route()?.steps[0].via,'lift')
+  s.map[cell('mirror')]=s.map[cell('meridian')]=true
+  s.flags.eastBell=s.flags.westBell=true
+  assert.equal(routes(s,cell('meridian')).query(cell('mirror'))?.steps[0].via,'lift')
+  delete s.flags.twin
+  assert.equal(routes(s,cell('mirror')).query(cell('meridian')),null)
+})

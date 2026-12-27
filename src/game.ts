@@ -1,5 +1,6 @@
 import {tuning,stock} from './loadout.ts'
 import {challenge,sluiceStep,type LockScore} from './sluices.ts'
+import {arrive,currentCell} from './pilotage.ts'
 import {pilotStep,type Pilot} from './lanternfish.ts'
 import {companion,companionStep,type Partner} from './companion.ts'
 import {descend,curtainCall,curtain,defeat} from './coda.ts'
@@ -102,7 +103,6 @@ export class Game extends Effects {
     return false
   }
   focus:ObjectDef|null=null
-  waypoint=''
   travel:Crossing|null=null
   castLights:Record<string,number>={}
   introTime=0
@@ -205,9 +205,9 @@ export class Game extends Effects {
     }
   }
   reveal(){
-    const r=this.room,p=this.p,s=this.s
-    const cell=worldCell(r,clamp(p.x,1,r.w-1),clamp(p.y-14,1,r.h-1))
-    if(!s.map[cell]){s.map[cell]=true;this.dirty=true}
+    const s=this.s,cell=currentCell(this)
+    if(!s.map[cell]){s.map[cell]=true;this.dirty=true;this.version++}
+    if(s.bearing)arrive(this,cell)
   }
   requestSave(delay=.3){this.dirty=true;this.writeIn=this.writeIn>0?Math.min(this.writeIn,delay):delay}
   commit(show=false){
@@ -276,6 +276,7 @@ export class Game extends Effects {
     const known=s.flags[o.id]
     if(!force)this.mend(hpMax(s),'lamp')
     this.restore()
+    if(!known)this.version++
     s.flags[o.id]=true;s.rest=this.room.id;s.restPoint={x:o.x,y:o.y};s.current=s.rest;s.start={...s.restPoint}
     this.p.inv=Math.max(.36,this.p.inv)
     if(!force) {
@@ -343,7 +344,7 @@ export class Game extends Effects {
     if(p.y<p.h-2){p.y=p.h-2;p.vy=Math.max(0,p.vy)}
   }
   turnOn(k:string) {
-    if(k)this.s.flags[k]=true
+    if(k){this.s.flags[k]=true;this.version++}
     if(this.tip.time>0&&this.hintComplete(this.tipFor))this.tip.time=0
     for(const p of this.list)if(p.key)syncLock(p,this.s,this.pulses,this.time)
     this.requestSave()

@@ -113,7 +113,7 @@ export function links(){
       const near=n?.objects.find(t=>t.kind==='lift'&&t.to===r.id)
       if(!near)throw Error('Unpaired lift '+o.id)
       const side:Exit['side']=n.gridY>r.gridY?'down':n.gridY<r.gridY?'up':'link'
-      r.exits.push({side,x:o.x,y:o.y,to:n.id,targetX:near.x,targetY:near.y,key:o.require,hint:o.note})
+      r.exits.push({side,x:o.x,y:o.y,to:n.id,targetX:near.x,targetY:near.y,key:o.require,hint:o.note,hidden:o.hidden||(o.style==='mirror'?r.boss:undefined)})
     }
   }
 }

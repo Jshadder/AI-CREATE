@@ -14,7 +14,7 @@ export function fresh(slot=0,mode:Difficulty='normal',plus=0):Save {
     duets:0,deaths:0,kills:0,parries:0,bestChain:0,
     current:'breakwater',start:{x:93,y:222},rest:'breakwater',restPoint:{x:93,y:222},
     savedHP:100,savedMP:68,savedVials:2,
-    flags:{},known:{},seen:{},map:{},hidden:{},tracking:'',pins:{},bestiary:{},rank:{},
+    flags:{},known:{},seen:{},map:{},hidden:{},tracking:'',bearing:'',pins:{},bestiary:{},rank:{},
     weapon:'fork',art:'tide',reserve:[],charms:[],records:[],messages:{},inventory:['fork','tide'],
     defeatTimes:{},endings:[],events:[]
   }

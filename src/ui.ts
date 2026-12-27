@@ -1,4 +1,5 @@
 import type {Memory} from './remembrance.ts'
+import {currentCell} from './pilotage.ts'
 import {Vitals} from './vitals.ts'
 import {Input,Key,tapped,holding,empty,labels,binds} from './controls.ts'
 import type { Frame,Action,Device } from './controls.ts'
@@ -95,6 +96,7 @@ export class Stage {
   onTab?:Nav
   onMore?:Fn
   onPage?:Fn
+  onCourse?:Fn
   idleCombat=false
   awake=false
   loaded=false
@@ -263,7 +265,7 @@ export class Stage {
     else this.clear('title')
   }
   clearActions(){
-    this.onAccept=this.onBack=this.onMore=this.onAlt=this.onMenu=this.onMap=this.onPage=undefined
+    this.onAccept=this.onBack=this.onMore=this.onAlt=this.onMenu=this.onMap=this.onPage=this.onCourse=undefined
     this.onX=this.onY=this.onTab=undefined
     this.cells.length=0;this.listCount=0
   }
@@ -334,6 +336,7 @@ export class Stage {
     if(tapped(f,'back')){this.back();return}
     if(tapped(f,'ok')||tapped(f,'menu')&&p.view==='title'){this.accept();return}
     if(tapped(f,'more')&&this.onMore){this.onMore();return}
+    if(this.onCourse&&tapped(f,'hook')){this.onCourse();return}
     if(this.onPage&&tapped(f,this.pad.device==='pad'?'attack':'parry')){this.onPage();return}
     if(tapped(f,'attack')&&this.onAlt){this.onAlt();return}
     if(tapped(f,'prev')&&this.onTab){this.onTab(-1);return}
@@ -397,7 +400,7 @@ export class Stage {
   }
   bringMap() {
     if(this.g instanceof RecitalGame){this.pause();return}
-    const r=this.g.room,p=this.g.p,c=worldCell(r,p.x,p.y-16).split(',').map(Number)
+    const c=currentCell(this.g).split(',').map(Number)
     this.push('map',{x:c[0],y:c[1]})
     this.click('page')
   }
