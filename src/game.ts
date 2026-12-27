@@ -20,6 +20,7 @@ import { hero, simulateHero, settle, bindInput } from './player.ts'
 import { syncLock, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core } from './physics.ts'
 import { spawnMob, simulateMobs, state } from './foes.ts'
 import { hurtHero, simulateShots } from './combat.ts'
+import {recordCoda} from './finals.ts'
 import {keep} from './remembrance.ts'
 import {homeward,meal,waterline,byThePier} from './vows.ts'
 import { hints, talk, line, beforeFight, afterFight, memories, endings, opening } from './story.ts'
@@ -671,7 +672,7 @@ export class Game extends Effects {
     if(!this.finales(this.room.id==='heart').includes(key))return
     if(key==='ferry'){this.cross('breakwater',155,FLOOR,1,'ferry');return}
     if(!Object.hasOwn(endings,key))return
-    if(!this.s.endings.includes(key))this.s.endings.push(key)
+    recordCoda(this.s,key)
     this.turnOn('ending.'+key);this.commit(true);this.queue({type:'scene',key})
   }
   chooseFerry(){

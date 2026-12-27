@@ -102,7 +102,7 @@ export function reader(ui:Stage,skip:()=>void,cinema=false,illustrated=false){
     ui.hit(x-width-5,0,width+12,27,h)
     return x-width-13
   }
-  let right=layer('{menu} '+(p.memory?'返回':'跳过'),469,78,skip)
+  let right=layer('{menu} '+(p.memory||p.screening?'返回':'跳过'),469,78,skip)
   if(!cinema&&last)right=layer('{ok} 继续',right,68,last)
   if(rewind)layer(cinema?'{prev} 上一页':'{prev} 上一句',right,71,prev)
   ui.onTab=d=>d<0?prev():last?.()

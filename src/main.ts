@@ -45,7 +45,7 @@ function chooseMusic(ui:Stage){
   if(g&&p.view==='dialogue'&&(g.room.id==='haven'&&p.lines.some(l=>l.art==='lifeboat')||p.lines.some(l=>l.art==='handoff'))){
     theme='promise';movement='friendship'
   }
-  if(g&&p.view==='story'&&p.key==='duet'&&p.step===3&&g.s.flags.safeHarbor){
+  if(g&&p.view==='story'&&p.key==='duet'&&p.step===3&&(p.screening?p.screening.extra?.bg==='breakfastWindow':g.s.flags.safeHarbor)){
     theme='promise';movement='window'
   }
   if(p.memory){theme='promise';movement=p.memory.movement}

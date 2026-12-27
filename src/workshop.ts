@@ -2,6 +2,7 @@ import type {Stage} from './ui.ts'
 export {pause} from './intermission.ts'
 import type {Species,BossKind} from './model.ts'
 import {recollections,type Memory} from './remembrance.ts'
+import {endingsSeen,type Print} from './finals.ts'
 import {leaf,pageTitle,reveal} from './pages.ts'
 import {stamp} from './regalia.ts'
 import {jewel,corners,fillet,glint,rosette} from './bookwork.ts'
@@ -94,6 +95,22 @@ function playback(ui:Stage,episodes:Memory[]){
   keyText(c,'{ok} 重看',ui.pad,447,214,8.42,C.white,'right',106)
   ui.hit(x,y,w,h,start)
 }
+function showcase(ui:Stage,prints:Print[]){
+  const {top:p,view:c}=ui
+  const row=prints[p.index]||prints[0]
+  const play=()=>ui.push('story',{key:row.key,screening:row})
+  const help=row.version==='alone'?'在新的旅程里，绯也许会有别的回答。':row.version==='wait'?'窗边的位子还空着。':row.key==='toll'?'港口的窗前多了一只碗。':row.key==='tide'?'一共十二声。':'有人给我们留了早饭。'
+  const x=210,y=72,w=254,h=164
+  inventoryList(ui,prints.map((a,i)=>({key:'moon',icon:a.version==='wait'?35:a.version==='alone'?10:71,name:a.title,meta:a.line})),play)
+  backdrop(c,row.art,x,y,w,h)
+  rect(c,x,y,w,h,gradient(c,x,120,x,232,'#02051b00','#02051b74','#06091bed'))
+  fillet(c,x,y,w,h);corners(c,'quill',x,y,w,h,20)
+  brush(c,row.title,226,174,16.65,C.vellum,'left',213,.75,1.27)
+  text(c,help,226,195,8.45,C.silver,'left',220,.81)
+  text(c,row.line,226,218,8.56,C.gold,'left',117,1.02)
+  keyText(c,'{ok} 观看尾声',ui.pad,447,218,8.51,C.white,'right',106)
+  ui.hit(x,y,w,h,play)
+}
 function notebook(ui:Stage){
   const {s,view:c,top:p}=ui
   const known=s.records.filter(v=>memories[v])
@@ -120,16 +137,18 @@ function notebook(ui:Stage){
 }
 export function journal(ui:Stage){
   const {view:c,s,g,top:p}=ui
-  const episodes=recollections(s)
+  const episodes=recollections(s),prints=endingsSeen(s)
   const listNames=['委托与线索','沿途拾遗','航行记录']
   if(s.names||s.flags.metLight)listNames.push('黄铜铭牌')
   if(episodes.length)listNames.push('剑声留影')
+  if(prints.length)listNames.push('终曲')
   if(p.tab>=listNames.length){p.tab=0;p.index=0}
-  const theatre=listNames[p.tab]==='剑声留影'
+  const theatre=listNames[p.tab]==='剑声留影',finals=listNames[p.tab]==='终曲'
   screenBase(c,'study',.772)
-  header(c,'旅途手记','THE LOGBOOK',theatre?'留影  '+episodes.length+' 段':'拾遗  '+s.records.length+' / '+tokens.length)
+  header(c,'旅途手记','THE LOGBOOK',finals?'结局  '+s.endings.length+' / 3    ·    尾声  '+prints.length+' 段':theatre?'留影  '+episodes.length+' 段':'拾遗  '+s.records.length+' / '+tokens.length)
   tabs(ui,listNames)
-  if(theatre)playback(ui,episodes)
+  if(finals)showcase(ui,prints)
+  else if(theatre)playback(ui,episodes)
   else if(!p.tab){
     const list=journalEntries(s,g.room.id,ui.settings.guide)
     const tracked=ui.settings.guide?activeQuest(s,g.room.id):undefined

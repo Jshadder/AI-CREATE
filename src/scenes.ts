@@ -31,7 +31,7 @@ export function cinema(ui:Stage) {
   const {view:c,top:p,t}=ui
   const intro=p.key==='intro'
   const details=endings[p.key]
-  const coda=!intro&&ui.game?postscript(p.key,ui.s):undefined
+  const coda=p.screening?p.screening.extra:!intro&&ui.game?postscript(p.key,ui.s):undefined
   const last=coda&&p.step===details.lines.length
   const data=intro?prologue[p.step]:[details?.name,last?coda.line:details?.lines[p.step]]
   const [label,line]=data
@@ -41,18 +41,23 @@ export function cinema(ui:Stage) {
     p.cache.knocked=p.step+1
     ui.audio.play(coda.knock,.68)
   }
-  const bg=intro?(p.step===1?'sisters':'prologue'):last?coda.bg:p.key==='duet'&&!p.step?'sisters':details.bg
+  const bg=intro?(p.step===1?'sisters':'prologue'):last?coda.bg:p.key==='duet'&&!p.step?'lastMeasure':details.bg
   backdrop(c,bg,0,0,W,H)
   if(ui.settings.particles)embers(c,t,false,.52)
   const f=smooth(p.age*3.42)
   if(last||p.step===0||intro||p.key==='duet'&&p.step===1)darken(c,0,0,W,H,(1-f)*.65)
   if(!p.cache.hide){
-    rect(c,0,142,W,128,gradient(c,0,142,0,270,'#03081900','#01091b98','#020717f5','#03061af5'))
-    c.save();c.globalAlpha=p.full?1:f
-    brush(c,label,240,181.6,17.28,C.vellum,'center',223,1.93,1.56)
-    jewel(c,'mercy',240,198,141,9.02)
-    reveal(c,line,n,240,215,348,10.39,15.2,3,C.white,'center','body',.91)
-    c.restore()
+    if(last&&bg==='oneBowl'){
+      rect(c,0,189,W,81,gradient(c,0,189,0,270,'#03081900','#01091bcb','#020717f5','#03061af5'))
+      reveal(c,line,n,240,215,348,10.43,15.1,3,C.white,'center','body',1)
+    }else{
+      rect(c,0,142,W,128,gradient(c,0,142,0,270,'#03081900','#01091b98','#020717f5','#03061af5'))
+      c.save();c.globalAlpha=p.full?1:f
+      brush(c,label,240,181.6,17.28,C.vellum,'center',223,1.93,1.56)
+      jewel(c,'mercy',240,198,141,9.02)
+      reveal(c,line,n,240,215,348,10.39,15.2,3,C.white,'center','body',.91)
+      c.restore()
+    }
     for(let i=0;i<len;i++){
       const x=240+i*10-(len-1)*5
       diamond(c,x,257,p.step===i?2.26:1.47,i===p.step?C.gold:C.night,C.rim,.42,1.34)
@@ -65,10 +70,12 @@ export function cinema(ui:Stage) {
       if(p.step===len-1)ui.swap('dialogue',{lines:opening})
       else ui.finish()
     }
+    else if(p.screening)ui.pop()
     else ui.swap('credits',{key:p.key})
   }
   const skip=()=>{
     if(intro){ui.s.flags.opened=true;ui.g.introTime=0;ui.g.commit();ui.finish()}
+    else if(p.screening)ui.pop()
     else ui.swap('credits',{key:p.key})
   }
   ui.onAccept=()=>advance(ui,done,len,finish)
@@ -197,55 +204,4 @@ export function death(ui:Stage){
   keyText(c,'{ok} 确认      {back} 选中重试',ui.pad,x,245,8.1,C.sub,'center',186)
   c.restore()
 }
-export function finalChoice(ui:Stage){
-  const {view:c,g,s,top:p}=ui,sea=p.key==='duetChoice'
-  const trueEnd=g.finales(true).includes('duet')
-  const choices:[string,string,()=>void][]=[]
-  if(!sea){
-    choices.push(['交出自己的名字','让洛笙回到岸上。',()=>g.ending('toll')],
-    ['回到渡船','把两把音叉带回外港，去找钟底的海。',()=>g.ending('ferry')])
-  }else{
-    if(trueEnd)choices.push(['与洛笙合奏','翻到最后一页，等所有人都开口。',()=>g.ending('duet')])
-    choices.push(['让海带走钟声','带妹妹回家，让潮水送未归的人远行。',()=>g.ending('tide')])
-  }
-  choices.push(['还没准备好','继续探索。',()=>{}])
-  screenBase(c,sea?'sisters':'watch',.63)
-  panel(c,81,46,318,169,C.rim,.9)
-  text(c,sea?'最后一小节':'第十三钟',240,69,14.6,C.gold,'center')
-  rule(c,132,86,216,C.edge,true)
-  const n=choices.length
-  for(let i=0;i<n;i++){
-    const y=105+i*24,h=i===p.index
-    if(h)chip(c,137,y-10,206,20)
-    text(c,choices[i][0],240,y,10.6,h?C.vellum:C.silver,'center')
-    ui.row(i,138,y-12,204,24)
-  }
-  ui.list(n,()=>{ui.pop();choices[p.index][2]();ui.command()})
-  text(c,choices[p.index][1],240,181,8.83,C.silver,'center',284)
-  if(sea&&!trueEnd)text(c,'乐谱 '+s.verses+'/4   ·   '+(s.flags.restored?'铭牌已归还':'还有名字没能回家'),240,199,7.72,C.rim,'center')
-  else text(c,'结局后可读取这段旅程，继续探索。',240,199,7.81,C.sub,'center')
-  ui.foot('{ok} 选择    {back} 返回')
-}
-export function credits(ui:Stage){
-  const {view:c,s,top:p}=ui,detail=endings[p.key]
-  const a=overview(s)
-  screenBase(c,detail.bg,.66)
-  embers(c,ui.t,false,.7)
-  caps(c,'终曲',240,27,9.43,C.gold,'center',3.17)
-  caps(c,detail.name,240,49,18.46,C.vellum,'center',1.83)
-  caps(c,detail.latin,240,68,7.75,C.gold,'center',1.97)
-  rule(c,113,82,254,C.rim,true)
-  const stats=[['航行时间',timeText(s.seconds)],['地图探索',a.percent.toFixed(1)+' %'],['守门人',a.boss+' / '+a.bossTotal],['宝藏',a.loot+' / '+a.treasures],['格返',s.parries+' 次'],['最高连击',s.bestChain+' 段']]
-  for(let i=0;i<stats.length;i++){
-    const x=161+i%2*158,y=101+Math.floor(i/2)*17
-    text(c,stats[i][0],x-54,y,8.23,C.silver);text(c,stats[i][1],x+52,y,8.78,C.gold,'right')
-  }
-  rule(c,113,154,254,C.rim,true)
-  text(c,'沉钟夜曲   ·   DROWNED VESPERS',240,173,9.1,C.vellum,'center')
-  text(c,'设计与实现  Codex     插画  OpenAI Image     音乐  Sound',240,190,7.86,C.silver,'center')
-  text(c,'谢谢你，为他们把这一小节听完。',240,213,9.6,C.gold,'center')
-  ui.onAccept=()=>ui.leave()
-  ui.onBack=()=>{ui.finish();ui.say('可以继续探索，或在标题的「旅程记录」开启新周目。',3.6)}
-  ui.foot('{ok} 返回标题    {back} 继续探索','已记录结局  '+s.endings.length+' / 3')
-}
-
+export {credits,finalChoice} from './curtain.ts'

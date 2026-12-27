@@ -17,6 +17,7 @@ import {C,current,header,footer,keyText,keyWidth,panel,text,measure} from './let
 import {wearing} from './loadout.ts'
 import {equip,hpMax} from './catalog.ts'
 
+import type {Print} from './finals.ts'
 import type {Etude} from './etude.ts'
 import type {Rehearsal} from './rehearsal.ts'
 export type View='etude'|'training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
@@ -33,6 +34,7 @@ export class Page {
   memory?:Memory
   rehearsal?:Rehearsal
   etude?:Etude
+  screening?:Print
   full=false
   then=''
   slot=0
@@ -203,7 +205,7 @@ export class Stage {
       // Touch has no hover. On a list with details the first tap should
       // inspect the row, never spend money or equip an unseen item.
       const inspect=isTouch&&mode==='down'&&hit.index>=0&&hit.index!==this.top.index&&
-        ['new','inventory','shop','journal','codex','recital','replace','travel'].includes(this.top.view)
+        ['new','inventory','shop','journal','codex','recital','replace','travel','final'].includes(this.top.view)
       if(hit.index>=0)this.select(hit.index,mode==='move'&&!isTouch)
       if(inspect){
         this.pad.mode('touch');e.preventDefault()
@@ -219,7 +221,7 @@ export class Stage {
       else if(this.pad.device==='pad')this.pad.mode('key')
       this.changed=true
       if(hit){e.preventDefault();hit.hit()}
-      else if(['dialogue','story','credits','get'].includes(this.top.view))this.accept()
+      else if(['dialogue','story','get'].includes(this.top.view))this.accept()
     }
   }
   sync(){

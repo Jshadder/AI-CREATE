@@ -51,6 +51,6 @@ run(async({at,advance,shot,dir})=>{
     options:['settings'],system:['system'],music:['music',{index:3}],get:['get',{key:'drift'}],
     ...Object.fromEntries(["drift","wing","plunge","thread","trace","carp","chime","moon","squall","needle","tutor","familiar"].map(key=>['pick'+key,['get',{key},60]])),recital:['recital'],
     death:['death'],map:['map',{x:10,y:6}],travel:['travel'],confirm:['confirm',{key:'还是回去？',then:'稍后仍然可以从灯台再次启程。'}],
-    intro:['story',{key:'intro',step:0},135],prose:['story',{key:'intro',step:1},56],page:['dialogue',{lines:[{text:'一人站在高台，一人守在低处。西闸比东闸高一层，回剑时记得抬腕。',who:'双闸值班簿',face:'paper'}],full:true}],outro:['final',{key:'bellChoice'}],credits:['credits',{key:'duet'}]
+    intro:['story',{key:'intro',step:0},135],prose:['story',{key:'intro',step:1},56],page:['dialogue',{lines:[{text:'一人站在高台，一人守在低处。西闸比东闸高一层，回剑时记得抬腕。',who:'双闸值班簿',face:'paper'}],full:true}],outro:['final',{key:'bellChoice'}],credits:['credits',{key:'duet'},82],secret:['final',{key:'duetChoice'}],toll:['credits',{key:'toll'},75],tide:['credits',{key:'tide'},75],bowl:['story',{key:'toll',step:3},187]
   }))await snap(k,...v)
 }).catch(e=>{console.error(e);process.exitCode=1})

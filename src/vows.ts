@@ -111,7 +111,7 @@ export function postscript(key:string,s:Pick<Save,'flags'>){
     line:key==='toll'?'从那以后，钟里每响一声，水下就有人敲一下。\n有一封回信，我还没能送到。':'窗边的位子一直空着。\n后来，我常从水下听见第一声。'
   }
   if(key==='toll')return {
-    bg:'pledge',knock:'pairKnock',
+    bg:'oneBowl',knock:'pairKnock',
     line:'她把一只盛满饭的碗，轻轻放在水上。\n「这次轮到我请你了。」'
   }
   if(key==='tide')return {
