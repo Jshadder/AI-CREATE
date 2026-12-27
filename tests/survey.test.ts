@@ -9,6 +9,7 @@ test('Every exit shown on each of the complete room diagrams has a corresponding
   const s=fresh()
   for(const k of Object.keys(mapAt))s.map[k]=true
   s.flags.keeper=true
+  s.flags.twin=true // The hidden counterweights are visible only after the mirror duel.
   for(const r of rooms){
     const exits=surveyed(s,r)
     assert.equal(exits.length,r.exits.length+r.objects.filter(o=>o.kind==='portal').length,r.name)
@@ -18,6 +19,21 @@ test('Every exit shown on each of the complete room diagrams has a corresponding
       assert.equal(mapAt[link.target],link.to)
       if(link.open)assert.ok(routes(s,link.cell).query(link.target),r.id+' -> '+link.to)
     }
+  }
+})
+test('A recorded cell does not reveal either counterweight before the duel',()=>{
+  const s=fresh()
+  for(const k of Object.keys(mapAt))s.map[k]=true
+  for(const [id,to] of [['breakwater','oldstairs'],['mirror','meridian']]){
+    const find=()=>surveyed(s,world[id]).find(p=>p.to===to)
+    s.flags.twin=false
+    assert.equal(find(),undefined)
+    s.flags.twin=true
+    assert.ok(find()?.known)
+    assert.equal(find()?.open,false)
+    s.flags.ebbLift=s.flags.westBell=s.flags.eastBell=true
+    assert.ok(find()?.open)
+    delete s.flags.ebbLift;delete s.flags.westBell;delete s.flags.eastBell
   }
 })
 test('Fog of war reveals only explored floors. A secret on the far side stays hidden',()=>{
