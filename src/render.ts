@@ -1,3 +1,4 @@
+import {mirrorOfReeds} from './reflection.ts'
 import {meetingPoint} from './reedpaint.ts'
 import {sluicePartner,sluiceGleam} from './sluicepaint.ts'
 import {paintPartner,paintPilot} from './partnerpaint.ts'
@@ -41,6 +42,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   c.save()
   c.translate(-cx,-cy)
   structure(c,r,a,t,cx,cy,g.settings.light,fixed)
+  if(r.id==='mirror'&&(!g.fight||g.boss?.kind==='twin'))mirrorOfReeds(c,g)
   doors(c,g,t,cx,cy)
   pools(c,g,t,cx,cy)
   if(a.ground)c.drawImage(a.ground,0,0,r.w,r.h)
