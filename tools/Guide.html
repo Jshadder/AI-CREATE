@@ -69,12 +69,12 @@ footer b{white-space:nowrap}
 <section class="aboard">
 <div class="heading"><h2>从外港出发</h2><span class="status">首次建议选择「巡夜」　·　想专心探索可选「听潮」</span></div>
 <div class="lessons">
-<figure><img src="@@quay@@" alt="海上月夜"><b>壹　看脚下的缺口</b><p>起跑后再跳。轻点跳低，按住跳高。薄台上按下和跳跃可以穿下去。第一座灯台在引灯亭，互动能补满药瓶。</p></figure>
+<figure><img src="@@quay@@" alt="海上月夜"><b>壹　看脚下的缺口</b><p>起跑后再跳。轻点跳低，按住跳高。薄台上按下和跳跃可以穿下去。第一座灯台在引灯亭，互动能补满药瓶。别急着走，和灯下的绯说说话。</p></figure>
 <figure><img src="@@cloister@@" alt="学舍的拱廊"><b>贰　听猫守着的钟</b><p>引灯亭右边上楼。站在脚印上，等金珠进框再格返。拿到听潮匕后，向西去二重奏室。击钟后剑尖闪金光时换装。</p></figure>
 <figure><img src="@@nave@@" alt="礼堂与彩窗"><b>叁　选自己的路</b><p>中庭二层东走是温室，底层东走是铸所。把暂时过不去的门标在地图上。选中风景图能展开房间详图。</p></figure>
 </div>
 </section>
-<footer><b>保留旅程</b><p>更换浏览器、移动或更新文件前，从「歇息 → 记录与离开 → 导出存档」保留 JSON。在标题的「旅程记录」中选中栏位，再用附加操作键导入。此页仅用于查阅和测试默认键位。</p></footer>
+<footer><b>保留旅程</b><p>更换浏览器、移动或更新文件前，从「歇息 → 记录与离开 → 导出存档」保留 JSON。在标题的「旅程记录」中选中栏位，再用附加操作键导入。误覆盖时可以在原栏位寻找「取回旧档」。本页按默认键位点亮。</p></footer>
 </main>
 <script>
 const headings=[['移动与探索','EXPLORATION'],['出剑与防守','COMBAT'],['菜单与换装','INTERFACE']]
@@ -85,15 +85,18 @@ const data=[
  ['闪避 / 冲刺','Shift / L / C','B / RT','○ / R2','A / ZR','ShiftLeft ShiftRight KeyL KeyC','1 7'],
  ['牵星索','O / R','LT','L2','ZL','KeyO KeyR','6'],
  ['留影 / 折返','H / T','LS','L3','LS','KeyH KeyT','10'],
+ ['潮汐图','Tab / M','View','Share','−','Tab KeyM','8'],
  ['挥剑','J / X','X','□','Y','KeyJ KeyX','2'],
  ['奏术','U / V','Y','△','X','KeyU KeyV','3'],
  ['格返','I / F','RB','R1','R','KeyI KeyF','5'],
  ['饮药','Q','LB','L1','L','KeyQ','4'],
+ ['剑式','B / N','右杆上拨','右杆上拨','右杆上拨','KeyB KeyN','skill'],
  ['切换装备','G','右杆横拨','右杆横拨','右杆横拨','KeyG','swap'],
  ['设置备用','Y / U','Y','△','X','KeyY KeyU','3'],
  ['确认 / 返回','回车 / Esc','A / B','× / ○','B / A','Enter Escape NumpadEnter','0 1'],
  ['暂停','Esc / P','Menu','Options','+','Escape KeyP','9'],
- ['潮汐图','Tab / M','View','Share','−','Tab KeyM','8'],
+ ['试剑 / 初见','I / F','X','□','Y','KeyI KeyF','2'],
+ ['手柄试调','Tab','View','Share','−','Tab','8'],
  ['房间详图','I / F','X','□','Y','KeyI KeyF','2'],
  ['切换页签','Q / E','LB / RB','L1 / R1','L / R','KeyQ KeyE PageUp PageDown','4 5'],
  ['附加操作','Y / U','Y','△','X','KeyY KeyU','3']
@@ -103,9 +106,9 @@ const buttons=[...document.querySelectorAll('button')],indicator=document.queryS
 function show(n){
  layout=n
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
- document.querySelector('#cards').innerHTML=headings.map(([title,flag],j)=>'<div><h3>'+title+'<small>'+flag+'</small></h3><dl>'+data.slice(j*6,j*6+6).map(a=>'<div class="row"><dt>'+a[0]+'</dt><dd>'+a[1+n].split(' / ').map(k=>'<kbd>'+k+'</kbd>').join(' / ')+'</dd></div>').join('')+'</dl></div>').join('')
+ document.querySelector('#cards').innerHTML=headings.map(([title,flag],j)=>'<div><h3>'+title+'<small>'+flag+'</small></h3><dl>'+data.slice(j*7,j*7+7).map(a=>'<div class="row"><dt>'+a[0]+'</dt><dd>'+a[1+n].split(' / ').map(k=>'<kbd>'+k+'</kbd>').join(' / ')+'</dd></div>').join('')+'</dl></div>').join('')
  rows=[...document.querySelectorAll('.row')]
- document.querySelector('#advice').innerHTML=n?'<b>手柄练习</b>　按任意手柄键激活。LS / L3、RS / R3 指按下摇杆。右杆横拨后需要回中才能再次切换。换图标不会对调按键位置。':'<b>键盘练习</b>　按住上再出剑可以上挑。空中按住下再挥剑，下刺命中可以弹起。在装备栏按 Y 预设备用武器，命中后按 G 试试合鸣。'
+ document.querySelector('#advice').innerHTML=n?'<b>手柄练习</b>　按任意手柄键激活。LS / L3、RS / R3 指按下摇杆。右杆上拨使出剑式，横拨换装，每次拨动后请回中。在「系统设置 → 操作」中打开手柄试调。':'<b>键盘练习</b>　按住上再出剑可以上挑。空中按住下再挥剑，下刺命中可以弹起。在装备栏按 I 试剑，按 Y 设为备用。命中后按 G 试试合鸣，按 B 使出剑式。'
  hint.textContent=n?'按下手柄键，对应行会亮起。若未识别，请从本机启动游戏，在系统设置中复核。':'试着按键，下方对应行会亮起。选择手柄布局后可测试连接。'
  detected=''
 }
@@ -123,7 +126,9 @@ function tick(){
      state=pad.mapping==='standard'?'已连接标准手柄':'检测到非标准手柄'
      pad.buttons.forEach((b,i)=>{if(b.pressed||b.value>.5)active.add(String(i))})
      if(Math.hypot(pad.axes[0]||0,pad.axes[1]||0)>.25)active.add('dir')
-     if(Math.abs(pad.axes[2])>.74&&Math.abs(pad.axes[2])>.83*Math.abs(pad.axes[3]))active.add('swap')
+     const rx=Math.abs(pad.axes[2]||0),ry=-(pad.axes[3]||0)
+     if(rx>.74&&rx>Math.abs(ry)*1.09)active.add('swap')
+     if(ry>.74&&ry>rx*1.09)active.add('skill')
    }else state='等待手柄输入'
  }
  if(detected!==state)indicator.textContent=detected=state

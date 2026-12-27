@@ -15,12 +15,16 @@ const {install}=require('./pad.cjs')
     await page.keyboard.up('j')
     for(let j=0;j<4;j++){
       await page.locator('button').nth(j).click()
-      assert.equal(await page.locator('kbd').count()>17,true)
+      assert.equal(await page.locator('.row').count(),21)
       if(j>0){
         await page.evaluate(()=>sensor.set(1<<5))
         await page.waitForSelector('.row.active',{timeout:3000})
         assert((await page.locator('.row.active dt').allTextContents()).includes('格返'))
-        await page.evaluate(()=>sensor.set(0))
+        await page.evaluate(()=>{sensor.set(0);sensor.pad.axes[3]=-.95})
+        await page.waitForFunction(()=>document.querySelector('.row.active dt')?.textContent==='剑式')
+        await page.evaluate(()=>{sensor.pad.axes[2]=.94;sensor.pad.axes[3]=0})
+        await page.waitForFunction(()=>document.querySelector('.row.active dt')?.textContent==='切换装备')
+        await page.evaluate(()=>{sensor.pad.axes[2]=0})
       }
       if(j===1)await page.screenshot({fullPage:true,path:'test-results/card.jpg',quality:90})
     }
