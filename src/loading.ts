@@ -1,6 +1,6 @@
 // Keep the first input independent of the size of the world. Both the
 // directory build and the single HTML use exactly the same first folio.
-export const frontPage=['art/cover.webp','art/logotype.webp','art/prologue.webp','art/sisters.webp']
+export const frontPage=['art/cover.webp','art/logotype.webp','art/prologue.webp','art/sisters.webp','art/binding.webp','art/triptych.webp']
 export const atTitle=(file:string)=>frontPage.includes(file)||file.startsWith('font/')
 export const firstRooms=['fx/field.wav','snd/overture.mp3',
   'sprite/atlas.webp','art/masonry.webp','art/craft.webp','bg/quay.webp','art/characters.webp',

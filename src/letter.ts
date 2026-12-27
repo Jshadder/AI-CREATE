@@ -3,19 +3,23 @@ import type { Ctx,Paint } from './draw.ts'
 import { TAU, W,H,clamp,sat,smooth,lerp,mod,rnd } from './math.ts'
 import type { Input,Action } from './controls.ts'
 import {keys} from './controls.ts'
+import {button,buttonWidth,markFor,type DeviceMark} from './buttons.ts'
+import {clasp,corners,fillet,jewel,ribbon,glint} from './bookwork.ts'
 
 export const C={night:'#060a1a',panel:'#0a142a',edge:'#806443',rim:'#d2b076',gold:'#f2d39a',vellum:'#fff2cf',white:'#fff9e9',
-  silver:'#cbd8e4',sub:'#a6b4c9',dusk:'#78869a',amber:'#f6b673',ruby:'#fa717c',mint:'#9de1d8',aqua:'#82cdec',ink:'#02081a',slate:'#2d3c52'}
-const baseFont='px Vesper,"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","Microsoft YaHei",serif'
-export function font(c:Ctx,size:number){c.font=size+baseFont}
-export function measure(c:Ctx,str:string,size=9){
-  font(c,size)
+  silver:'#d0dbe6',sub:'#afbfd4',dusk:'#8997ae',amber:'#f6b673',ruby:'#fa717c',mint:'#9de1d8',aqua:'#82cdec',ink:'#02081a',slate:'#2d3c52'}
+const baseFont='Vesper,"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun","Microsoft YaHei",serif'
+const families={body:baseFont,brush:'Tide,'+baseFont,roman:'Roman,'+baseFont,diary:'Diary,'+baseFont}
+type Face=keyof typeof families
+export function font(c:Ctx,size:number,face:Face='body'){c.font=size+'px '+families[face]}
+export function measure(c:Ctx,str:string,size=9,face:Face='body'){
+  font(c,size,face)
   return c.measureText(str).width
 }
-export function wrap(c:Ctx,str:string,size:number,max:number) {
+export function wrap(c:Ctx,str:string,size:number,max:number,face:Face='body') {
   let text=''
   const lines:string[]=[]
-  font(c,size)
+  font(c,size,face)
   const bad=/^[，。、；！？：」』）”’》…\)\],.!?:]/u
   const glyphs=Array.from(str)
   for(let i=0;i<glyphs.length;i++){
@@ -34,8 +38,8 @@ export function wrap(c:Ctx,str:string,size:number,max:number) {
   return lines
 }
 type Align='left'|'center'|'right'
-export function text(c:Ctx,s:string|number,x:number,y:number,size=9,col:Paint=C.white,align:Align='left',max=1000,border=0) {
-  font(c,size)
+export function text(c:Ctx,s:string|number,x:number,y:number,size=9,col:Paint=C.white,align:Align='left',max=1000,border=0,face:Face='body') {
+  font(c,size,face)
   c.textBaseline='middle';c.textAlign=align
   c.fillStyle=col
   const str=String(s)
@@ -45,19 +49,21 @@ export function text(c:Ctx,s:string|number,x:number,y:number,size=9,col:Paint=C.
   }
   c.fillText(str,x,y,max)
 }
-export function caps(c:Ctx,s:string,x:number,y:number,size=6,col:Paint=C.gold,align:Align='left',space=.9,max=1000) {
-  font(c,size)
-  const spacing='letterSpacing' in c
-  if(spacing){
+export function caps(c:Ctx,s:string,x:number,y:number,size=6,col:Paint=C.gold,align:Align='left',space=.9,max=1000,face?:Face,border=0) {
+  const family=face||(/^[A-Z0-9 .,:!’#·/&+\-]+$/.test(s)?'roman':'body')
+  if('letterSpacing' in c){
     c.letterSpacing=space+'px'
-    text(c,s,x,y,size,col,align,max)
+    text(c,s,x+(align==='center'?space*.5:align==='right'?space:0),y,size,col,align,max,border,family)
     c.letterSpacing='0px'
-  }else text(c,s,x,y,size,col,align,max)
+  }else text(c,s,x,y,size,col,align,max,border,family)
 }
-export function paragraph(c:Ctx,s:string,x:number,y:number,width:number,size=9,col:Paint=C.silver,gap=14,limit=9,align:Align='left') {
-  const lines=wrap(c,s,size,width)
+export function brush(c:Ctx,s:string,x:number,y:number,size=16,col:Paint=C.vellum,align:Align='left',max=1000,space=.64,border=.87){
+  caps(c,s,x,y,size,col,align,space,max,'brush',border)
+}
+export function paragraph(c:Ctx,s:string,x:number,y:number,width:number,size=9,col:Paint=C.silver,gap=14,limit=9,align:Align='left',face:Face='body') {
+  const lines=wrap(c,s,size,width,face)
   for(const a of lines.slice(0,limit)) {
-    text(c,a,x,y,size,col,align,width+size*.6)
+    text(c,a,x,y,size,col,align,width+size*.6,0,face)
     y+=gap
   }
   return y
@@ -65,23 +71,23 @@ export function paragraph(c:Ctx,s:string,x:number,y:number,width:number,size=9,c
 export function promptText(s:string,input:Input) {
   return s.replace(/{(\w+)}/g,(_,n)=>Object.hasOwn(keys,n)?'〔'+input.name(n as Action)+'〕':'')
 }
-export function keyWidth(c:Ctx,s:string,size=7.3){return Math.max(11,measure(c,s,size)+6)}
-export function key(c:Ctx,s:string,x:number,y:number,size=7.3,keyColor:string=C.vellum) {
-  const w=keyWidth(c,s,size),h=size+4
-  const a=x,b=x+w,t=y-h*.5,l=y+h*.5,k=1.8
-  const d=[a+k,t,b-k,t,b,t+k,b,l-k,b-k,l,a+k,l,a,l-k,a,t+k]
-  polygon(c,d,gradient(c,x,t,x,l,'#394657','#151f36','#172137'),C.rim,.47)
-  ln(c,x+1,y+h*.5-.8,x+w-1,y+h*.5-.8,'#76644d',.4)
-  text(c,s,x+w*.5,y+.1,size,keyColor,'center',w-2)
+export function keyWidth(c:Ctx,s:string,size=7.3,device:DeviceMark='key'){
+  font(c,size)
+  return buttonWidth(c,s,size,device)
+}
+export function key(c:Ctx,s:string,x:number,y:number,size=7.3,keyColor:string=C.vellum,device:DeviceMark='key') {
+  const w=keyWidth(c,s,size,device)
+  button(c,s,x,y,size,device,w,keyColor)
   return w
 }
 export function keyText(c:Ctx,s:string,input:Input,x:number,y:number,size=8,color:string=C.white,align:Align='left',max=400,display=true){
+  const mark=markFor(input)
   const bits=s.split(/({\w+})/).filter(Boolean)
   const parts=bits.map(piece=>{
     const k=piece.slice(1,-1)
     const keyed=piece.startsWith('{')&&Object.hasOwn(keys,k)
     const str=keyed?input.name(k as Action):piece
-    return {keyed,str,w:keyed?keyWidth(c,str,size*.86)+2.3:measure(c,str,size)}
+    return {keyed,str,w:keyed?keyWidth(c,str,size*.86,mark)+2.3:measure(c,str,size)}
   })
   const width=parts.reduce((a,b)=>a+b.w,0)
   if(display){
@@ -89,7 +95,7 @@ export function keyText(c:Ctx,s:string,input:Input,x:number,y:number,size=8,colo
     c.save();c.translate(x,y);c.scale(scale,scale)
     let pos=align==='left'?0:align==='center'?-.5*width:-width
     for(const part of parts){
-      if(part.keyed)key(c,part.str,pos+1.07,0,size*.86)
+      if(part.keyed)key(c,part.str,pos+1.07,0,size*.86,C.vellum,mark)
       else text(c,part.str,pos,0,size,color)
       pos+=part.w
     }
@@ -127,27 +133,34 @@ export function corner(c:Ctx,x:number,y:number,d:number,e:number,col:string=C.ri
 export function panel(c:Ctx,x:number,y:number,w:number,h:number,accent:string=C.rim,alpha=.91,style=1){
   c.save()
   c.globalAlpha*=alpha
-  rect(c,x,y,w,h,gradient(c,x,y,x+w*.24,y+h,'#16233c','#0b142a','#090e20','#0c192d'))
+  rect(c,x,y,w,h,gradient(c,x,y,x+w*.29,y+h,'#19293f','#0c192c','#091125','#0f1931'))
+  rect(c,x,y,w,h*.53,gradient(c,x,y,x,y+h*.53,'#d5b2750c','#262d4500'))
+  rect(c,x,y+h-6,w,6,gradient(c,x,y+h-6,x,y+h,'#04081800','#02071b84'))
   c.restore()
-  stroke(c,x,y,w,h,accent,.53)
-  if(style>0){
-    stroke(c,x+1.7,y+1.7,w-3.4,h-3.4,accent+'5c',.33)
-    for(const d of [-1,1])for(const e of [-1,1])corner(c,x+(d<0?w:0),y+(e<0?h:0),d,e,accent)
-  }
+  if(!style){stroke(c,x,y,w,h,accent,.51);return}
+  fillet(c,x,y,w,h,accent)
+  stroke(c,x+2.1,y+2.1,w-4.2,h-4.2,accent+'53',.32)
+  const k=style===2?'sea':style===3?'tower':style===4?'quill':'ruby'
+  corners(c,k,x,y,w,h,style===1?13.1:17.3,style===1?.88:1)
 }
 export function chip(c:Ctx,x:number,y:number,w:number,h:number,col:string=C.gold){
-  const g=gradient(c,x,y,x+w,y,col+'0b',col+'36',col+'50',col+'32',col+'06')
+  const g=gradient(c,x,y,x+w,y,col+'0c',col+'33',col+'3a',col+'33',col+'0c')
   rect(c,x,y,w,h,g)
   rule(c,x,y,w,col);rule(c,x,y+h,w,col)
 }
 export function current(c:Ctx,x:number,y:number,w:number,h:number,t:number,col:string=C.rim){
-  const edge=gradient(c,x,y,x+w,y,col,col+'9a',col+'2d',col+'05')
-  rect(c,x,y,w,h,gradient(c,x,y,x+w,y,col+'51',col+'20',col+'00'))
-  ln(c,x,y,x+w,y,edge,.48);ln(c,x,y+h,x+w,y+h,edge,.48)
-  ln(c,x,y,x,y+h,col,.65)
-  diamond(c,x,y+h*.5,2.3,C.night,col,.6,1.38)
-  diamond(c,x,y+h*.5,.95,C.vellum)
-  star(c,x+mod(t*35,w),y,1.68,C.vellum,.28)
+  const danger=col===C.ruby
+  const edge=gradient(c,x,y,x+w,y,col,col+'cf',col+'60',col+'08')
+  rect(c,x,y,w,h,gradient(c,x,y,x+w,y,danger?'#bb2942a1':'#973448b5',danger?'#bd364c5f':'#803c4e73','#461a390f'))
+  rect(c,x,y,w,h,gradient(c,x,y,x,y+h,'#f3bd8751','#ba61780c','#22081b2b'))
+  ln(c,x,y,x+w,y,edge,.58);ln(c,x,y+h,x+w,y+h,edge,.47)
+  ln(c,x,y,x,y+h,col,.64)
+  const yy=y+h*.5
+  const z=Math.sin(t*4.1)*.55
+  diamond(c,x,yy,2.92,C.night,col,.55,1.6)
+  diamond(c,x,yy,1.77,'#b61639','#ffab85',.51,1.51)
+  star(c,x+z,yy-.62,1.23,'#fff8d0')
+  glint(c,x,y,w,t)
 }
 const portraitSets=[['hero','echo','light','diver','ink','child','smith','cat','queen'],['warden','orchid','anvil','siren','scribe','keeper','twin','eclipse','sea'],['stitch','post','prima','alcyon'],['painter','chilong'],['fei','watch','mask','broken']]
 export function portrait(c:Ctx,name:string,x:number,y:number,w:number,h=w,flip=false,frame=true,trim=.016){
@@ -165,9 +178,9 @@ export function portrait(c:Ctx,name:string,x:number,y:number,w:number,h=w,flip=f
   c.drawImage(a,(i%n)*q+(q-dw)*.5,Math.floor(i/n)*z+(z-dh)*.38,dw,dh,flip?0:x,flip?0:y,w,h)
   c.restore()
   if(frame){
-    stroke(c,x,y,w,h,C.edge,.7)
-    stroke(c,x+1,y+1,w-2,h-2,C.rim,.32)
-    for(const d of [-1,1])for(const e of [-1,1])corner(c,x+(d<0?w:0),y+(e<0?h:0),d,e)
+    fillet(c,x,y,w,h,C.rim)
+    stroke(c,x+1.38,y+1.38,w-2.76,h-2.76,'#f1d1a97e',.37)
+    corners(c,'quill',x,y,w,h,Math.min(h*.23,14.5))
   }
   return true
 }
@@ -179,19 +192,30 @@ export function screenBase(c:Ctx,name:string,alpha=.81,x=.5) {
   rect(c,0,0,W,H,gradient(c,0,0,0,270,'#03081660','#03081600','#03081600','#03081691'))
 }
 export function header(c:Ctx,name:string,sub:string,right='',color=C.gold){
-  text(c,name,20,20,15,C.vellum)
-  caps(c,sub,26+measure(c,name,15),22,6.3,color,'left',1.01,200)
-  if(right)text(c,right,460,21,8.1,C.silver,'right',162)
-  const grad=gradient(c,11,0,478,0,C.rim+'00',C.rim,C.rim+'77',C.rim,C.rim+'00')
-  ln(c,6,34,W-6,34,grad,.51)
-  diamond(c,19,34,1.75,C.rim)
-  diamond(c,461,34,1.75,C.rim)
+  const size=17.3,x=34,y=18.37
+  const titleWidth=Math.min(204,measure(c,name,size,'brush')+name.length*.45)
+  const rightWidth=Math.min(164,measure(c,right,8.23))
+  rect(c,0,0,W,34,gradient(c,0,0,0,34,'#010515a6','#0b0f21a8','#02071a40'))
+  jewel(c,'waxing',18.81,y,18.68)
+  brush(c,name,x,y+.19,size,C.vellum,'left',204,.47,1.07)
+  const left=x+titleWidth+7.1
+  const space=438-left-rightWidth
+  if(space>37&&sub){
+    diamond(c,left-1,y+.92,1.11,color)
+    caps(c,sub,left+5,y+1.28,6.47,color,'left',1.14,space)
+  }
+  if(right)text(c,right,461,19.31,8.23,C.silver,'right',163,.67)
+  const grad=gradient(c,5,0,475,0,C.rim+'00',C.rim,C.rim+'4e',C.rim,C.rim+'00')
+  ln(c,5,34,W-5,34,grad,.55)
+  ln(c,14,35.15,W-14,35.15,'#9d6c4b55',.33)
+  for(const d of [-1,1])diamond(c,240+d*219,34,1.42,C.rim)
+  jewel(c,'arch',240,32.29,154,9.35)
 }
 export function footer(c:Ctx,input:Input,s:string,left=''){
-  rect(c,0,244,W,26,gradient(c,0,244,0,H,'#03081630','#030816d4'))
-  rule(c,12,244,W-24,C.edge)
-  const n=keyText(c,s,input,463,256.7,7.7,C.silver,'right',left?281:425)
-  if(left)keyText(c,left,input,17,256.7,7.7,C.gold,'left',W-n-46)
+  rect(c,0,244,W,26,gradient(c,0,244,0,H,'#03081674','#030816f1'))
+  rule(c,11,244,W-22,C.edge)
+  const n=keyText(c,s,input,463,256.52,8.04,C.silver,'right',left?284:432)
+  if(left)keyText(c,left,input,17,256.52,8.04,C.gold,'left',W-n-43)
 }
 export function fillMeter(c:Ctx,x:number,y:number,w:number,h:number,u:number,base:string,light:string,shade:string,delay=0) {
   rect(c,x,y,w,h,'#050a18')

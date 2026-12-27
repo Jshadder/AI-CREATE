@@ -191,8 +191,9 @@ export function controls(ui:Stage){
         if(p.tab&&a==='use'&&prefs.buttons.use===undefined)codes.unshift(shown(prefs,'pad',input.padID,'up'))
         let z=x+202
         for(const code of [...codes].reverse()){
-          z-=keyWidth(c,code,7.21)
-          key(c,code,z,y,7.21)
+          const mark=p.tab?layout(input.padID,prefs.glyphs):'key'
+          z-=keyWidth(c,code,7.21,mark)
+          key(c,code,z,y,7.21,C.vellum,mark)
           z-=4
         }
       }

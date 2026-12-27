@@ -144,7 +144,7 @@ async function imageFile(f:string){
   images[name]=img
   if(name==='atlas')atlas=img
 }
-const fonts=[['Vesper','vesper']]
+const fonts=[['Vesper','vesper'],['Tide','tide'],['Diary','diary'],['Roman','roman']]
 async function addFace([name,file]:string[]){
   const key='font/'+file+'.woff'
   await arrived(key)

@@ -1,8 +1,9 @@
 import type {Stage} from './ui.ts'
-import {C,measure,text,caps,paragraph,wrap,keyText,panel,portrait,header,screenBase,rule,footer,current,corner,embers,chip,pointer,key,keyWidth,fillMeter} from './letter.ts'
+import {jewel,clasp,corners,fillet,ribbon,glint,rosette} from './bookwork.ts'
+import {C,brush,measure,text,caps,paragraph,wrap,keyText,panel,portrait,header,screenBase,rule,footer,current,corner,embers,chip,pointer,key,keyWidth,fillMeter} from './letter.ts'
 import {R,rect,stroke,star,dot,ring,polygon,ln,glow,diamond,gradient,radial,backdrop,icon,clipRect,images} from './draw.ts'
 import {W,H,TAU,sat,ease,mod,lerp,clamp,smooth,pad,timeText} from './math.ts'
-import {zones,difficulties,difficultyInfo,entry} from './catalog.ts'
+import {zones,difficulties,difficultyInfo,entry,physicalMod,enemyMod} from './catalog.ts'
 import {fresh,ngPlus} from './save.ts'
 import {world} from './world.ts'
 import {overview} from './game.ts'
@@ -17,24 +18,26 @@ export function titleScreen(ui:Stage) {
   const {view:c,top:p,t,pad:input}=ui
   const latest=ui.slots.filter(Boolean).sort((a,b)=>b!.date-a!.date)[0]
   backdrop(c,'cover',0,0,W,H)
-  rect(c,0,0,177,H,gradient(c,0,0,177,0,'#01071527','#050c1900'))
+  rect(c,0,0,223,H,gradient(c,0,0,223,0,'#01071562','#020d1f43','#050c1900'))
+  rect(c,0,99,232,160,radial(c,112,175,108,'#07122fd9','#01091a80','#040a1c00'))
   rect(c,0,211,W,59,gradient(c,0,211,0,270,'#03061000','#04051430','#03051680'))
   if(ui.settings.particles>0)embers(c,t,true,.79)
   const px=115
   c.save();c.globalAlpha=ease(p.age*3.6)
-  const y=27+(1-ease(p.age*1.68))*5
+  const y=21+(1-ease(p.age*1.68))*5
   const logo=images.logotype
   c.imageSmoothingEnabled=true
   c.shadowColor='#040919';c.shadowBlur=6*ui.sz;c.shadowOffsetY=1.4*ui.sz
   c.drawImage(logo,14,y,205,205*logo.height/logo.width)
   c.shadowOffsetY=c.shadowBlur=0
-  caps(c,titleLatin,px,y+86,8.83,'#f2dbab','center',1.86,155)
-  rule(c,23,y+86,31,C.rim);rule(c,176,y+86,31,C.rim)
+  caps(c,titleLatin,px,y+86,8.94,'#ffe3ae','center',1.76,145,'roman',.82)
+  rule(c,21,y+86,28,C.rim);rule(c,181,y+86,28,C.rim)
   for(const d of [-1,1])diamond(c,px+d*68,y+86,1.17,C.gold)
-  const glint=mod(t,7)
-  if(glint<2.1){
-    const x=22+glint*89
-    star(c,x,y+40-11*Math.sin(glint*4),Math.abs(Math.sin(glint*6))*2.42,'#fff5d3',.12)
+  jewel(c,'mercy',px,y+98,96,7.63,.89)
+  const sparkle=mod(t,7)
+  if(sparkle<2.1){
+    const x=22+sparkle*89
+    star(c,x,y+40-11*Math.sin(sparkle*4),Math.abs(Math.sin(sparkle*6))*2.42,'#fff5d3',.12)
   }
   c.restore()
   const route=()=>{ui.sync();ui.push('slots',{index:latest?.slot||0})}
@@ -53,24 +56,28 @@ export function titleScreen(ui:Stage) {
   const trial=!!latest&&remembered(ui.slots).length>0
   if(trial)opts.splice(3,0,['回声试炼',()=>ui.push('recital')])
   ui.list(opts.length,()=>opts[p.index][1]())
-  const step=trial?16.81:latest?18.23:19.5,y0=trial?135:latest?139:144
+  const step=trial?16.88:latest?18.72:20.56,y0=trial?137:latest?141:147.6
+  const target=y0+p.index*step
+  const from=p.cache.cursor??target
+  // The highlight changes immediately. Only the two steel pointers have
+  // travel, so rapid input never leaves the selected word ambiguous.
+  const travel=ui.settings.light?target:lerp(from,target,1-Math.exp(-ui.dt*31))
+  p.cache.cursor=travel
+  ribbon(c,px-76,target-8.31,152,16.64,.95)
+  glint(c,px-42,target-7.27,84,t*1.17)
+  for(const d of [-1,1]){
+    const wobble=Math.sin(4*t)*1.17
+    jewel(c,'sword',px+d*(53+wobble),travel,19.23,10.64,1,-d)
+  }
   for(let i=0;i<opts.length;i++){
     const y=y0+i*step,h=p.index===i
-    if(h){
-      const z=Math.sin(4*t)
-      chip(c,px-74,y-7.9,148,16,C.gold)
-      pointer(c,px-31+z*1.56,y+.6,1,C.gold,.96)
-      pointer(c,px+31-z*1.56,y+.6,-1,C.gold,.96)
-      star(c,px-41+z,y+.24,1.62,C.white,.11)
-      star(c,px+41-z,y+.24,1.62,C.white,.11)
-    }
     const s=opts[i][0]
-    caps(c,s,px,y+.55,h?10.84:9.89,h?C.vellum:'#d0dce2','center',h?1.4:.93)
+    caps(c,s,px,y+.44,h?11.13:10.39,h?'#fff4d1':'#e1e4ea','center',h?1.77:1.33,81,'body',1.15)
     ui.row(i,px-71,y-step*.5,142,step)
   }
   if(latest&&p.index===0){
     const r=world[latest.current]
-    if(r)text(c,world[latest.current].name+'    Lv. '+latest.level+'    '+timeText(latest.seconds),px,trial?237:230,6.89,'#d6c9af','center',169,1.45)
+    if(r)text(c,world[latest.current].name+'    Lv. '+latest.level+'    '+timeText(latest.seconds),px,trial?237:232,7.12,'#d6c9af','center',169,1.45)
   }
   // Keep the title free of web navigation. The controller glyphs match the last device.
   const joy=input.device==='pad',has=!!input.pad
@@ -80,7 +87,7 @@ export function titleScreen(ui:Stage) {
       const device={xbox:'Xbox',ps:'PlayStation',switch:'Switch'}[layout(input.padID,ui.settings.glyphs)]
       text(c,device+' 手柄已连接',463,255,7.4,C.mint,'right',150,1.18)
     }
-    else text(c,'按手柄任意键连接',463,255,7.44,'#dad9ce','right',125,1.1)
+    else text(c,'按手柄任意键连接',463,255,7.64,'#dad9ce','right',125,1.1)
   }
   ui.onMore=()=>ui.fullScreen()
   ui.onMap=route
@@ -159,7 +166,7 @@ export function newScreen(ui:Stage){
   const {view:c,top:p}=ui,plus=p.key==='plus'
   const modes:Difficulty[]=['story','normal','abyss']
   const subs=['STORY','VIGIL','ABYSS']
-  screenBase(c,plus?'sisters':'prologue',.44)
+  screenBase(c,plus?'sisters':'prologue',.78)
   rect(c,0,26,W,213,gradient(c,0,0,W,0,'#050c1b9c','#080f1e15','#060f2304'))
   header(c,plus?'新周目':'选择难度','A NEW VOYAGE','记录 '+pad(p.slot+1))
   ui.list(3,()=>{
@@ -169,19 +176,43 @@ export function newScreen(ui:Stage){
     else begin()
   })
   for(let i=0;i<3;i++){
-    const h=p.index===i,y=68+i*53
-    const m=modes[i]
-    const color=[C.mint,C.gold,'#ff9d9f'][i]
-    rect(c,27,y-9,236,45,gradient(c,27,y,263,y,h?'#0a1228f2':'#060f26d8','#0a1126b3','#040b1a00'))
-    if(h)current(c,27,y-9,229,45,ui.t,color)
-    text(c,difficulties[m],41,y+2,11.73,h?color:C.silver)
-    caps(c,subs[i],73,y+3,6.3,h?color:C.sub,'left',1.29)
-    paragraph(c,difficultyInfo[m],41,y+17,200,8.28,h?C.white:C.silver,11,2)
-    if(h)pointer(c,23+Math.sin(ui.t*4)*1.51,y+12,1,color)
-    ui.row(i,27,y-11,230,48)
+    const h=p.index===i,m=modes[i],hot=[C.gold,'#ade6f9','#ff9a9e'][i]
+    const X=98+i*142
+    const k='f'+i,base=+(p.index===i)
+    const u=p.cache[k]=ui.settings.light?base:lerp(p.cache[k]??base,base,1-Math.exp(-ui.dt*17))
+    const w=122+9*u,b=193+3.61*u,x=X-w/2,y=53-7*u,height=b-y
+    const art=images.triptych,one=art.width/3
+    c.save()
+    rect(c,x-2,y-1,w+4,height+4,'#050819')
+    clipRect(c,x,y,w,height)
+    c.imageSmoothingEnabled=true
+    c.drawImage(art,i*one+2,0,one-4,one*height/w,x,y,w,height)
+    rect(c,x,y,w,height,gradient(c,x,b-73,x,b,'#05061d00','#080c1abd','#03061afc'))
+    c.globalAlpha=(1-u)*.41
+    rect(c,x,y,w,height,'#060d20')
+    c.restore()
+    const titleY=b-28.3
+    brush(c,difficulties[m],X,titleY,20+2*u,h?C.vellum:C.silver,'center',84,2,1.68)
+    caps(c,subs[i],X,b-11.4,6.79,h?hot:C.silver,'center',1.67,88,'roman',.78)
+    fillet(c,x,y,w,height,h?C.gold:'#876e56')
+    if(h){
+      stroke(c,x-1.38,y-1.37,w+2.76,height+2.74,'#ffc87a',.37)
+      corners(c,'quill',x,y,w,height,19.31,1)
+      jewel(c,'plume',X,b+.18,27.3,9.43)
+      glint(c,x,y,w,ui.t)
+    }else corners(c,'ruby',x,y,w,height,11,.69)
+    ui.row(i,X-68,y-3,136,height+6)
   }
-  if(plus)text(c,'继承等级、武器、佩饰与调律。敌人会更强。',27,224,8.4,C.gold)
-  ui.foot('{ok} 启程    {back} 返回','{up} {down} 选择')
+  const mode=modes[p.index]
+  const tuning={mode} as Save
+  const damage=Math.round(physicalMod(tuning)*100),hp=Math.round(enemyMod(tuning)*100)
+  const desc=plus?'继承等级、武器、佩饰与调律。周目加成另计。':difficultyInfo[mode]
+  text(c,desc,240,212.7,9.46,C.vellum,'center',434,.85)
+  const pace=['出招较慢','标准节奏','出招更快'][p.index]
+  const stats='所受伤害  '+damage+' %      ·      敌人生命  '+hp+' %      ·      '+pace
+  text(c,stats,240,230,8.27,C.silver,'center',391,.97)
+  ui.onX=d=>ui.navY(d)
+  ui.foot('{ok} 启程    {back} 返回','{left} {right} 选择')
 }
 export function confirmScreen(ui:Stage){
   const {view:c,top:p}=ui

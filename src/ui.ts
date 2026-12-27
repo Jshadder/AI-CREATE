@@ -190,7 +190,7 @@ export class Stage {
       // Touch has no hover. On a list with details the first tap should
       // inspect the row, never spend money or equip an unseen item.
       const inspect=isTouch&&mode==='down'&&hit.index>=0&&hit.index!==this.top.index&&
-        ['inventory','shop','journal','codex','recital','replace','travel'].includes(this.top.view)
+        ['new','inventory','shop','journal','codex','recital','replace','travel'].includes(this.top.view)
       if(hit.index>=0)this.select(hit.index,mode==='move'&&!isTouch)
       if(inspect){
         this.pad.mode('touch');e.preventDefault()

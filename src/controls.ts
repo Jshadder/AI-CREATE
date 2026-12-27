@@ -173,7 +173,7 @@ export class Input {
   }
   mode(d:Device){if(d!==this.device){this.device=d; this.onDevice()}}
   name(a:Action){
-    if(!this.playing&&(a==='menu'||a==='map')){
+    if(!this.playing&&(a==='menu'||a==='map'||a==='up'||a==='down'||a==='left'||a==='right')){
       menuPrefs.glyphs=this.prefs.glyphs
       return shown(menuPrefs,this.device,this.padID,a)
     }
