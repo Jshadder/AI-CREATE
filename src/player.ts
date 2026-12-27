@@ -1,4 +1,4 @@
-import {sip} from './timing.ts'
+import {sip,beatStart} from './timing.ts'
 import {onTime,harmonise} from './cadence.ts'
 import {swimStep,dry} from './tide.ts'
 import {liftWind} from './weave.ts'
@@ -53,7 +53,7 @@ export function bindInput(g:Game,f:Frame){
   if (tapped(f,'jump'))p.jumpBuffer=BUFFER
   if (tapped(f,'attack')){
     p.swingBuffer=.156
-    p.onBeat=!!p.swing&&p.swing.t>=p.swing.duration*.62&&p.swing.t<=p.swing.duration+.01
+    p.onBeat=!!p.swing&&p.swing.t>=p.swing.duration*beatStart&&p.swing.t<=p.swing.duration+.01
   }
   if (tapped(f,'dash')){p.dashBuffer=.117;p.parryBuffer=p.hookBuffer=0}
   if (tapped(f,'parry')){p.parryBuffer=.093;p.dashBuffer=p.hookBuffer=0}
@@ -170,6 +170,7 @@ function updatePose(p:Hero,axis:number,dt:number) {
   else if(p.swing)name=p.swing.kind
   else if(!p.grounded&&p.wings&&p.air<.318&&(p.air<=dt||old==='vault'))name='vault'
   else if(!p.grounded)name=p.vy<-70?'jump':p.vy>90?'falling':'hang'
+  else if((old==='dive'||old==='slam')&&p.attackCD>0&&p.land>0)name='slam'
   else if(p.crouch)name='crouch'
   else if(Math.abs(p.vx)>16&&axis)name='run'
   else if(p.land>0)name='land'
@@ -361,7 +362,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     g.dust(p.x,p.y,Math.floor(result.vy/54),result.vy*.16)
     if(result.vy>110)g.sound('land',p.x,clamp(result.vy/520,.23,.8))
     if(result.vy>370)g.camera.landing=1.15*g.settings.shake
-    if(p.dive>0){p.dive=0;onSlam(g);p.swing=null;p.attackCD=.123}
+    if(p.dive>0){p.dive=0;onSlam(g);p.swing=null;p.attackCD=.123;p.land=.106}
     if(p.swing?.kind==='fall')p.swing=null
   }
   if(p.grounded&&p.floor){

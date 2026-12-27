@@ -1,4 +1,5 @@
 import {bladePoints} from './cels.ts'
+import {beatStart} from './timing.ts'
 import {weapons} from './catalog.ts'
 import type {Game} from './game.ts'
 import type {Ctx} from './draw.ts'
@@ -81,6 +82,14 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
   c.globalAlpha=a
   if(active){
     rect(c,X,Y,1,1,'#fffae5')
+    const swing=p.swing!
+    const u=(swing.t/swing.duration-beatStart)/(1-beatStart)
+    if(u>0&&swing.kind!=='finish'&&swing.kind!=='dive'){
+      const wave=Math.sin(u*Math.PI)
+      glow(c,X,Y,9,'#ffd75f',.68*wave)
+      star(c,X,Y,5.3*wave,'#fffbc6',t*2,.154)
+      star(c,X,Y,3*wave,'#fffdf5',t*2+.78,.13)
+    }
     if(rank>0)glow(c,X,Y,3+rank*2,col,.28+rank*.085)
   }
   const q=mod(t,3.52)

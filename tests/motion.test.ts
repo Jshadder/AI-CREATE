@@ -121,3 +121,69 @@ test('Frame budgeting ignores a slow monitor and one-off loads, then recovers wi
  assert.equal(q.density(readSettings({light:true}),4),1)
  assert.equal(readSettings({quality:'512'}).quality,'auto')
 })
+
+import {weapons} from '../src/catalog.ts'
+import {strikeBox} from '../src/combat.ts'
+import {strikeStart} from '../src/timing.ts'
+import {orbit} from '../src/swordwind.ts'
+import type {Weapon,Attack} from '../src/model.ts'
+
+test('All nine weapons show their first active pose on the actual attack tick',()=>{
+ for(const weapon of Object.keys(weapons) as Weapon[]){
+   for(const [kind,axis] of [['cut',0],['low',Key.down],['upper',Key.up]] as const){
+     const s=fresh();s.flags.opened=true;s.weapon=weapon
+     const g=new Game(s),p=g.p
+     g.enter('breakwater',110,222)
+     const bits=axis|Key.attack
+     const wind=heroFrame(kind,0,0,weapon)
+     let active=false
+     for(let i=0;i<38;i++){
+       g.step(DT,{...empty,held:bits,press:i?0:bits})
+       assert.equal(p.pose,kind)
+       const cel=heroFrame(p.pose,p.age,0,weapon)
+       if(p.swing?.fired){
+         assert(p.age>=strikeStart(kind))
+         assert.notEqual(cel,wind,weapon+' '+kind)
+         active=true
+         break
+       }
+       assert.equal(cel,wind)
+     }
+     assert(active)
+   }
+ }
+})
+
+test('Drawn sweep radii reach the physical striking edge of every weapon',()=>{
+ const p=new Game().p
+ for(const {reach} of Object.values(weapons)){
+   for(const kind of ['cut','low','finish','upper','rise','counter'] as const){
+     const o=orbit(kind,reach)
+     for(const dir of [1,-1]){
+       const r=strikeBox(p,{kind,dir} as Attack,reach)
+       const error=kind==='upper'?p.y+o.cy-o.ry-r.y:
+         p.x+(o.cx+o.rx)*dir-r.x-(dir===1?r.w:0)
+       assert(Math.abs(error)<1.3,kind+' differs by '+error)
+     }
+   }
+ }
+})
+
+test('Plunge plants the blade and its heel recovery yields immediately to jumping',()=>{
+ const s=fresh();s.flags.opened=s.flags.plunge=true
+ const g=new Game(s),p=g.p
+ g.enter('breakwater',110,222)
+ const poses=new Set<number>()
+ for(let i=0;i<130;i++){
+   const bits=i<40?Key.jump:i<56?Key.down|Key.attack:0
+   g.step(DT,{...empty,held:bits,press:i===0||i===40?bits:0})
+   poses.add(heroFrame(p.pose,p.age,0,s.weapon,!p.grounded))
+   if(p.pose==='slam')break
+ }
+ for(const n of [92,93,94,95])assert(poses.has(n),'Missing frame '+n)
+ g.step(DT,{...empty,held:Key.jump,press:Key.jump})
+ for(let i=0;i<18&&g.timeStop>0;i++)g.step(DT,{...empty,held:Key.jump})
+ g.step(DT,{...empty,held:Key.jump})
+ assert.equal(p.pose,'jump')
+ assert(p.vy<0)
+})

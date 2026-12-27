@@ -1,3 +1,4 @@
+import {strikeStart,strikeEnd} from './timing.ts'
 import {noteHit,hitGong,lessonDeflect,practiceMiss} from './cadence.ts'
 import type { Game } from './game.ts'
 import type { Save, Hero, Mob, Attack, Shot, ZoneHit, BossKind, ObjectDef, Species } from './model.ts'
@@ -119,15 +120,11 @@ export function doSwing(g:Game,a:Attack){
   const u=a.t/a.duration
   const low=a.kind==='fall'||a.kind==='dive'
   const strong=a.kind==='finish'||a.kind==='counter'||a.kind==='dive'
-  if(!low&&(u<(strong?.19:.142)||u>.685))return
+  if(!low&&(u<strikeStart(a.kind)||u>strikeEnd))return
   const blade=weapons[s.weapon]
   const r=strikeBox(p,a,blade.reach)
   if(!a.fired){
     a.fired=true
-    if(!low){
-      g.particle('swipe',p.x,p.y-19,blade.color,blade.reach+(strong?11:0),Math.min(.22,a.duration*.52),
-        p.vx*.28,p.vy*.25,0,0,a.dir,0,(['cut','rise','finish','upper','low','counter'] as string[]).indexOf(a.kind))
-    }
     if(a.kind==='finish'&&s.weapon==='dirge'){
       fireShot(g,p.x+p.face*12,p.y-10,p.x+p.face*120,p.y-10,238,Math.round(atk(s)*.74),'flame',true,'#ff9b57',{radius:13,pierce:5,life:.61})
     }

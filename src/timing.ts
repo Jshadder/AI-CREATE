@@ -7,3 +7,12 @@ export const sip={
   lower:.342,
   end:.464
 } as const
+
+// Measured as a fraction of the action, including attack speed modifiers.
+// Falling attacks are active on the press, as long as the player is in air.
+export function strikeStart(kind:string) {
+  if(kind==='dive'||kind==='fall')return 0
+  return kind==='finish'||kind==='counter'?.19:.142
+}
+export const strikeEnd=.685
+export const beatStart=.62

@@ -9,6 +9,7 @@ import {ribbons} from './ribbon.ts'
 
 import {heroFrame} from './cels.ts'
 import {gleamBlade} from './blade.ts'
+import {swordWind} from './swordwind.ts'
 export {heroFrame} from './cels.ts'
 
 export function mobFrame(m:Mob){
@@ -83,6 +84,7 @@ export function avatar(c:Ctx,g:Game,time:number) {
   ribbons(c,g,x,y,n,time,dir)
   figure(c,key,x,y,dir)
   if(p.hurt>.06)sprite(c,key,x,y,dir,1,'#fff4e3',g.settings.flash*.92)
+  swordWind(c,g,n,x,y)
   gleamBlade(c,g,n,x,y,dir,time)
   if(p.parry>0){
     const center=x+dir*4,a=dir===1?0:Math.PI
@@ -93,17 +95,6 @@ export function avatar(c:Ctx,g:Game,time:number) {
   if(p.counter>0){
     glow(c,x+dir*12,y-26,24,'#ffd160',.66)
     star(c,x+dir*10,y-28,5,'#fffaaf',time*7)
-  }
-  if(p.swing&&p.swing.t/p.swing.duration>.62&&p.swing.kind!=='finish'){
-    const u=sat((p.swing.t/p.swing.duration-.62)/.38)
-    star(c,x+dir*16,y-18,5*Math.sin(u*Math.PI),'#fffbc6',time*2)
-  }
-  if(p.dive>0){
-    for(let i=0;i<3;i++){
-      const dx=(i-1)*10
-      line(c,x+dx,y-11,x+dx*1.4,y-52+(i===1?0:12),'#f8da83')
-    }
-    glow(c,x,y+7,17,'#ffd769',.72)
   }
   c.restore()
   if(has(g.s,'familiar')){

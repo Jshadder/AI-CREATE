@@ -1,20 +1,23 @@
 // Frame numbers refer to the hand-registered silhouettes in frames.ts.
 // Combat uses normalised progress. Travel, light and heavy impacts share the
 // simulation's first active frame even when an attack-speed modifier is worn.
-import {sip} from './timing.ts'
+import {sip,strikeStart} from './timing.ts'
 import type {Weapon} from './model.ts'
 import {clamp} from './math.ts'
 const poses:Record<string,number>={stand:30,ready:1,jump:2,hang:2,falling:3,guard:14,hurt:15,dead:16,drink:17,land:35,crouch:18,dash:19,cast:21,hook:36,look:34}
 const light:Record<string,number[]>={
   cut:[8,9,9,9,10,10,1],rise:[11,12,12,13,13,10,1],
-  finish:[53,54,54,54,55,55,1],low:[18,18,18,18,18,18,18],
-  fall:[2,20,20,20,20,20,3],dive:[20,20,20,20,20,20,20],
+  finish:[53,54,54,54,55,55,1],low:[80,81,82,82,82,81,83],
   upper:[11,12,13,13,13,10,1],counter:[74,54,54,54,55,75,72]
 }
 const heavy:Record<string,number[]>={
   cut:[39,40,40,40,40,39,38],rise:[42,43,43,43,41,41,38],
   finish:[41,40,42,42,42,42,39],upper:[39,43,43,41,41,41,38],
   counter:[39,40,40,40,40,39,38],low:[39,42,42,42,42,42,42]
+}
+const thrusts:Record<string,number[]>={
+  cut:[84,85,86,86,86,85,84],finish:[87,86,86,86,85,84,84],
+  counter:[74,86,86,86,85,87,84]
 }
 const midair=[50,51,51,51,51,52,52]
 const breath=[30,30,30,31,31,31,33,30,32,32,32,30]
@@ -25,7 +28,7 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
     if(weapon==='dirge')return 38
     return breath[Math.floor(age*5.4)%breath.length]
   }
-  if(pose==='ready'&&weapon==='dirge')return 39
+  if(pose==='ready')return weapon==='dirge'?39:weapon==='needle'||weapon==='tutor'?84:1
   if(pose==='guard')return age<.034?72:age<.153?73:72
   if(pose==='dash')return age<.024?76:age<.076?77:age<.128?78:79
   if(pose==='drink')return age<sip.draw?56:age<sip.tip?57:age<sip.lower?58:59
@@ -33,13 +36,20 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
   if(pose==='jump')return age<.066?65:age<.179?66:67
   if(pose==='hang')return age<.065?67:68
   if(pose==='falling')return age<.118?68:69
-  if(pose==='crouch')return age<.056?64:18
+  if(pose==='crouch')return age<.056?64:age<.118?80:83
+  if(pose==='slam')return age<.066?95:80
   if(pose==='land')return age<.049?70:71
   if(pose==='dead'&&age<.215)return 15
+  if(pose==='fall'||pose==='dive'){
+    const time=age*(pose==='fall'?.308:.59)
+    return time<.038?92:time<.087?93:Math.floor((time-.087)*15)%2?93:94
+  }
   if(light[pose]){
-    const key=weapon==='dirge'&&heavy[pose]?heavy[pose]:
-      air&&['cut','rise','finish','counter'].includes(pose)?midair:light[pose]
-    const live=pose==='finish'||pose==='counter'?.19:.142
+    const key=air&&(pose==='upper'||pose==='rise')?[88,89,90,90,91,91,68]:
+      weapon==='dirge'&&heavy[pose]?heavy[pose]:
+      air&&['cut','rise','finish','counter'].includes(pose)?midair:
+      (weapon==='needle'||weapon==='tutor')&&thrusts[pose]?thrusts[pose]:light[pose]
+    const live=strikeStart(pose)
     if(age<live)return key[0]
     return key[1+clamp(Math.floor((age-live)*6/(1-live)),0,5)]
   }
@@ -69,7 +79,13 @@ export const bladePoints:Record<number,[number,number,number,number]>={
   70:[-10.4,-18.8,-23.7,-13.1],71:[-13.1,-18,-25.3,-6.6],
   72:[5.8,-28,17.8,-38],73:[7.8,-32.6,7.8,-47.66],74:[8.8,-38.3,21.46,-49],
   75:[15.8,-22,25.6,-11.2],76:[-8.6,-17,-19,-10.4],77:[-9.8,-25.5,-24.2,-24.4],
-  78:[-10.3,-24.8,-24,-23],79:[-10,-17.7,-20.8,-9.4]
+  78:[-10.3,-24.8,-24,-23],79:[-10,-17.7,-20.8,-9.4],
+  80:[-7.8,-8.19,-19.75,-1.56],81:[18.95,-17.27,33,-17.27],82:[24.19,-12.55,39.19,-12.55],
+  83:[-1.9,-11.76,13.66,-0.63],84:[9.41,-25,22.16,-30.41],85:[10.95,-30.14,27.05,-30.01],
+  86:[25.39,-28.61,41.49,-28.61],87:[4.61,-34.58,15.88,-43.41],
+  88:[7.96,-30.49,-9.66,-36.89],89:[10.4,-40.68,20.28,-47.87],90:[5.8,-44.27,5.8,-55.87],
+  91:[9.44,-34.85,18.62,-42.87],92:[0,-18.08,0.13,1.37],93:[-0.26,-8.45,0,7.73],
+  94:[0,-9.33,0,9.5],95:[1.73,-16.04,1.73,0]
 }
 // The cloth continues from underneath the two short tails painted in
 // each cel. These are not the base of the neck. Height is above the heel.
@@ -85,5 +101,7 @@ export const scarfAnchors=[
   [-12,28],[-10,33],[-12,35],[-13,34],[-13,29],[-15,29],
   [-9,34],[-9,34],[-9,34],[-9,34],[-6,31],[-7,33],[-8,33],[-10,32],
   [-6.5,23],[-6,32],[-8,32],[-10,33],[-9,34],[-6,38],[0,19],[-9,30],
-  [-9,34],[-8,32],[-11,32],[-8,32],[-2,26],[-3,31],[-5,30],[-6,30]
+  [-9,34],[-8,32],[-11,32],[-8,32],[-2,26],[-3,31],[-5,30],[-6,30],
+  [-5.33,25.46],[-6.19,24.49],[0.91,21.6],[-6.7,24.66],[-9.66,35.82],[-7.08,34.52],[-3.61,31.06],[-8.07,35.73],
+  [-6.4,29.45],[-10.27,33.24],[-9.62,31.49],[-10.74,27.09],[-10.31,29.43],[-7.38,33.18],[-8.07,33.92],[-10.24,30.84]
 ]

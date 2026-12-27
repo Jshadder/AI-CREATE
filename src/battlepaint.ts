@@ -4,50 +4,8 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
-function crescent(c:Ctx,x:number,y:number,angle:number,dir:number,r:number,h:number,u:number,color:string,accent=false) {
-  const a=ease(u)
-  c.save()
-  c.translate(x,y);c.scale(dir,1);c.rotate(angle)
-  const tip=.16+.87*a
-  const end=.1+Math.min(.88,u*u*.97)
-  const width=accent?8:5
-  c.globalAlpha*=sat((1-u)*4)
-  const sweep=(shift:number,size:number,col:string,from:number,to:number,alpha:number)=>{
-    c.save();c.globalAlpha*=alpha
-    c.beginPath()
-    for(let i=0;i<=16;i++){
-      const s=lerp(from,to,i/16),k=(s-.5)*2.12
-      const xx=Math.cos(k)*(r+shift),yy=Math.sin(k)*h
-      if(!i)c.moveTo(xx,yy)
-      else c.lineTo(xx,yy)
-    }
-    for(let i=16;i>=0;i--){
-      const s=lerp(from,to,i/16),k=(s-.5)*2.12
-      const w=size*(Math.sin(i/16*Math.PI))**.81
-      c.lineTo(Math.cos(k)*(r+shift-w),Math.sin(k)*(h-.33*w))
-    }
-    c.closePath();c.fillStyle=col;c.fill();c.restore()
-  }
-  const a0=end-.12,a1=tip+.17
-  sweep(-1,18,color,a0,a1,.16)
-  sweep(0,width*1.5,color,a0,a1,.53)
-  sweep(.8,width*.77,'#fffceb',a0+.035,a1-.012,1)
-  sweep(-8,width*.27,color,a0-.09,a1-.14,.73)
-  if(accent)sweep(4,1.8,'#fff5c6',a0-.06,a1-.28,.98)
-  const k=(a1-.506)*2.12
-  star(c,Math.cos(k)*r,Math.sin(k)*h,accent?7:5,'#fffddc',k-1.19)
-  c.restore()
-}
-function slash(c:Ctx,f:Particle,u:number) {
-  const {x,y,size:r,color}=f,d=sign(f.angle)
-  switch(f.variant){
-    case 0:crescent(c,x+6*d,y,-.08,d,r-4,21,u,color);break
-    case 1:c.save();c.translate(0,y);c.scale(1,-1);crescent(c,x+3*d,6,.1,d,r-1,32,u,color);c.restore();break
-    case 2:case 5:crescent(c,x+4*d,y-2,-.22,d,r,34,u,color,true);break
-    case 3:crescent(c,x+6*d,y-10,-1.42,d,r+2,32,u,color,true);break
-    case 4:crescent(c,x+7*d,y+8,.026,d,r,14,u,color);break
-  }
-}
+import {duetBlade,monsterEdge} from './swordwind.ts'
+
 export function particles(c:Ctx,g:Game,under:boolean) {
   c.save()
   for(const f of g.fx){
@@ -62,7 +20,7 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         dot(c,x-r*.63,y-r*.88,r*.63,col)
         break
       }
-      case 'swipe':slash(c,f,u);break
+      case 'swipe':duetBlade(c,f,u);break
       case 'ring':{
         const r=s*ease(u)
         c.globalAlpha=v*.78
@@ -279,7 +237,7 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
   }
   if(r.age<r.delay){ if(!slash)warning(c,r,t);return }
   c.save();c.globalAlpha=sat(v*2.15)
-  if(slash)crescent(c,r.dir===1?x+4:x+w-4,yy,k==='hookslash'?-.12:0,r.dir,w-6,h*.64,u,col,w>75)
+  if(slash)monsterEdge(c,r.dir===1?x+4:x+w-4,yy,k==='hookslash'?-.12:0,r.dir,w-6,h*.64,u,col,w>75)
   else if(k==='shock'||k==='hymn'){
     const radius=w*.5
     c.globalAlpha*=.64
