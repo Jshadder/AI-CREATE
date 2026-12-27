@@ -1,3 +1,4 @@
+import {world} from './world.ts'
 import { clamp } from './math.ts'
 import { defaultControls } from './controls.ts'
 import type { Save, Settings, Difficulty, Gear, Reward, Charm, Art, Weapon } from './model.ts'
@@ -84,7 +85,8 @@ export function readSettings(raw:unknown):Settings {
 export function parseSave(raw:unknown,slot:number):Save|null{
   if(!raw||typeof raw!=='object')return null
   const obj=raw as Record<string,unknown>
-  if(obj.version!==1||typeof obj.current!=='string'||!Array.isArray(obj.inventory)||typeof obj.flags!=='object'||!obj.flags)return null
+  if(obj.version!==1||typeof obj.current!=='string'||!world[obj.current]||!Array.isArray(obj.inventory)||typeof obj.flags!=='object'||!obj.flags||Array.isArray(obj.flags))return null
+  if(obj.rest!=null&&(typeof obj.rest!=='string'||!world[obj.rest]))return null
   const s=fresh(slot)
   for(const k of Object.keys(s) as (keyof Save)[]){
     const val=obj[k]
@@ -96,11 +98,18 @@ export function parseSave(raw:unknown,slot:number):Save|null{
       const o:Record<string,unknown>={}
       for(const [name,v] of Object.entries(val)){
         if(name==='__proto__'||name==='constructor'||name==='prototype'||name.length>128)continue
-        if(typeof v==='number'&&Number.isFinite(v)||typeof v==='boolean')o[name]=v
+        if(typeof v==='number'&&Number.isFinite(v))o[name]=v
+        else if(typeof v==='boolean'&&['flags','map','known','seen','hidden'].includes(k))o[name]=v
       }
       Object.assign(s,{[k]:o})
     }
   }
+  // Old saves have no passage stamps. Newer saves may come from another
+  // browser. Keep cosmetic data optional and bound values used for drawing.
+  if(!Number.isFinite(new Date(s.date).getTime()))s.date=0
+  s.vials=clamp(Math.trunc(s.vials),0,20)
+  for(const k of Object.keys(s.rank))s.rank[k]=clamp(Math.trunc(s.rank[k]),0,3)
+  for(const k of Object.keys(s.pins))if(!Number.isInteger(s.pins[k])||s.pins[k]<1||s.pins[k]>4)delete s.pins[k]
   s.endings=s.endings.filter(k=>k==='toll'||k==='duet'||k==='tide')
   s.mode=(s.mode==='story'||s.mode==='abyss')?s.mode:'normal'
   s.slot=slot;s.level=clamp(Math.floor(s.level),1,MAX_LEVEL)
@@ -118,12 +127,14 @@ interface Store {getItem(key:string):string|null;setItem(k:string,v:string):void
 export class Book {
   memory=new Map<string,string>()
   store:Store|null=null
-  writable=true
+  private pending=new Set<string>()
+  private accessible=true
+  get writable(){return this.accessible&&!this.pending.size}
   constructor(store?:Store) {
     try{
       this.store=store||window.localStorage
       this.store.setItem(PREFIX+'test','1');this.store.removeItem(PREFIX+'test')
-    }catch{ this.writable=false }
+    }catch{ this.accessible=false }
   }
   read(k:string) {
     let x=this.memory.get(k)
@@ -138,11 +149,39 @@ export class Book {
     try{
       if(!this.store)throw Error('storage unavailable')
       this.store.setItem(PREFIX+k,data)
-      this.writable=true
-    }catch{this.writable=false}
-    return this.writable
+      this.accessible=true;this.pending.delete(k)
+      return true
+    }catch{
+      if(k.startsWith('slot'))this.pending.add(k)
+      this.accessible=false
+      return false
+    }
   }
-  erase(i:number){this.write('backup'+i,null);this.write('slot'+i,null)}
+  erase(i:number){
+    let ok=!!this.store
+    for(const key of ['leaf','backup','slot']){
+      const k=key+i
+      this.memory.set(k,'null')
+      this.pending.delete(k)
+      try{this.store?.removeItem(PREFIX+k)}catch{ok=false}
+    }
+    return ok
+  }
+  // The carbon copy follows every autosave. A pressed leaf follows only
+  // explicit replacement: imports, restarts, a new cycle or an undo.
+  leaf(i:number){return parseSave(this.read('leaf'+i),i)}
+  preserve(i:number){
+    const old=this.get(i)
+    if(!old)return true
+    const k='leaf'+i
+    const leaf=this.memory.get(k)
+    if(this.write(k,old))return true
+    // With no persistent records at risk an in-memory pair is still useful.
+    try{if(!this.store?.getItem(PREFIX+'slot'+i)&&!this.store?.getItem(PREFIX+'backup'+i))return true}catch{}
+    if(leaf===undefined)this.memory.delete(k)
+    else this.memory.set(k,leaf)
+    return false
+  }
   get(i:number) {return parseSave(this.read('slot'+i),i)??parseSave(this.read('backup'+i),i)}
   save(s:Save) {
     const p=this.read('slot'+s.slot)

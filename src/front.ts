@@ -1,14 +1,14 @@
+import {exchange} from './registry.ts'
 import type {Stage} from './ui.ts'
-import {jewel,clasp,corners,fillet,ribbon,glint,rosette} from './bookwork.ts'
-import {C,brush,measure,text,caps,paragraph,wrap,keyText,panel,portrait,header,screenBase,rule,footer,current,corner,embers,chip,pointer,key,keyWidth,fillMeter} from './letter.ts'
-import {R,rect,stroke,star,dot,ring,polygon,ln,glow,diamond,gradient,radial,backdrop,icon,clipRect,images} from './draw.ts'
-import {W,H,TAU,sat,ease,mod,lerp,clamp,smooth,pad,timeText} from './math.ts'
-import {zones,difficulties,difficultyInfo,entry,physicalMod,enemyMod} from './catalog.ts'
+import {jewel,corners,fillet,ribbon,glint} from './bookwork.ts'
+import {C,brush,text,caps,paragraph,keyText,panel,header,screenBase,rule,embers,chip} from './letter.ts'
+import {rect,stroke,star,diamond,gradient,radial,backdrop,clipRect,images} from './draw.ts'
+import {W,H,ease,mod,lerp,pad,timeText} from './math.ts'
+import {difficulties,difficultyInfo,physicalMod,enemyMod} from './catalog.ts'
 import {fresh,ngPlus} from './save.ts'
 import {world} from './world.ts'
-import {overview} from './game.ts'
-import {prologue,endings,titleLatin,title} from './story.ts'
-import type {Difficulty,Save} from './model.ts'
+import {titleLatin} from './story.ts'
+import type {Difficulty} from './model.ts'
 import {remembered} from './recital.ts'
 import {layout} from './controls.ts'
 
@@ -91,75 +91,7 @@ export function titleScreen(ui:Stage) {
   ui.onMap=route
   ui.onBack=()=>ui.select(0)
 }
-export function slotsScreen(ui:Stage){
-  const {view:c,top:p,slots}=ui
-  screenBase(c,'prologue',.68);embers(c,ui.t,false,.44)
-  header(c,p.key==='new'?'选择新记录栏':'旅程记录','VOYAGES',ui.book.writable?'自动记录已开启':'仅保存在内存中')
-  ui.list(3,()=>{
-    const save=ui.book.get(p.index)
-    if(!save)ui.push('new',{slot:p.index,index:1})
-    else if(p.key==='new')ui.push('new',{slot:p.index,index:1})
-    else ui.push('file',{slot:p.index,save})
-  })
-  for(let i=0;i<3;i++){
-    const s=slots[i],y=44+i*64,h=p.index===i
-    const r=s&&world[s.current]
-    panel(c,39,y,402,55,h?C.gold:C.edge,h?.96:.81,h?1:0)
-    if(h){
-      glow(c,39,y+27,23,'#eeba61',.47)
-      pointer(c,34+Math.sin(ui.t*3.92)*1.38,y+27,1,C.gold,1.26)
-      rect(c,40,y+2,398,51,gradient(c,40,y,441,y,'#f1b4581c','#f1b45800'))
-    }
-    caps(c,'0'+(i+1),56,y+26,13.5,h?C.gold:C.sub,'center',.5)
-    ln(c,74,y+8,74,y+46,C.edge,.51)
-    if(s&&r){
-      backdrop(c,r.vista||r.zone,82,y+5,86,45)
-      stroke(c,82,y+5,86,45,C.rim,.37)
-      text(c,r.name,181,y+16,11.6,C.vellum)
-      text(c,zones[r.zone].name+'  ·  '+difficulties[s.mode]+(s.plus?'  +'+s.plus:''),181,y+35,8.14,C.silver)
-      text(c,'Lv. '+s.level,297,y+16,9,C.gold)
-      text(c,overview(s).percent.toFixed(1)+' %',297,y+35,8.16,C.mint)
-      text(c,timeText(s.seconds),427,y+16,8.69,C.silver,'right')
-      text(c,s.endings.length?'已达成 '+s.endings.length+' 个结局':'守门人  '+overview(s).boss+'/'+overview(s).bossTotal,427,y+35,8.1,C.sub,'right')
-    }else{
-      text(c,'空白记录',103,y+19,10.74,C.vellum)
-      text(c,'从渡口启程',103,y+36,8.31,C.sub)
-      rule(c,281,y+27,142,C.edge,true)
-    }
-    ui.row(i,39,y,402,55)
-  }
-  ui.onMore=()=>ui.import(p.index)
-  ui.hit(13,244,139,25,()=>ui.import(p.index))
-  ui.foot('{ok} 选择    {back} 返回','{more} 导入存档文件')
-}
-export function fileScreen(ui:Stage){
-  const {view:c,top:p}=ui,s=p.save!,r=world[s.current]||world.breakwater
-  screenBase(c,r.vista||r.zone,.66)
-  header(c,'旅程 '+pad(p.slot+1),'MEMORY',timeText(s.seconds))
-  panel(c,47,56,174,160,C.rim,.84)
-  backdrop(c,r.vista||r.zone,54,63,160,74)
-  text(c,r.name,62,155,11,C.vellum)
-  text(c,difficulties[s.mode]+(s.plus?' +'+s.plus:''),207,155,8.8,C.gold,'right')
-  text(c,'等级  '+s.level+'       探索  '+overview(s).percent.toFixed(1)+' %',62,176,8.5,C.silver)
-  text(c,'累计击破  '+s.kills+'       陨落  '+s.deaths,62,195,7.98,C.silver)
-  const opts:[string,()=>void][]=[
-    ['继续旅程',()=>ui.start(s)],['导出存档文件',()=>ui.export(p.slot)],
-    ['导入存档文件',()=>ui.import(p.slot)],
-    ['重新开始',()=>ui.push('new',{slot:p.slot,index:1})],
-    ['清空记录',()=>ui.confirm('清空记录 '+pad(p.slot+1)+'？','此操作不可撤销。可以先导出存档文件。',()=>{
-      ui.book.erase(p.slot);ui.sync();ui.pop();ui.say('记录已清除。')
-    })]
-  ]
-  if(s.endings.length)opts.splice(1,0,['新周目',()=>ui.push('new',{slot:p.slot,index:1,save:s,key:'plus'})])
-  ui.list(opts.length,()=>opts[p.index][1]())
-  for(let i=0;i<opts.length;i++){
-    const y=138+(i-(opts.length-1)*.5)*24,h=i===p.index
-    if(h)current(c,260,y-10,151,20,ui.t,i===opts.length-1?C.ruby:C.rim)
-    text(c,opts[i][0],272,y,10.07,h?C.vellum:i===opts.length-1?'#d79195':C.silver)
-    ui.row(i,258,y-11,162,22)
-  }
-  ui.foot('{ok} 选择     {back} 返回','记录 '+pad(p.slot+1))
-}
+export {slotsScreen,fileScreen} from './registry.ts'
 export function newScreen(ui:Stage){
   const {view:c,top:p}=ui,plus=p.key==='plus'
   const modes:Difficulty[]=['story','normal','abyss']
@@ -169,9 +101,8 @@ export function newScreen(ui:Stage){
   header(c,plus?'新周目':'选择难度','A NEW VOYAGE','记录 '+pad(p.slot+1))
   ui.list(3,()=>{
     const s=p.save,mode=modes[p.index]
-    const begin=()=>ui.start(plus&&s?ngPlus(s,p.slot,mode):fresh(p.slot,mode),true)
-    if(ui.slots[p.slot])ui.confirm(plus?'开始下一周目？':'重新启程？','第 '+(p.slot+1)+' 栏原来的位置和探索进度将被覆盖。',begin)
-    else begin()
+    const next=plus&&s?ngPlus(s,p.slot,mode):fresh(p.slot,mode)
+    ui.substitute(next,plus?'开始新周目':'重新启程',true)
   })
   for(let i=0;i<3;i++){
     const h=p.index===i,m=modes[i],hot=[C.gold,'#ade6f9','#ff9a9e'][i]
@@ -214,6 +145,7 @@ export function newScreen(ui:Stage){
 }
 export function confirmScreen(ui:Stage){
   const {view:c,top:p}=ui
+  if(p.save){exchange(ui);return}
   screenBase(c,ui.game?.room.zone||'prologue',.83)
   panel(c,102,72,276,121,C.rim,.99)
   caps(c,p.key,240,96,12,C.vellum,'center',.55,240)

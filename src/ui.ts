@@ -61,6 +61,7 @@ export class Stage {
   pad=new Input(this.settings)
   audio=new AudioEngine(this.settings)
   slots=this.book.all()
+  leaves=this.slots.map((_,i)=>this.book.leaf(i))
   canvas:HTMLCanvasElement
   view:Ctx
   world:Ctx
@@ -230,6 +231,7 @@ export class Stage {
   }
   sync(){
     this.slots=this.book.all()
+    this.leaves=this.slots.map((_,i)=>this.book.leaf(i))
   }
   setPage(){
     this.changed=true
@@ -375,7 +377,12 @@ export class Stage {
   }
   start(save:Save,first=false){
     const g=this.game=new Game(save,this.settings)
-    g.onSave=s=>this.book.save(s)
+    g.onSave=s=>{
+      const ok=this.book.save(s)
+      if(!ok&&!this.saveError)this.say('进度仅在本次游玩中有效。关闭前请导出存档。',4.3)
+      this.saveError=!ok
+      return ok
+    }
     this.vitals.init(g)
     this.messageTime=0
     g.commit()
@@ -454,13 +461,31 @@ export class Stage {
     if(!s){this.say('这个栏位还没有记录。');return}
     const blob=URL.createObjectURL(new Blob([exportSave(s)],{type:'application/json'}))
     const a=document.createElement('a');a.href=blob
-    a.download='沉钟夜曲-'+(s.slot+1)+'-Lv'+s.level+'.json'
+    const date=new Date(s.date||Date.now()).toISOString().slice(0,19).replace(/[:T]/g,'-')
+    a.download='沉钟夜曲-'+(s.slot+1)+'-Lv'+s.level+'-'+date+'.json'
     document.body.appendChild(a);a.click();a.remove()
     setTimeout(()=>URL.revokeObjectURL(blob),30000)
     this.say('已请求下载存档文件。')
   }
+  substitute(next:Save,action:'导入存档'|'取回旧档'|'重新启程'|'开始新周目',begin=false){
+    const slot=next.slot
+    const apply=()=>{
+      if(!this.book.preserve(slot)){
+        this.say('空间不足，无法备份。原有记录未更改。',3.6)
+        return
+      }
+      if(begin){this.start(next,true);return}
+      const written=this.book.save(next)
+      this.sync();this.clear('title');this.push('slots',{index:slot})
+      this.say(written?'已'+action+'，请查看第 '+(slot+1)+' 栏。':'只在本次游玩中有效，请导出存档。',2.5)
+    }
+    if(!this.book.get(slot)){apply();return}
+    this.sync()
+    this.push('confirm',{slot,save:next,key:action,index:1,yes:apply})
+  }
   import(slot:number) {
     const input=document.getElementById('import') as HTMLInputElement
+    const origin=this.top
     input.value='';this.importing=true
     input.oncancel=()=>{this.importing=false}
     const end=()=>setTimeout(()=>this.importing=false,300)
@@ -471,13 +496,9 @@ export class Stage {
       if(!file)return
       try{
         const s=file.size<2000000?importSave(await file.text(),slot):null
-        if(!s||!world[s.current]||!world[s.rest]){this.say('无法识别这份存档。原有记录未更改。');return}
-        const execute=()=>{
-          this.book.save(s);this.sync();this.clear('title');this.push('slots',{index:slot})
-          this.say('旅程记录已导入第 '+(slot+1)+' 栏。')
-        }
-        if(this.book.get(slot))this.confirm('替换已有的记录？','将写入第 '+(slot+1)+' 栏，等级 '+s.level+'，'+world[s.current].name+'。',execute)
-        else execute()
+        if(this.top!==origin||this.game)return
+        if(!s){this.say('无法识别这份存档。原有记录未更改。');return}
+        this.substitute(s,'导入存档')
       }catch{this.say('读取失败。请检查文件是否完整。')}
     }
     input.click()

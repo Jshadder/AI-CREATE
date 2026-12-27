@@ -6,11 +6,11 @@ import {recollections,type Memory} from './remembrance.ts'
 import {endingsSeen,type Print} from './finals.ts'
 import {leaf,pageTitle,reveal} from './pages.ts'
 import {stamp} from './regalia.ts'
-import {jewel,corners,fillet,glint,rosette} from './bookwork.ts'
-import { C,brush,key,keyText,promptText,rule,current,header,footer,screenBase,text,measure,caps,panel,paragraph,corner,pointer,embers,chip,portrait } from './letter.ts'
-import { R,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon,sprite,iconSprite,darken } from './draw.ts'
-import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
-import {world,rooms,memories as tokens,treasures,warpRooms} from './world.ts'
+import {jewel,corners,fillet,rosette} from './bookwork.ts'
+import {C,brush,key,keyText,rule,current,header,screenBase,text,measure,panel,paragraph,portrait} from './letter.ts'
+import {rect,ln,diamond,star,glow,polygon,gradient,backdrop,icon,darken} from './draw.ts'
+import {mod,clamp,pad} from './math.ts'
+import {rooms,memories as tokens,treasures,warpRooms} from './world.ts'
 import {overview} from './game.ts'
 import {zones,monsters,foes,bosses,isBoss} from './catalog.ts'
 import {blocking,sample} from './acting.ts'
@@ -28,33 +28,7 @@ function place(ui:Stage,label:string,v:string,x:number,y:number,w:number,clr:str
   text(ui.view,label,x,y,8,C.sub)
   text(ui.view,v,x+w,y,8.59,clr,'right',w-measure(ui.view,label,8)-3)
 }
-export function system(ui:Stage) {
-  const {view:c,s,g,top:p}=ui,m=ui.book.writable
-  screenBase(c,g.room.zone,.81)
-  header(c,'记录与离开','ARCHIVE','记录 '+pad(s.slot+1))
-  const choices:[string,string,()=>void][]=[
-    ['记录旅程','保留等级、物品和机关状态。下次从本室入口或最后休息的位置继续。',()=>{
-      g.commit(true);ui.say(ui.book.writable?'已保存第 '+(s.slot+1)+' 栏。':'无法使用本地存储，请导出存档。')
-    }],
-    ['导出存档','将当前旅程下载为 JSON 文件。可在标题的「旅程记录」中导入。',()=>ui.export(s.slot)],
-    ['返回休息处','回到「'+world[s.rest].name+'」并补满生命和药液。房间内的战斗将重置。',()=>ui.confirm('回到 '+world[s.rest].name+'？','保留已取得的物品与进度。',()=>{ui.escape();g.rewind('rest')})],
-    ['返回标题',m?'进度会先写入当前栏位。下次在标题选择「继续旅程」。':'本地存储不可用。关闭页面前请先导出存档。',()=>ui.confirm('返回标题？',m?'将保存当前旅程。':'页面关闭后无法恢复，请先导出存档。',()=>ui.leave())]
-  ]
-  panel(c,43,62,174,141,C.rim)
-  ui.list(choices.length,()=>choices[p.index][2]())
-  for(let i=0;i<choices.length;i++){
-    const y=86+i*31,h=p.index===i
-    if(h)current(c,52,y-12,156,24,ui.t)
-    text(c,choices[i][0],67,y,10.37,h?C.gold:C.silver)
-    ui.row(i,52,y-14,152,28)
-  }
-  text(c,g.room.name,244,86,12.11,C.vellum)
-  text(c,timeText(s.seconds),436,88,8.8,C.gold,'right')
-  rule(c,239,101,202,C.edge)
-  paragraph(c,choices[p.index][1],244,117,194,9.32,C.silver,14.57,5)
-  text(c,m?'已开启自动记录':'请导出存档文件',244,186,8.3,m?C.mint:C.ruby)
-  ui.foot('{ok} 选择    {back} 返回')
-}
+export {system} from './registry.ts'
 type Item={key:string;name:string;ok?:boolean;meta?:string;icon?:number}
 function inventoryList(ui:Stage,items:Item[],accept?:()=>void,lines=8){
   const {view:c,top:p}=ui
