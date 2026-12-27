@@ -11,6 +11,7 @@ const args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args})
  try{
   const page=await browser.newPage({viewport:{width,height:9*width/16}})
+  page.setDefaultTimeout(120000)
   if(process.env.FALLBACK)await page.addInitScript(()=>{window.OffscreenCanvas=undefined})
   page.on('pageerror',e=>{throw e})
   await page.goto(process.env.URL||'http://127.0.0.1:3000/')

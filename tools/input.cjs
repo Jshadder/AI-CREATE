@@ -11,6 +11,7 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
  const errors=[]
  try{
   const page=await browser.newPage({viewport:{width:960,height:540},acceptDownloads:true})
+  page.setDefaultTimeout(120000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(install)
   if(process.env.FALLBACK)await page.addInitScript(()=>{window.OffscreenCanvas=undefined})

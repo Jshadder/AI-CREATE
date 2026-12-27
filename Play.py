@@ -7,7 +7,12 @@ import threading
 import webbrowser
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parent / 'game'
+BASE = Path(__file__).resolve().parent
+SINGLE = BASE / 'Drowned-Vespers.html'
+ROOT = BASE / 'game'
+# The portable archive has a single self-contained HTML instead of game/.
+# Keep working files and private save exports outside the served paths.
+PORTABLE = SINGLE.is_file() and not (ROOT / 'index.html').is_file()
 MIME = {'.html': 'text/html; charset=utf-8', '.png': 'image/png',
         '.webp': 'image/webp', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
         '.txt': 'text/plain; charset=utf-8'}
@@ -18,6 +23,8 @@ class GameFile(SimpleHTTPRequestHandler):
         name = unquote(urlsplit(path).path)
         if name == '/':
             name = '/index.html'
+        if PORTABLE:
+            return str(SINGLE) if name == '/index.html' else str(BASE / '__not_found__')
         target = (ROOT / name.lstrip('/')).resolve()
         try:
             local = target.relative_to(ROOT).as_posix()
@@ -50,8 +57,8 @@ def main():
     parser.add_argument('--port', type=int, default=32179)
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
-    if not (ROOT / 'index.html').is_file():
-        sys.exit('Missing game/index.html. Extract the full game bundle or run npm run build.')
+    if not PORTABLE and not (ROOT / 'index.html').is_file():
+        sys.exit('Missing Drowned-Vespers.html or game/index.html. Extract the full bundle first.')
     try:
         host = ThreadingHTTPServer(('127.0.0.1', args.port), GameFile)
     except OSError:

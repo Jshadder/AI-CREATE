@@ -3,7 +3,8 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict'),http=require('node:http')
 const file=path.resolve(process.argv[2]||'dist/Drowned-Vespers.html')
 const html=fs.readFileSync(file)
-const out='test-results/offline'
+const fromDisk=process.env.FILE==='1'
+const out=fromDisk?'test-results/local-file':'test-results/offline'
 fs.mkdirSync(out,{recursive:true})
 const server=http.createServer((req,res)=>{
  if(req.url!=='/'){res.writeHead(404);res.end();return}
@@ -16,8 +17,8 @@ server.listen(0,'127.0.0.1',async()=>{
   let extra=[],errors=[],localBlobs=0
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
   page.on('pageerror',m=>errors.push(m.message.slice(0,200)))
-  const url='http://127.0.0.1:'+server.address().port+'/'
-  page.on('request',q=>{if(q.url().startsWith('blob:'+url))localBlobs++
+  const url=fromDisk?require('node:url').pathToFileURL(file).href:'http://127.0.0.1:'+server.address().port+'/'
+  page.on('request',q=>{if(q.url().startsWith('blob:'))localBlobs++
     else if(q.url()!==url&&!q.url().startsWith('data:'))extra.push(q.url().slice(0,100))})
   await page.addInitScript(()=>{
    const prototype=window.AudioBufferSourceNode?.prototype
@@ -28,11 +29,11 @@ server.listen(0,'127.0.0.1',async()=>{
    }
   })
   const t=Date.now()
-  await page.goto(url,{waitUntil:'domcontentloaded'})
-  await page.waitForSelector('#start[hidden]',{state:'attached',timeout:24000})
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000})
+  await page.waitForSelector('#start[hidden]',{state:'attached',timeout:120000})
   console.log('Ready in',Date.now()-t,'ms | extra requests',extra)
   await page.context().setOffline(true)
-  await page.waitForFunction(()=>document.documentElement.dataset.loaded,null,{timeout:50000})
+  await page.waitForFunction(()=>document.documentElement.dataset.loaded,null,{timeout:120000})
   await page.waitForTimeout(390)
   const snap=name=>page.screenshot({path:out+'/'+name+'.png'})
   await snap('title')

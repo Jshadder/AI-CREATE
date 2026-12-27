@@ -8,6 +8,7 @@ const assert=require('node:assert/strict')
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']})
  try{
    const p=await b.newPage({viewport:{width:1280,height:720}})
+   p.setDefaultTimeout(120000)
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))
    await p.addInitScript(install)

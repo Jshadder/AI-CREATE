@@ -58,7 +58,9 @@ for folder in ('src','tools','tests','game/assets','docs'):
         project.append((file.relative_to(root).as_posix(),file))
 for name in ['README.md','Play.py','game/index.html','.gitignore','package.json','package-lock.json','tsconfig.json']:
     project.append((name,root/name))
-portable=[(game.name,game),('README.md',root/'README.md'),('OFL.txt',root/'game/assets/font/OFL.txt')]
+portable=[(game.name,game),('Play.py',root/'Play.py'),('开始游戏.txt',root/'docs'/'START.txt'),('README.md',root/'README.md'),('OFL.txt',root/'game/assets/font/OFL.txt')]
+for file in sorted((root/'docs'/'media').glob('*.webp')):
+    portable.append(('docs/media/'+file.name,file))
 for guide in ('Guide.html',):
     if (root/'docs'/guide).exists():
         portable.append((guide,root/'docs'/guide))

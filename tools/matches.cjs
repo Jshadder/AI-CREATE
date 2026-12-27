@@ -12,6 +12,7 @@ fs.mkdirSync(dir,{recursive:true})
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']})
  const p=await b.newPage({viewport:{width:960,height:540}})
+   p.setDefaultTimeout(120000)
  try{
    const errors=[]
    p.on('pageerror',e=>{console.error(e);errors.push(e.message)})

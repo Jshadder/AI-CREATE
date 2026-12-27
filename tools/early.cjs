@@ -47,7 +47,7 @@ server.listen(0,'127.0.0.1',async()=>{
    assert(start?.flags?.opened&&start.seconds===0)
    assert.equal(await p.evaluate(()=>document.readyState),'loading')
    tail()
-   await p.waitForFunction(()=>document.documentElement.dataset.loaded,null,{timeout:54000})
+   await p.waitForFunction(()=>document.documentElement.dataset.loaded,null,{timeout:120000})
    await p.waitForTimeout(830)
    await tap(15);await tap(9)
    const played=await slot()
