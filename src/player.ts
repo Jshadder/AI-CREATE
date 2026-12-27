@@ -1,3 +1,4 @@
+import {footing} from './acoustics.ts'
 import {sip,beatStart} from './timing.ts'
 import {onTime,harmonise} from './cadence.ts'
 import {swimStep,dry} from './tide.ts'
@@ -337,7 +338,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     if(axis&&p.grounded&&p.foot<=0&&Math.abs(p.vx)>118&&!p.swing){
       p.foot=.174
       g.dust(p.x-p.face*6,p.y,2,29,-p.face)
-      g.sound(g.room.zone==='reef'?'splash':'step',p.x,.28,.93+Math.random()*.14)
+      g.sound('step.'+footing(g.room.zone,p.floor),p.x,.28,.93+Math.random()*.14)
     }
     p.idleLook=!axis&&p.grounded&&!p.swing&&!p.parry&&p.aimY?p.idleLook*p.aimY<0?0:p.idleLook+p.aimY*dt:0
     if(p.swing&&p.swing.kind==='dive'&&p.dive<=0)p.swing=null
@@ -360,7 +361,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     p.land=result.vy>335?.083:.044
     p.wings=0;p.dashAir=false;p.dodge=0;p.lastHook=''
     g.dust(p.x,p.y,Math.floor(result.vy/54),result.vy*.16)
-    if(result.vy>110)g.sound('land',p.x,clamp(result.vy/520,.23,.8))
+    if(result.vy>110)g.sound('land.'+footing(g.room.zone,p.floor),p.x,clamp(result.vy/520,.23,.8),clamp(1.23-result.vy/1440,.84,1.13))
     if(result.vy>370)g.camera.landing=1.15*g.settings.shake
     if(p.dive>0){p.dive=0;onSlam(g);p.swing=null;p.attackCD=.123;p.land=.106}
     if(p.swing?.kind==='fall')p.swing=null

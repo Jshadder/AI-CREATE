@@ -8,7 +8,7 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const dest=resolve(root,'dist')
 const dir=resolve(root,'game')
 const source=resolve(dir,'assets')
-const types={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff':'font/woff','.mp3':'audio/mpeg'}
+const types={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff':'font/woff','.mp3':'audio/mpeg','.wav':'audio/wav'}
 export async function compile(dev=false,single=!dev){
  const files=(await fs.readdir(source,{recursive:true})).map(k=>k.split(sep).join('/')).filter(k=>types[extname(k)]).sort()
  const effects=await fs.readFile(resolve(root,'src/foley.ts'),'utf8')
@@ -24,7 +24,7 @@ export async function compile(dev=false,single=!dev){
  if(single){
    await fs.mkdir(dest,{recursive:true})
    // Keep the score out of the JavaScript parser. The title can respond
-   // while the browser reads the rest of the file. The first two songs
+   // while the browser reads the rest of the file. The first three songs
    // are physically at the front to keep the initial audio gesture useful.
    const res={},music={}
    for(const x of files){
@@ -36,7 +36,7 @@ export async function compile(dev=false,single=!dev){
       '<script>{const x=document.getElementById("folio");window.__res=JSON.parse(x.textContent);x.remove()}</script>'
    const cue=(x)=>'<script type="audio/mpeg" id="'+x+'">'+music[x]+'</script>'+
       '<script>{const x=document.currentScript.previousElementSibling;window.__res[x.id]=x.textContent;x.remove();dispatchEvent(new Event("vespers:cue"))}</script>'
-   const intro=['snd/overture.mp3','snd/quay.mp3']
+   const intro=['snd/overture.mp3','snd/promise.mp3','snd/quay.mp3']
    const score=[...intro,...Object.keys(music).filter(x=>!intro.includes(x))].map(cue).join('\n')
    const p=page.replace('<!-- @embed -->',()=>visuals).replace('<!-- @music -->',()=>score)
    const file=resolve(dest,'Drowned-Vespers.html')

@@ -1,3 +1,4 @@
+import {fracture} from './fracture.ts'
 import type {Game} from './game.ts'
 import type {Platform,ObjectDef} from './model.ts'
 import {machines,type Fitting} from './mechanisms.ts'
@@ -177,6 +178,10 @@ function glass(c:Ctx,g:Game,p:Platform,t:number){
   }
 }
 export function machine(c:Ctx,g:Game,p:Platform,t:number){
+  if(p.rupture&&!p.active&&p.breakable!=='ram'){
+    fracture(c,g,p,ctx=>p.kind==='glass'?glass(ctx,g,p,t):gate(ctx,g,{...p,active:true},t))
+    return true
+  }
   switch(p.kind){
     case 'door':case 'seal':case 'wall':if(p.breakable==='ram')return false;gate(c,g,p,t);return true
     case 'glass':if(p.active)glass(c,g,p,t);return true

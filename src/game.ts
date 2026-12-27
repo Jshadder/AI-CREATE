@@ -75,6 +75,27 @@ export class Game extends Effects {
   partner:Partner|null=null
   lesson:Lesson|null=null
   activeHint=''
+  tipFor=''
+  hintComplete(k?:string){
+    const f=this.s.flags
+    switch(k){
+      case 'reply':return f.holdEast
+      case 'highReply':return f.holdWest
+      case 'plunge':return f.castFloor
+      case 'plungeGate':return f.plunge||f.windlassFloor
+      case 'bell':return f.binding
+      case 'silver':return this.room.id==='east'?f.eastBell:f.westBell
+      case 'chime':return f.belfrySeal
+      case 'rush':return this.room.id==='cascade'?f.westPlug:f.chan1
+      case 'kiln':return f.hotValve&&f.coldValve
+      case 'height':case 'doubleGate':return f.wing
+      case 'ringGate':return f.thread
+      case 'smith':return f.bought
+      case 'sewing':case 'backstage':return f.trace
+      case 'pin':case 'pair':return !f.trace
+    }
+    return false
+  }
   focus:ObjectDef|null=null
   waypoint=''
   travel:Crossing|null=null
@@ -314,6 +335,7 @@ export class Game extends Effects {
   }
   turnOn(k:string) {
     if(k)this.s.flags[k]=true
+    if(this.tip.time>0&&this.hintComplete(this.tipFor))this.tip.time=0
     for(const p of this.list)if(p.key)syncLock(p,this.s,this.pulses,this.time)
     this.requestSave()
   }
@@ -323,8 +345,11 @@ export class Game extends Effects {
     this.turnOn(s.key)
     this.s.hidden[s.key]=true
     const x=clamp(this.p.x,s.x,s.x+s.w),y=clamp(this.p.y-18,s.y,s.y+s.h)
-    this.shake(4);this.freeze(.057);this.sound('break',x);this.vibrate(.45,97)
-    this.burst(x,y,'#ffc77b',24,158,'chip',-Math.PI*.5,4,281,3,.61)
+    const ceramic=s.breakable==='ram'
+    s.rupture={x,y,away:this.p.x<s.x+s.w*.5?1:-1}
+    this.shake(4);this.freeze(.057);this.sound('break.'+(ceramic?'ceramic':s.kind),x);this.vibrate(.45,97)
+    const tone=ceramic?'#6eb4ff':s.kind==='seal'?'#bebafa':'#ffc77b'
+    this.burst(x,y,tone,21,158,ceramic?'ceramic':'splinter',-Math.PI*.5,4,281,3,.61)
     this.burst(x,y,'#fffde8',13,129,'glint',0,TAU,130,2,.45)
     this.ring(x,y,'#ffa37a',39,.39)
     if(s.kind==='wall')this.toast('暗墙后有风','一条隐秘通路露了出来。','',1.96)
@@ -367,7 +392,7 @@ export class Game extends Effects {
   }
   smash(o:ObjectDef){
     this.broken.add(o.id)
-    this.burst(o.x,o.y,'#ffc66d',9,109,'chip',-Math.PI/2,4.4,285,2,.465)
+    this.burst(o.x,o.y,'#ffc66d',9,109,'splinter',-Math.PI/2,4.4,285,2,.465)
     this.burst(o.x,o.y,'#fff5bc',5,78,'glint')
     this.sound('glass',o.x,.67,1.04+this.random()*.19)
     const thirsty=this.p.mp<mpMax(this.s)*.68
@@ -721,12 +746,7 @@ export class Game extends Effects {
       const dx=Math.abs(o.x-p.x),dy=Math.abs(o.y-p.y)
       if(o.kind==='hint'){
         if(!this.settings.hint||this.fight||this.time<.18||dy>73||dx>=(o.amount||92)||dx>hd)continue
-        if(o.value==='reply'&&s.flags.holdEast||o.value==='highReply'&&s.flags.holdWest)continue
-        if((o.value==='sewing'||o.value==='backstage')&&s.flags.trace)continue
-        if((o.value==='pin'||o.value==='pair')&&!s.flags.trace)continue
-        if((o.value==='height'||o.value==='doubleGate')&&s.flags.wing||o.value==='ringGate'&&s.flags.thread||
-          o.value==='plungeGate'&&s.flags.plunge||o.value==='smith'&&s.flags.bought||
-          o.value==='chime'&&s.flags.belfrySeal)continue
+        if(this.hintComplete(o.value))continue
         if(s.seen['hint.'+o.id]&&this.activeHint!==o.id)continue
         hd=dx;hint=o;continue
       }
@@ -747,7 +767,8 @@ export class Game extends Effects {
     this.focus=focus
     if(hint&&hint.id!==this.activeHint){
       s.seen['hint.'+hint.id]=true;this.activeHint=hint.id
-      this.tip={text:hints[hint.value!]||'',time:3.15}
+      this.tipFor=hint.value!
+      this.tip={text:hints[this.tipFor]||'',time:3.15}
     }
     if(!hint)this.activeHint=''
     const up=tapped(f,'up')&&Math.abs(f.axis)<.41&&!tapped(f,'jump')&&!holding(f,'attack')&&!holding(f,'art')&&!holding(f,'hook')

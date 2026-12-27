@@ -278,12 +278,18 @@ import {world} from './world.ts'
 function worldZone(id:string){return world[id].zone}
 
 import {workshopProp} from './schoolpaint.ts'
+import {fracture} from './fracture.ts'
 import {carpGate,porcelain} from './glazepaint.ts'
 export function liveSurfaces(c:Ctx,g:Game,t:number,cx:number,cy:number) {
   const p=pal[g.room.zone]
   for(const s of g.list){
     const {x,y,w,h}=s
     if(x+w<cx||x>cx+W||y+h+38<cy||y>cy+H)continue
+    if(s.breakable==='ram'){
+      if(s.active)carpGate(c,s,t)
+      else fracture(c,g,s,ctx=>carpGate(ctx,s,t))
+      continue
+    }
     if(machine(c,g,s,t)||!s.active)continue
     if(s.kind==='lift'){
       c.save();c.translate(snap(x),snap(y))
@@ -319,7 +325,6 @@ export function liveSurfaces(c:Ctx,g:Game,t:number,cx:number,cy:number) {
       }
       c.restore()
     }
-    if(s.breakable==='ram'){carpGate(c,s,t);continue}
   }
 }
 export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){

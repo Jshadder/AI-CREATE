@@ -94,7 +94,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
       if(melee){
         g.freeze(crit?.065:strong?.054:.027)
         g.shake(crit?2.8:strong?2.2:.84);g.vibrate(strong||crit?.48:.28,strong?84:54)
-        g.sound(crit?'critical':strong?'crush':'hit',x,.82,1+(g.random()-.5)*.18)
+        g.sound((crit?'critical.':strong?'crush.':'hit.')+surface[m.kind],x,.82,1+(g.random()-.5)*.18)
         recohere(g,value,m,x,y,crit)
         if(s.weapon==='coral'){m.poison=3.1;m.dot=.49}
         p.lastHit=.22
@@ -113,7 +113,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
       const c=monsters[m.kind].color
       g.burst(m.x,y,c,5,111,'chip',-Math.PI/2,5.5,274,2,.51)
       g.burst(m.x,y,'#fff6cd',5,114,'streak',-.8,TAU,124,1.55,.35)
-      g.dust(m.x,m.y-12,7,84,0,c);g.sound('die',m.x,.7,.79+g.random()*.32)
+      g.dust(m.x,m.y-12,7,84,0,c);g.sound('die.'+surface[m.kind],m.x,.7,.79+g.random()*.32)
       if(melee)g.freeze(.047)
     }
   }

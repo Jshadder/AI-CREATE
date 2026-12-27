@@ -1,0 +1,116 @@
+// A single pack of short transients. Sampling at the foley engine's rate
+// keeps leading silence and the interval between taps independent of the
+// active sound card, MP3 priming and WebAudio's resampling behaviour.
+import {samples,type Take} from './samples.ts'
+import type {Material} from './remains.ts'
+import type {Platform,Zone} from './model.ts'
+
+export function decodeSamples(data:ArrayBuffer):Int16Array {
+  const v=new DataView(data)
+  const tag=(at:number)=>v.getUint32(at,false)
+  const n=Object.values(samples).at(-1)![1]
+  if(data.byteLength!==44+n*2||tag(0)!==0x52494646||tag(8)!==0x57415645||
+    tag(12)!==0x666d7420||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||
+    v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||
+    tag(36)!==0x64617461||v.getUint32(40,true)!==n*2)throw Error('Incompatible sound pack')
+  const pcm=new Int16Array(data,44)
+  if(new Uint8Array(Uint16Array.of(1).buffer)[0]===1)return pcm
+  for(let j=0;j<n;j++)pcm[j]=v.getInt16(44+j*2,true)
+  return pcm
+}
+type Footing='deck'|'stone'|'metal'|'cloth'|'wet'
+const ground:Record<Zone,Footing>={
+  quay:'deck',reef:'wet',nave:'stone',foundry:'metal',garden:'stone',
+  library:'deck',opera:'cloth',tower:'metal',palace:'stone',deep:'wet',zephyr:'deck'
+}
+export function footing(zone:Zone,floor:Platform|null){
+  if(floor?.kind==='lift'||floor?.kind==='gear')return 'metal'
+  if(floor?.kind==='glass'||floor?.kind==='stone')return 'stone'
+  if(floor?.kind==='cloud')return 'cloth'
+  return ground[zone]
+}
+type Layer=[take:Take,gain:number,speed?:number,after?:number]
+type Sound=[dry:number,...layers:Layer[]]
+const layers:Record<string,Sound>={
+  'step.deck':[.69,['deck',.52]], 'step.stone':[.58,['boot',.49]],
+  'step.metal':[.61,['grate',.48,1.05]],'step.cloth':[.42,['scuff',.47,.91]],
+  'step.wet':[.61,['drop',.34,.76,.014],['scuff',.35,1.08]],
+  'land.deck':[.78,['deck',.59,.81],['belt',.19,.88,.027]],
+  'land.stone':[.8,['boot',.51,.78],['belt',.35,.91,.024]],
+  'land.cloth':[.63,['scuff',.49,.78],['belt',.17,1.07,.035]],
+  'land.metal':[.73,['grate',.66,.83],['belt',.29,1.08,.029]],
+  'land.wet':[.71,['deep',.43,1.28],['boot',.28,.93,.021]],
+  jump:[.92,['scuff',.15,1.38]],
+  'splash.dip':[.89,['deep',.66],['bubbles',.22,1.2,.128]],
+  'splash.rise':[.89,['splash',.62,.97]],
+  'splash.rush':[.72,['bubbles',.43,1.37]],
+  drink:[1,['drop',.33,.89,.027]],
+  heal:[1,['glaze',.17,1.27],['drop',.19,1.04,.054]],
+  swing:[.91,['whip',.22,1.1,.01]],
+  swing2:[.93,['whip',.26,1.27,.016]],
+  slash:[.9,['whip',.28,.88,.01]],
+  heavy:[1,['whip',.35,.76,.019],['rasp',.19,.71,.022]],
+  bossSlash:[1,['whip',.38,.71,.012]],
+  guard:[.88,['rasp',.26,1.11]],
+  forge:[.86,['bronze',.46,.96],['clash',.28,.95]],
+  parry:[.9,['clash',.59,.84],['rasp',.24,.93,.029]],
+  block:[.77,['clash',.4,.76]],
+  hook:[.92,['belt',.23,1.31,.033]],
+  glass:[.77,['glass',.61,1.15]],
+  'break.ceramic':[.86,['vase',.87]],
+  'break.glass':[.9,['glass',.94,.77]],
+  'break.wall':[.83,['blow',.67,.8],['mail',.28,.71,.077]],
+  'break.seal':[.78,['bronze',.65],['glass',.53,.95,.031]],
+  lever:[.87,['belt',.56,.8]],
+  knock:[.87,['tap',.63]],
+  pairKnock:[.87,['tap',.63],['reply',.56,1,.246]],
+  threeKnocks:[.87,['tap',.63],['reply',.56,1,.246],['tap',.72,1.06,.59]]
+}
+// Light and heavy contact have a shared material, the last blow releases
+// the broken pieces. A moth and a porcelain shell cannot die the same way.
+const response:Record<Material,[Layer,Layer]>={
+  bronze:[['bronze',.52,1.26],['mail',.58,.76]],
+  iron:[['clash',.42,.92],['mail',.64]],
+  china:[['glaze',.66,.91],['vase',.71,1.13]],
+  wing:[['scuff',.47,1.24],['whip',.36,.72]],
+  brine:[['deep',.59,1.31],['splash',.57,1.18]],
+  spirit:[['reply',.45,.66],['glass',.43,.7]],
+  silk:[['rasp',.51,1.14],['book',.62,.71]],
+  petal:[['cut',.52,.94],['cut',.54,.65]]
+}
+for(const kind of Object.keys(response) as Material[]){
+  const [impact,fall]=response[kind]
+  layers['hit.'+kind]=[.78,impact]
+  layers['crush.'+kind]=[.81,impact,['blow',.41,.91]]
+  layers['critical.'+kind]=[.89,impact,['blow',.42,1.13],['rasp',.28,1.12,.042]]
+  layers['die.'+kind]=[.83,fall]
+}
+export const layeredEffects=Object.keys(layers)
+export function baseCue(k:string){return k.split('.',1)[0]}
+export function mixTake(k:string,dry:Float32Array,pcm?:Int16Array){
+  const recipe=layers[k]
+  if(!pcm||!recipe)return dry
+  const [gain,...parts]=recipe
+  let n=dry.length
+  for(const [key,,rate=1,after=0] of parts){
+    const [a,b]=samples[key]
+    n=Math.max(n,Math.round(24000*after)+Math.ceil((b-a)/rate))
+  }
+  const out=new Float32Array(n)
+  for(let i=0;i<dry.length;i++)out[i]=gain*dry[i]
+  for(const [key,gain,rate=1,after=0] of parts){
+    const [a,b]=samples[key],start=Math.round(24000*after)
+    for(let i=start;i<n;i++){
+      const pos=a+(i-start)*rate
+      if(pos>=b-1)break
+      const j=Math.floor(pos)
+      out[i]+=(pcm[j]+(pcm[j+1]-pcm[j])*(pos-j))*gain/32768
+    }
+  }
+  // A soft knee leaves low-level detail intact without an attack delay.
+  for(let i=0;i<n;i++){
+    const v=Math.abs(out[i])
+    if(v>.62)out[i]=Math.sign(out[i])*(.62+.22*Math.tanh((v-.62)/.22))
+  }
+  return out
+}

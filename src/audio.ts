@@ -3,6 +3,7 @@ import {url,unpack} from './draw.ts'
 import {sat,clamp,TAU,rnd,lerp,seed,mod} from './math.ts'
 import type {Music,Settings,AudioEvent} from './model.ts'
 import {takeWave,hasWorker} from './prepare.ts'
+import {baseCue,decodeSamples,mixTake} from './acoustics.ts'
 import {makeWave} from './foley.ts'
 
 export const score:Record<Music,[string,string,string]> = {
@@ -50,7 +51,7 @@ async function sheet(name:string):Promise<ArrayBuffer>{
   }
   const data=bank[name]
   if(!data)throw Error(name)
-  return unpack(data)
+  return unpack(data.startsWith('data:')?data.slice(data.indexOf(',')+1):data)
 }
 interface Voice {id:Music;movement:Movement;gain:GainNode;source:AudioBufferSourceNode;offset:number;start:number}
 interface EffectsVoice { end:number;gain:GainNode;source:AudioBufferSourceNode;pan?:StereoPannerNode }
@@ -80,7 +81,17 @@ export class AudioEngine {
   support=true
   suppress=false
   volumeState=''
-  constructor(prefs:Settings){this.settings=prefs}
+  samples?:Int16Array
+  dry=new Map<string,Float32Array>()
+  samplesReady:Promise<boolean>
+  constructor(prefs:Settings){
+    this.settings=prefs
+    this.samplesReady=sheet('fx/field.wav').then(bytes=>{
+      this.samples=decodeSamples(bytes)
+      this.bank.clear()
+      return true
+    }).catch(()=>false)
+  }
   boot() {
     if(this.ctx||!this.support)return
     try{
@@ -221,7 +232,13 @@ export class AudioEngine {
   synth(name:string){
     if(this.bank.has(name))return this.bank.get(name)!
     const ctx=this.ctx!
-    const data=takeWave(name)||makeWave(name)
+    const base=baseCue(name)
+    let dry=this.dry.get(base)
+    if(!dry){
+      dry=takeWave(base)||makeWave(base)
+      this.dry.set(base,dry)
+    }
+    const data=mixTake(name,dry,this.samples)
     const buf=ctx.createBuffer(1,data.length,24000)
     buf.getChannelData(0).set(data)
     this.bank.set(name,buf)
@@ -242,7 +259,7 @@ export class AudioEngine {
     if(!ctx||this.muted||this.suppress||!this.available||!this.settings.fx||!this.settings.vol||!this.focus)return
     if(this.fx.size>=36)return
     const now=ctx.currentTime
-    if(now-(this.last.get(name)??-1)<(name==='step'?.058:name==='cursor'?.039:.027))return
+    if(now-(this.last.get(name)??-1)<(name.startsWith('step')?.058:name==='cursor'?.039:.027))return
     this.last.set(name,now)
     const a=ctx.createBufferSource()
     a.buffer=this.synth(name)

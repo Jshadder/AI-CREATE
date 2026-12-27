@@ -67,6 +67,17 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         if(s>1.39)rect(c,x,y,1,1,'#fff7e2')
         break
       }
+      case 'ceramic':case 'splinter':{
+        const t=s*(1-u*.38),porcelain=f.kind==='ceramic',flip=Math.cos(2*a+f.variant)
+        c.save();c.translate(f.x,f.y);c.rotate(a)
+        c.scale(1,.18+.82*Math.abs(flip))
+        const back=porcelain?'#173b81':'#873032'
+        polygon(c,[-t,-t*.68,t*.78,-t*.34,t,t*.12,-t*.67,t*.75],flip<0?back:col,back,.35)
+        polygon(c,[-t,-t*.68,t*.78,-t*.34,-t*.41,t*.43],flip<0?col:porcelain?'#fdfbdb':'#ffebb7')
+        if(porcelain)ln(c,-t*.53,-t*.46,-t*.23,t*.34,'#2147ac',.49)
+        else if(f.variant===2&&flip>.53)star(c,t*.68,-t*.32,1.75,'#ffffdc',a)
+        c.restore();break
+      }
       case 'chip':case 'shard':{
         const t=s*(1-u*.47)
         ellipse(c,x,y,t,t*.57,col,a)

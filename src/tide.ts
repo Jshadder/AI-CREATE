@@ -30,7 +30,7 @@ export function dry(p:Hero){
 function spray(g:Game,breach=false) {
   const p=g.p
   g.ripple(p.x,p.y-9,breach?1.13:.8,p.vx*.09)
-  g.sound('splash',p.x,.7,breach?1.15:.85)
+  g.sound(breach?'splash.rise':'splash.dip',p.x,.7,breach?1.11:.9)
   g.ring(p.x,p.y-9,'#99fffd',breach?32:25,.24)
   g.burst(p.x,p.y-9,'#abf6ff',13,124,'droplet',-1.57,3.94,299,2,.39)
   g.burst(p.x,p.y-9,'#ffad5c',5,71,'glint',0,TAU,48,2,.24)
@@ -119,7 +119,7 @@ export function swimStep(g:Game,f:Frame,dt:number){
       p.vy=dy*506
       p.rammed.clear();p.inv=Math.max(.241,p.inv)
       p.dashBuffer=p.jumpBuffer=0
-      g.sound('dash',p.x,.61,1.32);g.sound('splash',p.x,.39,1.14)
+      g.sound('dash',p.x,.61,1.32);g.sound('splash.rush',p.x,.39,1.14)
       g.ring(p.x,p.y-8,'#ffc282',24,.22);g.vibrate(.22,45)
     }else{
       const speed=has(s,'kite')?223:197

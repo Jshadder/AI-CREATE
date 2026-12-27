@@ -18,7 +18,7 @@ for item in (source, game):
     if b'.__dv=' in code or b'sourceMappingURL=data:' in code:
         raise SystemExit('Expected a production build. Run npm run verify.')
     if item == game:
-        assert b'window.__res=' in code and code.count(b'type="audio/mpeg"') == 18
+        assert b'window.__res=' in code and code.count(b'type="audio/mpeg"') == len(list((root/'game/assets/snd').glob('*.mp3')))
         assert b'type="application/json"' in code
     else:
         assert b'window.__res=' not in code
@@ -53,7 +53,7 @@ for folder in ('src','tools','tests','game/assets','docs'):
     for file in sorted((root/folder).rglob('*')):
         if not file.is_file() or file.name.startswith('.') or '__pycache__' in file.parts:
             continue
-        if file.suffix.lower() not in {'.md','.json','.py','.ts','.html','.cjs','.mjs','.route','.txt','.webp','.png','.jpg','.woff','.mp3'}:
+        if file.suffix.lower() not in {'.md','.json','.py','.ts','.html','.cjs','.mjs','.route','.txt','.webp','.png','.jpg','.woff','.mp3','.wav'}:
             raise RuntimeError('Unexpected file in project: '+str(file))
         project.append((file.relative_to(root).as_posix(),file))
 for name in ['README.md','Play.py','game/index.html','.gitignore','package.json','package-lock.json','tsconfig.json']:

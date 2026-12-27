@@ -3,6 +3,7 @@
 import {readFileSync as read, writeFileSync, mkdirSync,linkSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {spawnSync} from 'node:child_process'
+import {baseCue,decodeSamples,mixTake} from '../src/acoustics.ts'
 import {makeWave} from '../src/foley.ts'
 import {clamp} from '../src/math.ts'
 import type {AudioEvent} from '../src/model.ts'
@@ -28,14 +29,15 @@ for(let i=0;i<list.length;i++){
   }
 }
 const samples=length*sampleRate/frameRate,frames=new Float32Array(samples*2)
+const field=decodeSamples(Uint8Array.from(read('game/assets/fx/field.wav')).buffer)
 const voices=new Map<string,Float32Array>()
 const last:Record<string,number>={}
 for(const [index,t,e] of audio){
   const k=e.name
   const n=Math.floor((offsets[index]*2+t)*sampleRate/120)
-  if(last[k]!==undefined&&n-last[k]<(k==='step'?.058:.027)*sampleRate)continue
+  if(last[k]!==undefined&&n-last[k]<(k.startsWith('step')?.058:.027)*sampleRate)continue
   last[k]=n
-  if(!voices.has(k))voices.set(k,makeWave(k))
+  if(!voices.has(k))voices.set(k,mixTake(k,makeWave(baseCue(k)),field))
   const sample=voices.get(k)!
   const step=24000/sampleRate*clamp(e.pitch??1,.55,1.7)
   const pan=clamp((e.pan||0)*.63,-1,1)

@@ -53,7 +53,7 @@ const ready=new Promise((yes,no)=>{
    })
    console.log('Production game with a standard controller',check,songs)
    assert.equal(check.dev,false)
-   assert(check.secure&&check.opened&&check.seconds>0&&songs.includes('quay.mp3'))
+   assert(check.secure&&check.opened&&check.seconds>0&&songs.includes('promise.mp3'))
    await p.reload();await start();await tap(0)
    await p.waitForTimeout(680);await tap(9)
    const later=await p.evaluate(()=>JSON.parse(localStorage.getItem('vespers.cn.v1.slot0'))?.seconds)
