@@ -13,7 +13,7 @@ import { avatar,enemies } from './actors.ts'
 import { castArea,particles } from './battlepaint.ts'
 import { R,TEXELS,rect,radial,gradient,glow,ring } from './draw.ts'
 
-export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foreground?:Ctx){
+export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foreground?:Ctx,player?:(c:Ctx,t:number)=>void){
   if(c.canvas.width!==W*density||c.canvas.height!==H*density){
     c.canvas.width=W*density;c.canvas.height=H*density
   }
@@ -64,7 +64,8 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   enemies(c,g,t,cx,cy)
   loopedShadow(c,g,t,cx,cy)
   renewal(c,g,true)
-  if(p.swim)paintFish(c,g,t)
+  if(player)player(c,t)
+  else if(p.swim)paintFish(c,g,t)
   else avatar(c,g,t)
   renewal(c,g,false)
   castArea(c,g,t,false)

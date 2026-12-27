@@ -23,7 +23,7 @@ export function ngPlus(s:Save,slot:number,mode:Difficulty):Save{
   const r = fresh(slot,mode,s.plus+1)
   r.inventory=[...s.inventory];r.bestiary={...s.bestiary};r.rank={...s.rank}
   r.weapon=s.weapon;r.art=s.art;r.reserve=[...s.reserve];r.charms=s.charms.slice(0,2);r.level=s.level;r.xp=s.xp
-  r.endings=[...s.endings];r.events=s.events.filter(event=>event.startsWith('coda/'))
+  r.endings=[...s.endings];r.events=s.events.filter(event=>event.startsWith('coda/')||event.startsWith('nocturne/5/'))
   r.savedHP=hpMax(r);r.savedMP=mpMax(r)
   return r
 }

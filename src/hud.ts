@@ -114,12 +114,12 @@ function bossBar(ui:Stage){
   windNotice(ui,b)
   c.restore()
 }
-function bloodMarks(ui:Stage,cx:number,cy:number){
-  const g=ui.g,c=ui.view
+export function bloodMarks(ui:Stage,cx:number,cy:number,g=ui.g,vitals=ui.vitals){
+  const c=ui.view
   if(!ui.settings.bar||g.travel)return
   for(const m of g.mobs){
     if(m.boss||m.hp>=m.maxHP||m.dead||m.hp<=0)continue
-    const meter=ui.vitals.enemies.get(m)
+    const meter=vitals.enemies.get(m)
     const vet=m.spawn.veteran
     const x=R(m.x-cx),y=R(meterLine(m)-cy)
     if(!meter||x<0||x>W||y<3||y>H-3)continue

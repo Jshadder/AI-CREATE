@@ -88,7 +88,7 @@ export function relic(ui:Stage){
     measureStats(c,values.slice(0,4),219,177,208,16)
   }else if(k==='moon'){
     brush(c,'「我敲一下，你还肯接吗？」',mx,178,10.3,col,'center',211,.21)
-    text(c,s.flags.safeHarbor?'表针又开始走了。':'从遗物室往西，去双闸找绯。',mx,194,8.4,C.silver,'center')
+    keyText(c,'旅途手记  ·  {more} 体验绯的前夜',pad,mx,194,8.4,C.silver,'center')
   }else if(kind==='charm'){
     const left=slots(s)-s.charms.length
     for(let i=0;i<slots(s);i++)diamond(c,mx+18*(i-(slots(s)-1)*.5),177,4.1,i<s.charms.length?C.rim:'#070a1e',C.gold,.7)

@@ -179,11 +179,41 @@ function relief(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,h:number){
   rect(c,x+1,bottom-3,w-2,1,cap)
   rect(c,x+1,bottom-2,w-2,1,p.stone)
 }
+// Wide bases use the entire block. A narrower tide gauge repeats its
+// central tracery below the brass moulding without elongating the pendulum.
+function pier(c:Ctx,r:Room,s:Surface){
+  const a=images.colonnade
+  const i=r.zone==='quay'?0:r.zone==='reef'?1:r.zone==='foundry'?2:r.zone==='palace'?3:r.zone==='deep'?4:5
+  const {x,y,w,h}=s
+  const tx=(i*256+23)*a.width/1536,tw=210*a.width/1536
+  const ty=35*a.height/1024,th=948*a.height/1024
+  const len=Math.max(1,R(w/(h*.287))),unit=w/len
+  const water=r.zone==='palace'
+  c.save();clipRect(c,x,y,w,h)
+  c.imageSmoothingEnabled=true
+  c.imageSmoothingQuality='high'
+  for(let j=0;j<len;j++){
+    const xx=x+R(unit*j),width=R(unit*(j+1))-R(unit*j)
+    const over=width*.037
+    const dh=Math.min(h,width*4.62)
+    const part=(from:number,section:number,top:number,height:number)=>{
+      c.drawImage(a,tx,ty+th*from,tw,th*section,xx-over,top,width+2*over,height)
+    }
+    if(dh<h-2){
+      part(.62,.367,y+dh*.51,h-.51*dh)
+      part(0,.567,y,dh*.567)
+    }else part(0,1,y,h)
+    rect(c,xx,y+3,width,h-3,gradient(c,xx,y+3,xx,y+h,'#06051923',water?'#0c215763':'#03133121','#02072180'))
+  }
+  ln(c,x,y+.47,x+w,y+.47,pal[r.zone].top,.95)
+  c.restore()
+}
 export function staticSurface(c:Ctx,r:Room,s:Surface){
   const p=pal[r.zone],rand=rnd(seed(s.id))
   const {x,y,w,h}=s
   const metal=r.zone==='foundry'||r.zone==='tower'
   if(s.kind==='floor'||s.kind==='stone'){
+    if(s.kind==='stone'&&h>=68&&images.colonnade)return pier(c,r,s)
     c.save();clipRect(c,x,y,w,h)
     masonry(c,p,x,y,w,h,rand)
     if(h>27){

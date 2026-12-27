@@ -61,7 +61,7 @@ export function mobFrame(m:Mob){
   if(a==='idle'&&m.kind!=='mimic')return m.kind==='crab'?Math.floor(m.age*2)%2:0
   return 0
 }
-function shadow(c:Ctx,g:Game,x:number,y:number,w:number) {
+export function shadow(c:Ctx,g:Game,x:number,y:number,w:number) {
   const floor=floorAt(g.list,x,y,132)
   if(!floor)return
   const d=sat(1-(floor.y-y)/150)

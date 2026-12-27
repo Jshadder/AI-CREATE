@@ -177,7 +177,47 @@ function glass(c:Ctx,g:Game,p:Platform,t:number){
     polygon(c,[X-4,Y-1,X,Y+1.45,X+4,Y-1,X,Y+3.1],'#fffcce','#702517',.36)
   }
 }
+function spray(c:Ctx,g:Game,p:Platform,t:number){
+  const {x,y,w}=p
+  const left=g.pulses[p.key!]||0
+  const a=p.active?1:.54
+  c.save()
+  for(let i=0;i<11;i++){
+    const f=i/10
+    const u=mod(t*(.67+.12*Math.cos(i))+Math.sin(i*8.55),1)
+    const X=snap(x+f*w),Y=snap(y+(p.active?3+Math.sin(i*3.2)*1.36:(u-.38)*31))
+    const h=p.active?6+3*Math.sin(f*3.14):3+Math.sin(i*11)*1.3
+    c.globalAlpha=a*(p.active?1:Math.sin(Math.PI*u))
+    if(p.active){
+      const yy=y+4+Math.cos(i*11)*1.67
+      ellipse(c,X,yy,4.44,h*.67,'#309cca9e')
+      ellipse(c,X,yy+1.6,2.48,h*.37,'#8edefb91')
+      ln(c,X-1,yy+h*.46,X+1.18,yy+h*.46,'#c4f1ffb1',.78)
+      continue
+    }
+    polygon(c,[X,Y-h,X+h*.51,Y-1,X+h*.48,Y+h*.32,X,Y+h*.52,X-h*.52,Y,X-h*.3,Y-h*.58],
+      gradient(c,X-h*.5,Y,X+h*.5,Y,'#c7ffff','#31abc7','#1776b1','#a3edf6'),'#adffff',.44)
+    ln(c,X-h*.26,Y-h*.32,X-h*.23,Y,'#f4ffff',.85)
+  }
+  c.globalAlpha=1
+  if(p.active){
+    const flash=left<1?.68+Math.cos(left*19)*.21:1
+    c.globalAlpha=flash
+    part(c,'tide',x,y,w,12,.91)
+    rect(c,x,y,w,7,gradient(c,x,y,x,y+7,'#fbffd9','#84e6ff9e','#289df53a','#2752ac00'))
+    ln(c,x,y,x+w,y,'#feffef',1.35)
+    for(let i=0;i<4;i++)star(c,x+mod(t*17+i*w*.25,w),y,.88+1.8*Math.sin(i*2+t*4)**2,'#fffade',t)
+  }else{
+    for(let i=0;i<w;i+=5)ln(c,x+i,y,x+i+2.5,y,'#bcffffac',.69)
+  }
+  for(const X of [x,x+w]){
+    diamond(c,X,y,p.active?3.69:2.74,p.active?'#fffbd3':'#11426d','#bafaff',.67,1.46)
+    glow(c,X,y,11,'#5df5ff',p.active?.79:.47)
+  }
+  c.restore()
+}
 export function machine(c:Ctx,g:Game,p:Platform,t:number){
+  if(p.style==='droplet'){spray(c,g,p,t);return true}
   if(p.rupture&&!p.active&&p.breakable!=='ram'){
     fracture(c,g,p,ctx=>p.kind==='glass'?glass(ctx,g,p,t):gate(ctx,g,{...p,active:true},t))
     return true

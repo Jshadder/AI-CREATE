@@ -1,3 +1,4 @@
+import {readWatch} from './nightwatch.ts'
 import type {Stage} from './ui.ts'
 export {pause} from './intermission.ts'
 import type {Species,BossKind} from './model.ts'
@@ -231,7 +232,11 @@ export function journal(ui:Stage){
       place(ui,s.known[k]||v?bosses[k].name:'？？？',v?v.toFixed(1)+' 秒':'—',252,106+i*Math.min(15.36,116/(entries.length-1)),197)
     }
   }
-  ui.foot((p.tab===1&&s.records.length?'{ok} 展开    ':'')+'{back} 返回','{prev} {next} 切换分类')
+  if(s.flags.twin){
+    ui.onMore=()=>{ui.push('tickets',{index:readWatch(s).start});ui.click('page')}
+    ui.hit(87,243,131,27,ui.onMore)
+  }
+  ui.foot((p.tab===1&&s.records.length?'{ok} 展开    ':'')+'{back} 返回','{prev} {next} 切换分类'+(s.flags.twin?'       {more} 绯的前夜':''))
 }
 function rotatePose(k:Species,move:number,time:number){
   const t=mod(time,3.55)

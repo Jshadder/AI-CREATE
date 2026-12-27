@@ -116,9 +116,9 @@ export async function startStudio(){
         paintNext()
       }
     }
-    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company]=await Promise.all(
-      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company'].map(n=>createImageBitmap(images[n])))
-    const pages={gestures,bestiary,bossFrames,company}
+    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade]=await Promise.all(
+      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade'].map(n=>createImageBitmap(images[n])))
+    const pages={gestures,bestiary,bossFrames,company,colonnade}
     artist?.postMessage({kind:'init',atlas,masonry,craft,pages},[atlas,masonry,craft,...Object.values(pages)])
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}

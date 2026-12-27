@@ -576,13 +576,16 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
     }
     if(kind==='bell'){
       const lit=s.flags[o.value!]||g.pulses[o.value!]||a>0
-      const color=o.style==='silver'?'#e4d8ff':'#ffd683'
+      const asleep=o.style==='sleep'||o.style==='single'&&((o.value==='west')===!!s.flags.crossedWest)
+      const color=asleep?'#6d87b1':o.style==='silver'?'#e4d8ff':'#ffd683'
       leash(c,x,Math.max(0,cy-5),y-17,2.96,.88)
       glow(c,x,y,lit?42:26,color,lit?.82:.4)
       c.save();c.translate(x,y-24);c.rotate(a*Math.sin(t*17)*.48)
       sprite(c,'objects3',0,41)
+      if(asleep)sprite(c,'objects3',0,41,1,1,'#252948',.69)
       if(o.style==='silver')sprite(c,'objects3',0,41,1,1,'#d7e5ff',lit?.31:.57)
-      star(c,0,24,3.8+wave,color);c.restore()
+      if(!asleep)star(c,0,24,3.8+wave,color)
+      c.restore()
     }
     if(kind==='sign'){
       rect(c,x-2,y-30,5,30,p.ink)

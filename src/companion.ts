@@ -1,13 +1,13 @@
 import type {Game} from './game.ts'
 import type {Mob} from './model.ts'
-import {atk,has} from './catalog.ts'
+import {atk,has,mpMax} from './catalog.ts'
 import {approach,clamp,sign,smooth,lerp,TAU} from './math.ts'
 import {floorAt} from './physics.ts'
 import {hurtMob} from './combat.ts'
 
 // Her shadow follows actual footprints. It has no collider, doesn't set
 // off panels, take loot, divert targets or rescue the hero from a fall.
-interface Foot {x:number;y:number;face:number;ground:boolean;time:number;speed:number}
+interface Foot {x:number;y:number;face:number;ground:boolean;time:number;speed:number;vy:number}
 export interface Answer {
   time:number;x:number;y:number;toX:number;toY:number;d:number
   target?:Mob;power:number;fromX:number;fromY:number
@@ -84,7 +84,7 @@ function reply(g:Game,a:Partner,dt:number){
   a.d=h.d
   a.x=lerp(h.fromX,h.toX,u)
   a.y=lerp(h.fromY,h.toY,u)-Math.sin(u*Math.PI)*Math.min(31,Math.abs(h.fromX-h.toX)*.119)
-  a.cel=t<.092?4:t<.19?5:t<.393?6:t<.476?4:2
+  a.cel=t<.068?32:t<.131?25:t<.193?17:t<.277?33:t<.385?26:t<.473?27:31
   a.ground=t<.05||t>.194
   if(t>=beat&&before<beat){
     g.sound('knock',h.toX,.86,1.036)
@@ -92,6 +92,10 @@ function reply(g:Game,a:Partner,dt:number){
     const m=h.target
     if(m&&!m.dead&&Math.abs(m.x-a.x)<60&&Math.abs(m.y-m.h*.48-(a.y-20))<26){
       const q=hurtMob(g,m,h.power,h.d,'partner',false,false,m.x,m.y-m.h*.48)
+      if(q&&a.mode==='charm'&&g.s.events.includes('nocturne/5/7')){
+        const gain=Math.min(5,mpMax(g.s)-g.p.mp)
+        if(gain>0){g.p.mp+=gain;g.gainNumber(g.p.x,g.p.y-51,Math.ceil(gain),'mp')}
+      }
       if(q&&!g.s.flags.paired){
         g.turnOn('paired')
         g.pop(clamp(m.x-h.d*46,g.camera.x+23,g.camera.x+457),Math.min(a.y-46,m.y-m.h-19),'合击','#ffcd97',9.1,-h.d*6)
@@ -102,9 +106,10 @@ function reply(g:Game,a:Partner,dt:number){
   if(t>=.589)a.strike=null
 }
 
+export const leapCel=(vy:number)=>vy< -348?16:vy< -239?17:vy< -103?18:vy<82?19:vy<202?20:vy<326?21:22
 function walk(g:Game,a:Partner,dt:number){
   const p=g.p,feet=a.feet
-  const snap={x:p.x,y:p.y,face:p.face,ground:p.grounded,time:g.time,speed:p.vx}
+  const snap={x:p.x,y:p.y,face:p.face,ground:p.grounded,time:g.time,speed:p.vx,vy:p.vy}
   feet.push(snap)
   while(feet.length>1&&feet[1].time<=g.time-.315)feet.shift()
   if(a.strike)return
@@ -135,9 +140,9 @@ function walk(g:Game,a:Partner,dt:number){
   if(f.ground&&!a.ground)a.land=.08
   a.ground=f.ground;a.land=Math.max(0,a.land-dt)
   if(!f.ground){
-    a.cel=5;a.d=Math.abs(v)>.53?sign(v):f.face
+    a.cel=leapCel(f.vy);a.d=Math.abs(v)>.53?sign(v):f.face
   }else if(a.land>0){
-    a.cel=4
+    a.cel=23
   }else if(Math.abs(v)>dt*24){
     a.d=sign(v)
     a.cel=8+Math.floor(a.pace*8)

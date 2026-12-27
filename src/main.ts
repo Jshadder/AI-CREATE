@@ -13,6 +13,8 @@ import {startStudio,prefetch,prepStats} from './prepare.ts'
 import {hud} from './hud.ts'
 import {recital,recap,interval,counter} from './recital-paint.ts'
 import {RecitalGame} from './recital.ts'
+import {path,itinerary} from './westbank.ts'
+import {watchScreen,paintFei,stubs} from './nightpaint.ts'
 import {studyScreen} from './studypaint.ts'
 import {training} from './mirrorpaint.ts'
 import {Touchpad} from './touch.ts'
@@ -28,7 +30,7 @@ import {fresh,defaults} from './save.ts'
 
 declare const __DEV__:boolean
 const paint:Record<View,(ui:Stage)=>void>={
-  training,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
+  training,tickets:stubs,watch:watchScreen,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
   story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
   settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
   pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
@@ -50,14 +52,17 @@ function chooseMusic(ui:Stage){
   }
   if(p.memory){theme='promise';movement=p.memory.movement}
   if(p.view==='music'){theme=scores[p.index];movement='full'}
-  const dim=!g||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
+  if(p.view==='tickets'){theme='solitude';movement='visitor'}
+  if(p.watch){theme='solitude';movement=p.watch.movement}
+  const dim=!g||p.watch||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
   if(p.view==='music'&&p.index!==ui.musicCursor){
     ui.musicCursor=p.index
     ui.trackAt=ui.t+.115
   }
   if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full,movement)
   const outdoor=!p.memory&&p.view!=='music'&&p.view!=='story'&&p.view!=='credits'&&p.view!=='recap'
-  ui.audio.air?.request(ui.settings,outdoor?g?.room:undefined,!!g?.p.swim,
+  ui.audio.air?.request(ui.settings,outdoor?(p.watch?.g??g)?.room:undefined,!p.watch&&!!g?.p.swim,
+    p.watch?p.watch.book?.25:.84:
     g?.fight?.32:g?.lockScore?.39:p.view==='play'?1:p.view==='dialogue'?.78:.55)
   if(!g)return
   if(g.boss&&!g.fight&&!g.victory&&!g.boss.dead){
@@ -70,7 +75,7 @@ function chooseMusic(ui:Stage){
   }
 }
 const playBackdrop=new Set<View>(['play','dialogue','pause','interval','get','death'])
-const animated=new Set<View>(['play','training','etude','title','recap','music','bind','dialogue','story','credits','get','death'])
+const animated=new Set<View>(['play','training','etude','watch','title','recap','music','bind','dialogue','story','credits','get','death'])
 function performanceError(e:unknown){
   console.error(e)
   const el=document.getElementById('start')!
@@ -100,6 +105,12 @@ export class App {
   warm() {
     const g=this.g
     if(!g||!this.ui.loaded)return
+    const page=this.ui.top
+    if(page.view==='tickets'||page.watch){
+      const index=page.watch?page.watch.leg+1:page.index
+      if(index<itinerary.length&&this.frameNo%7===0)prefetch(path[itinerary[index]].room)
+      return
+    }
     if(this.lastId!==g.room.id){
       this.pending=[]
       this.lastId=g.room.id
@@ -128,7 +139,7 @@ export class App {
     input.poll()
     if(!ui.inField)this.touch.clear()
     if(input.edges&Key.full){ui.fullScreen();input.edges&=~Key.full}
-    const drill=ui.top.rehearsal||ui.top.etude
+    const drill=ui.top.rehearsal||ui.top.etude||ui.top.watch
     if(drill){
       this.accumulator+=dt*ui.settings.slow*(drill.slow?.5:1)
       this.steps=0
@@ -136,6 +147,12 @@ export class App {
         const frame=input.frame()
         if(tapped(frame,'menu')){ui.back();this.accumulator=0;break}
         drill.step(frame)
+        if(ui.top.watch?.finished){
+          const special=ui.top.watch.bits===7
+          ui.pop();this.accumulator=0
+          ui.message=special?'三张船票已归还。渡船靠岸后，绯的追击可恢复 5 点共鸣。':'绯的前夜已记录。随时可以回去找其余船票。'
+          ui.messageTime=3.75;break
+        }
         this.accumulator-=DT;this.steps++
       }
       const g=drill.g,v=g.controller
@@ -191,7 +208,10 @@ export class App {
       text(c,'点亮航灯    '+Math.floor(100*q)+'%',240,242,7.6,C.gold,'center')
       return
     }
-    if(v==='etude'&&ui.top.etude){
+    if(v==='watch'&&ui.top.watch){
+      const w=ui.top.watch
+      if(!w.book)paintLevel(ui.world,w.g,density,c,(ctx,t)=>paintFei(ctx,w,t))
+    }else if(v==='etude'&&ui.top.etude){
       const stage=ui.top.etude
       paintLevel(ui.world,stage.g,density,c)
     }else if(ui.game&&playBackdrop.has(v)){
@@ -204,7 +224,7 @@ export class App {
       this.touch.paint()
     }else {
       paint[v](ui)
-      if(v==='training'||v==='etude')this.touch.paint()
+      if(v==='training'||v==='etude'||v==='watch')this.touch.paint()
     }
     c.restore()
     if(ui.messageTime>0&&ui.message){

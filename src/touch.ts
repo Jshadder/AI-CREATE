@@ -36,7 +36,12 @@ export class Touchpad {
     this.stage.pad.touch(0)
   }
   visible({key}:Button){
-    const ui=this.stage,drill=ui.top.rehearsal||ui.top.etude,s=drill?.g.s??ui.s
+    const ui=this.stage,drill=ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    if(ui.top.watch){
+      if(ui.top.watch.book)return false
+      if(key==='use')return ui.top.watch.place==='reply'
+      if(key==='art')return !ui.top.watch.frozen
+    }
     if(key==='swap')return s.reserve.length>0
     if(key==='trace')return !!s.flags.trace
     if(key==='hook')return !!s.flags.thread
@@ -46,6 +51,7 @@ export class Touchpad {
   pointer(id:number,x:number,y:number,down:boolean,start:boolean){
     const ui=this.stage
     let item=this.touches.get(id)
+    if(ui.top.watch?.book){this.clear();return false}
     if(!down){
       if(!item)return false
       if(item.joy){this.stick.dx=this.stick.dy=0}
@@ -81,7 +87,7 @@ export class Touchpad {
   }
   paint(){
     const ui=this.stage,c=ui.view,a=this.stick
-    if(!ui.mobile||ui.pad.device==='pad')return
+    if(!ui.mobile||ui.pad.device==='pad'||ui.top.watch?.book)return
     c.save()
     for(const b of buttons){
       const etude=ui.top.etude,study=ui.top.rehearsal||etude
@@ -91,7 +97,7 @@ export class Touchpad {
       dot(c,b.x,b.y,b.r,h?'#795030':'#060e24')
       ring(c,b.x,b.y,b.r-.45,h?C.gold:C.silver,.87)
       ring(c,b.x,b.y,b.r-2,C.edge,.43)
-      text(c,study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':b.label):b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
+      text(c,ui.top.watch?(b.key==='art'?'表':b.key==='use'?'钟':b.key==='menu'?'退':b.key==='map'?'重':b.label):study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':b.label):b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
     }
     c.globalAlpha=.49
     const x=a.x,y=a.y
