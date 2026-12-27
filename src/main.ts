@@ -25,6 +25,7 @@ import {titleScreen,slotsScreen,newScreen,fileScreen,confirmScreen,musicScreen} 
 import {mapScreen,warpScreen} from './chart.ts'
 import {cinema,dialogue,relic,finalChoice,death,credits} from './scenes.ts'
 import {pause,system,inventory,replace,shop,journal,codex,manual} from './workshop.ts'
+import {checkScreen} from './padpaint.ts'
 import {options,controls} from './options.ts'
 import {kindOf,storeItems} from './catalog.ts'
 import {fresh,defaults} from './save.ts'
@@ -33,7 +34,7 @@ declare const __DEV__:boolean
 const paint:Record<View,(ui:Stage)=>void>={
   training,tickets:stubs,watch:watchScreen,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
   story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
-  settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
+  padcheck:checkScreen,settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
   pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
 }
 const scores=Object.keys(score) as Music[]
@@ -75,7 +76,7 @@ function chooseMusic(ui:Stage){
     if(r.boss&&!g.s.flags[r.boss])ui.audio.anticipate(battleTheme(r.boss))
   }
 }
-const playBackdrop=new Set<View>(['play','dialogue','pause','interval','get','death'])
+const playBackdrop=new Set<View>(['padcheck','play','dialogue','pause','interval','get','death'])
 const animated=new Set<View>(['play','training','etude','watch','title','recap','music','bind','dialogue','story','credits','get','death'])
 function performanceError(e:unknown){
   console.error(e)
@@ -175,7 +176,8 @@ export class App {
       this.accumulator=0
       const frame=input.frame()
       if(frame.press||frame.release)ui.changed=true
-      ui.menu(frame,dt)
+      if(ui.top.deviceTest)ui.top.deviceTest.step(ui,frame,dt)
+      else ui.menu(frame,dt)
     }
     if(ui.game){
       const g=ui.g

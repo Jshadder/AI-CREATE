@@ -21,8 +21,9 @@ import {equip,hpMax} from './catalog.ts'
 import type {Print} from './finals.ts'
 import type {NightWatch} from './nightwatch.ts'
 import type {Etude} from './etude.ts'
+import type {PadCheck} from './padcheck.ts'
 import type {Rehearsal} from './rehearsal.ts'
-export type View='tickets'|'watch'|'etude'|'training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
+export type View='padcheck'|'tickets'|'watch'|'etude'|'training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
 export class Page {
   view:View
   age=0
@@ -34,6 +35,7 @@ export class Page {
   key=''
   lines:Line[]=[]
   memory?:Memory
+  deviceTest?:PadCheck
   rehearsal?:Rehearsal
   etude?:Etude
   watch?:NightWatch

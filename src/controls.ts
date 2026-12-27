@@ -43,7 +43,10 @@ const glyphs = {
 }
 export type Device='key'|'pad'|'touch'
 export function layout(id:string, pref:ControlPrefs['glyphs']){
-  return pref==='auto'?(/dualshock|dualsense|playstation|054c|sony|wireless controller/i.test(id)?'ps':/joy-con|nintendo|057e|switch/i.test(id)?'switch':'xbox'):pref
+  if(pref!=='auto')return pref
+  if(/joy-con|nintendo|057e|switch/i.test(id))return 'switch'
+  if(/xbox|xinput|045e|microsoft/i.test(id))return 'xbox'
+  return /dualshock|dualsense|playstation|054c|sony|wireless controller/i.test(id)?'ps':'xbox'
 }
 export function padName(id:string,pref:ControlPrefs['glyphs'],index:number){
   if(index===30)return '右杆横拨'

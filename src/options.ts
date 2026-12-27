@@ -1,4 +1,5 @@
 import type { Stage } from './ui.ts'
+import {checkDevice} from './padcheck.ts'
 import {glint} from './bookwork.ts'
 import { C,text,rule,key,keyText,keyWidth,promptText,panel,header,footer,screenBase,caps,corner,pointer,current,paragraph,wrap,chip,embers,fillMeter } from './letter.ts'
 import { R,rect,stroke,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon,darken } from './draw.ts'
@@ -74,6 +75,7 @@ export function options(ui:Stage){
     item('按键设置','查看与更改','更改键盘、手柄的战斗和移动按键。菜单确认与返回保持默认。',()=>{
       ui.push('bind',{tab:input.device==='pad'?1:0})
     })
+    item('手柄试调','按键与回中','试按组合键，检查扳机与摇杆。松开左杆可以测出适合这只手柄的死区。',()=>checkDevice(ui))
     cycle('手柄图标','glyphs','自动识别设备。这里改变提示上的图标，按键仍按物理位置映射。',{auto:'自动',xbox:'Xbox',ps:'PlayStation',switch:'Switch'})
     bar('摇杆死区','dead','轻推摇杆无反应的范围。出现方向漂移时可调高。图中实时显示左右摇杆。',.08,.54,.02)
     toggle('手柄震动','vibration','支持时，在命中、格返和受击时发出不同强度的震动。')
@@ -119,7 +121,7 @@ export function options(ui:Stage){
     if(!row)return
     row.adjust(d)
     ui.changePrefs()
-    if(p.tab===0&&p.index===3&&a.vibration)input.rumble(.61,110)
+    if(p.tab===0&&p.index===4&&a.vibration)input.rumble(.61,110)
     ui.onResize()
     if(!row.sub)ui.click('cursor')
   }
@@ -217,7 +219,8 @@ export function controls(ui:Stage){
     }
   }
   text(c,'菜单用方向键选择，Enter 或下方按键确认，Esc 或右侧按键返回。',240,233,7.41,C.sub,'center',428)
-  ui.foot('{more} 重置    {ok} 更改    {back} 返回','{prev} {next} 键盘 / 手柄')
+  ui.onMap=()=>checkDevice(ui)
+  ui.foot('{map} 手柄试调    {more} 重置    {ok} 更改    {back} 返回','{prev} {next} 键盘 / 手柄')
   if(input.capture){
     darken(c,0,0,W,H,.71)
     panel(c,119,98,242,74,C.rim,.99)
