@@ -60,12 +60,14 @@ export const blocking:Record<BossKind,Sequence>={
     ],tired:[10,5,5,0]
   },
   twin:{
-    rest:[0,0,0,0,0,7,7,0],stride:[6,1,1,1],change:[5,5,7,2,9,9,8,7],
+    // Let the wrist lead the point. The fan actually opens in the
+    // preparation, and the second volley has its own draw in phase two.
+    rest:[12,12,13,13,12,13,13,12],stride:[16,17,18,19],change:[23,21,20,14,14,14,15,15,12,13],
     wind:[
-      [0,7,7,2,2,2,1],[0,1,2,2,9,9,9],[0,0,2,7,7,7,7],[1,6,0,0,1,1]
+      [12,13,14,20,20,21,21],[12,24,24,24,25,25,25],[12,13,2,7,7,7,6],[23,20,20,6,6,6]
     ],release:[
-      [8,3,4,4,4,8],[9,9,3,3,7,2],[7,9,9,8,3,0],[3,8,8,8,3,3]
-    ],tired:[5,5,5,5,0]
+      [20,22,22,22,8,23,23],[26,26,26,27,27,27,6,12],[4,4,4,4,1,23],[8,22,22,22,3,23]
+    ],tired:[5,5,23,12]
   },
   keeper:{
     rest:[0,0,0,0,2,2,0,0],stride:[1,0,6,0],change:[5,10,2,4,4,9,9,2],
@@ -119,7 +121,16 @@ export function act(m:Mob){
   if(m.stun>0)return m.stun>.26?10:5
   if(m.state==='change')return sample(seq.change,t)
   if(m.state==='wind')return sample(seq.wind[m.act],t)
-  if(m.state==='attack')return sample(seq.release[m.act],t)
+  if(m.state==='attack'){
+    if(name==='twin'&&m.act===1&&m.phase>1){
+      if(m.time<.178)return 26
+      if(m.time<.266)return 24
+      if(m.time<.34)return 25
+      if(m.time<.537)return 26
+      return 27
+    }
+    return sample(seq.release[m.act],t)
+  }
   if(m.state==='recover'){
     if(m.anim==='hurt')return sample(seq.tired,t)
     if(t<.265&&seq.release[m.act])return sample(seq.release[m.act],.92+.08*t)

@@ -63,7 +63,7 @@ function prepareCast(r:Room){
   if(!artist)return
   for(const {kind} of r.spawns){
     const boss=isBoss(kind)
-    for(let i=0;i<(boss?12:kind==='blade'?4:8);i++){
+    for(let i=0;i<(kind==='twin'?28:boss?12:kind==='blade'?4:8);i++){
       const key=kind+i,rim=boss?.39:.264
       if(!hasPose(key,rim))castQueue.set(key,rim)
     }

@@ -54,6 +54,7 @@ export function answer(g:Game,m:Mob|undefined,cause:'sword'|'parry'|'dodge'){
   if(!m||m.dead||m.safe>0||g.victory)return
   if(m.kind==='twin'){
     if(cause==='parry'&&!g.s.flags.answered){
+      m.lastParry=m.age
       g.turnOn('answered')
       g.callout={text:'绯　「还记得啊。」',time:1.55}
       g.sound('pairKnock',m.x,.71)
@@ -121,7 +122,7 @@ function walk(g:Game,a:Partner,dt:number){
   while(feet.length>1&&feet[1].time<=g.time-.315)feet.shift()
   if(a.strike)return
   if(g.room.id==='breakwater'&&p.x<146&&a.age<8&&a.x>140){
-    a.cel=a.age<1.6?2:Math.floor(a.age*2.4)%2
+    a.cel=a.age<.332?53:a.age<.716?54:a.age<1.6?2:Math.floor(a.age*2.4)%2
     return
   }
   const f=feet[0]

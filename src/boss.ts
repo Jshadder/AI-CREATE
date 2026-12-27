@@ -320,7 +320,9 @@ function launch(g:Game,m:Mob,b:BossKind){
       break
     case 'twin':
       if(act===0||act===3){
-        g.sound(act===3&&hard?'pairKnock':'knock',m.x,.75)
+        // The second tap belongs to the active echo. Scheduling it in
+        // wall-clock audio would play through a pause or a successful parry.
+        g.sound('knock',m.x,.75)
         m.next=act===3?.252:.4;m.vx=d*(act===0?431:297);m.contact=1
         closeHit(g,m,84,36,0,.068,.157,true,'duel')
       }else if(act===1){

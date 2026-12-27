@@ -4,6 +4,8 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {foil} from './fencing.ts'
+import {beat} from './companion.ts'
 import {waveBell,sing,kindle} from './songpaint.ts'
 import {missile,brokenMissile} from './ordnance.ts'
 import {torrent,maelstrom,redLine,spireFor} from './spires.ts'
@@ -156,8 +158,17 @@ function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
   if((k==='shade'||k==='dancer')&&r.line){
     const q=r.line,u=sat(r.age/r.delay),f=r.age<r.delay?2:3
     const px=R(q.x2+r.dir*5*u)
-    sprite(c,(k==='dancer'?'prima':'twin')+f,px,q.y2,r.dir,1,'#f898c3',.22+.56*u)
-    if(k==='dancer'){
+    if(k==='shade'){
+      // This is her unmasked thrust from the breakwater. It arrives
+      // from the other side of the player, where an ally used to land.
+      const wait=r.delay-r.age
+      const id=wait>beat*1.62?32:wait>beat?25:wait>0?33:26
+      const span=Math.max(0,1-wait/beat)
+      const dx=px+r.dir*(wait>0?0:36*sat(span-1))
+      sprite(c,'fei'+id,dx,q.y2,r.dir,1,undefined,.24+.32*u)
+      sprite(c,'fei'+id,dx,q.y2,r.dir,1,'#ff7386',.43*u)
+    }else{
+      sprite(c,'prima'+f,px,q.y2,r.dir,1,'#f898c3',.22+.56*u)
       for(const d of [-1,1])ln(c,px+d*28,-10,px+d*14,q.y2-34,'#ffbfa0bf')
       sprite(c,'prima'+f,px,q.y2,r.dir,1,undefined,.41*u)
     }
@@ -177,7 +188,8 @@ function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
   const art=spireFor(r,k)
   if(art){torrent(c,r,art,u,t,fine);return}
   c.save();c.globalAlpha=.34+.66*sat(v*2.15)
-  if(slash)monsterEdge(c,r.dir===1?x+4:x+w-4,yy,k==='hookslash'?-.12:0,r.dir,w-6,h*.64,u,col,w>75)
+  if(slash&&r.origin?.kind==='twin')foil(c,r,u,fine)
+  else if(slash)monsterEdge(c,r.dir===1?x+4:x+w-4,yy,k==='hookslash'?-.12:0,r.dir,w-6,h*.64,u,col,w>75)
   else if(k==='shock'||k==='hymn'){
     const radius=w*.5
     c.globalAlpha*=.64

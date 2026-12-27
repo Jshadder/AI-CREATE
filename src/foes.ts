@@ -46,9 +46,12 @@ export function enemyShot(g:Game,m:Mob,tx:number,ty:number,speed:number,kind='or
 export function arc(g:Game,m:Mob,n:number,a:number,span:number,speed:number,kind:string,props:Partial<Shot>={},x=m.x,y=m.y-m.h*.55){
   for(let i=0;i<n;i++){
     const t=n===1?a:a+span*(i/(n-1)-.5)
-    enemyShot(g,m,x+Math.cos(t)*100,y+Math.sin(t)*100,speed,kind,props,x,y)
+    const q=enemyShot(g,m,x+Math.cos(t)*100,y+Math.sin(t)*100,speed,kind,props,x,y)
+    // One cue per release. Delayed waves should neither stack on the
+    // initial shot nor be audible after a phase change clears the volley.
+    if(i===0&&q.delay>0)q.volley=true
   }
-  g.sound('shoot',x,.54)
+  if((props.delay??0)<=0)g.sound('shoot',x,.54)
 }
 export function closeHit(g:Game,m:Mob,reach:number,h:number,yOffset=0,delay=0,duration=.122,parryable=true,name='slash',scale=1){
   const left=m.face>0?m.x-7:m.x-reach

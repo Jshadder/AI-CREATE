@@ -9,6 +9,7 @@ import {valuables} from './loot.ts'
 import {fallen} from './afterfall.ts'
 import {farewell,secondWind} from './epitaph.ts'
 import {act} from './acting.ts'
+import {partnerEcho} from './fencing.ts'
 import {attackPath,parrySign} from './omens.ts'
 import {bestiary} from './bestiary.ts'
 import {ribbons} from './ribbon.ts'
@@ -128,7 +129,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true
   for(const m of g.mobs){
     if(m.dead&&!m.boss||m.x<cx-90||m.x>cx+W+90||m.y<cy-23||m.y>cy+H+112)continue
     const def=monsters[m.kind]
-    const f=mobFrame(m)
+    const f=m.kind==='twin'&&g.bossArrival>0?g.bossArrival>.178?14:15:mobFrame(m)
     const x=snap(m.x), y=snap(m.y+(m.boss&&!m.dead&&def.fly&&m.state!=='attack'?Math.sin(t*3.5)*1.6:0))
     const d=m.kind==='eclipse'?1:m.face
     const k=m.kind+f, scale=m.spawn.veteran?1.14:1
@@ -159,6 +160,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true
       }
     }
     if(m.kind==='wisp'||m.kind==='jelly'||m.kind==='chorus')glow(c,x,y-m.h*.53,m.h*1.3,def.color,.26)
+    if(m.kind==='twin')partnerEcho(c,m,x,y,f)
     if(telegraph&&m.state==='wind'&&m.glow>0)attackPath(c,g,m,x,y,t)
     figure(c,k,x,y,d,scale,m.boss?.39:.264)
     if(m.flash>0){

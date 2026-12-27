@@ -1,7 +1,7 @@
 import {meterLine} from './letterspace.ts'
 import {chordHit,invocation} from './aria.ts'
 import {breakable,scatter} from './splinters.ts'
-import {answer} from './companion.ts'
+import {answer,beat} from './companion.ts'
 import {leaveRemains,surface} from './remains.ts'
 import {strikeStart,strikeEnd} from './timing.ts'
 import {noteHit,hitGong,lessonDeflect,practiceMiss} from './cadence.ts'
@@ -355,7 +355,11 @@ export function simulateShots(g:Game,dt:number){
     if(q.life<=0||q.age>=q.life||q.x< -64||q.x>g.room.w+64||q.y< -200||q.y>g.room.h+125){
       g.shots.splice(i,1);continue
     }
-    if(q.delay>0){q.delay-=dt;continue}
+    if(q.delay>0){
+      q.delay-=dt
+      if(q.volley&&q.delay<=0)g.sound('shoot',q.x,.54,1.08)
+      continue
+    }
     q.age+=dt;q.spin+=dt*8;q.trail-=dt
     if(q.kind==='anchor'&&q.aim&&!q.fromHero&&q.age>q.t){
       // The Warden reels the grapnel back. It is safe once he catches it.
@@ -413,7 +417,16 @@ export function simulateShots(g:Game,dt:number){
   for(let i=g.zones.length-1;i>=0;i--){
     const r=g.zones[i];if(!r)continue
     if(r.life<=0||r.age>r.life+r.delay){g.zones.splice(i,1);continue}
+    const start=r.age
     r.age+=dt
+    if(r.kind==='shade'&&r.origin?.kind==='twin'&&r.line){
+      const answerAt=r.delay-beat
+      if(start<answerAt&&r.age>=answerAt){
+        g.sound('knock',r.line.x2,.74,1.036)
+        g.particle('glint',r.line.x2,r.line.y2-31,'#ffedb6',6,beat)
+      }
+      if(start<r.delay&&r.age>=r.delay)g.sound('slash',r.line.x2,.63,1.31)
+    }
     if(r.age<r.delay)continue
     if(!r.triggered){
       if(['pillar','eruption','fire','light','smash','slashbeam','ice','black'].includes(r.kind)){

@@ -71,6 +71,7 @@ test('Every boss cue agrees with the damage sources actually created by its AI',
 })
 
 import {blocking,act} from '../src/acting.ts'
+import {company} from '../src/company.ts'
 import {bossFrames} from '../src/bossFrames.ts'
 import {frames} from '../src/frames.ts'
 import {empty} from '../src/controls.ts'
@@ -88,7 +89,7 @@ test('All 49 boss moves have authored anticipation, release and grounded end cel
     count+=seq.wind.length
     for(const list of [seq.rest,seq.stride,seq.change,seq.tired,...seq.wind,...seq.release]){
       assert(list.length>=4)
-      for(const key of list)assert(frames[k+key]||bossFrames[k+key],k+' frame '+key)
+      for(const key of list)assert(frames[k+key]||bossFrames[k+key]||company[k+key],k+' frame '+key)
     }
     for(let i=0;i<12;i++)assert((frames[k+i]||bossFrames[k+i])[6]===3,k+' missing full resolution cel '+i)
     const [, , ,h, ,oy,d]=bossFrames[k+11]
