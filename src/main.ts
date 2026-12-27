@@ -53,6 +53,9 @@ function chooseMusic(ui:Stage){
     ui.trackAt=ui.t+.115
   }
   if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full,movement)
+  const outdoor=p.view!=='music'&&p.view!=='story'&&p.view!=='credits'&&p.view!=='recap'
+  ui.audio.air?.request(ui.settings,outdoor?g?.room:undefined,!!g?.p.swim,
+    g?.fight?.32:g?.lockScore?.39:p.view==='play'?1:p.view==='dialogue'?.78:.55)
   if(!g)return
   if(g.boss&&!g.fight&&!g.victory&&!g.boss.dead){
     ui.audio.anticipate(battleTheme(g.boss.kind))

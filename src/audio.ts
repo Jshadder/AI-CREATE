@@ -1,3 +1,4 @@
+import {Air} from './atmosphere.ts'
 import {type Movement,region,startAt,fadeTime,isBattle,joinLoop} from './movements.ts'
 import {url,unpack} from './draw.ts'
 import {sat,clamp,TAU,rnd,lerp,seed,mod} from './math.ts'
@@ -57,6 +58,7 @@ interface Voice {id:Music;movement:Movement;gain:GainNode;source:AudioBufferSour
 interface EffectsVoice { end:number;gain:GainNode;source:AudioBufferSourceNode;pan?:StereoPannerNode }
 export class AudioEngine {
   ctx?:AudioContext
+  air?:Air
   master?:GainNode
   soundbus?:GainNode
   musicbus?:GainNode
@@ -103,6 +105,7 @@ export class AudioEngine {
       // The output path contains no look-ahead compressor: effects reach
       // the audio device on the frame the collision resolves.
       this.master.connect(ctx.destination)
+      this.air=new Air(ctx,this.master,this.soundbus,sheet)
       this.master.gain.value=.00001
       this.mix()
     }catch{this.support=false}

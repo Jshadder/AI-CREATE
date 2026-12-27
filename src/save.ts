@@ -5,7 +5,7 @@ import { weapons, arts, powers, charms, gear, slots, hpMax, mpMax, flaskMax, MAX
 
 export const PREFIX='vespers.cn.v1.'
 export function defaults():Settings {
-  return {...defaultControls(),vol:.8,music:.76,fx:.85,shake:.62,flash:.58,quality:'auto',scale:'fit',auto:true,aim:true,particles:1,hint:true,minimap:true,damage:true,bar:true,fps:false,pauseBlur:true,slow:1,texts:1,brightness:1,guide:true,light:false}
+  return {...defaultControls(),vol:.8,music:.76,fx:.85,ambience:.73,shake:.62,flash:.58,quality:'auto',scale:'fit',auto:true,aim:true,particles:1,hint:true,minimap:true,damage:true,bar:true,fps:false,pauseBlur:true,slow:1,texts:1,brightness:1,guide:true,light:false}
 }
 export function fresh(slot=0,mode:Difficulty='normal',plus=0):Save {
   return {

@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent / 'game'
 MIME = {'.html': 'text/html; charset=utf-8', '.png': 'image/png',
-        '.webp': 'image/webp', '.woff': 'font/woff', '.mp3': 'audio/mpeg',
+        '.webp': 'image/webp', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
         '.txt': 'text/plain; charset=utf-8'}
 
 

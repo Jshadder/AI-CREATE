@@ -18,7 +18,7 @@ for item in (source, game):
     if b'.__dv=' in code or b'sourceMappingURL=data:' in code:
         raise SystemExit('Expected a production build. Run npm run verify.')
     if item == game:
-        assert b'window.__res=' in code and code.count(b'type="audio/mpeg"') == len(list((root/'game/assets/snd').glob('*.mp3')))
+        assert b'window.__res=' in code and code.count(b'type="audio/mpeg"') == len(list((root/'game/assets').rglob('*.mp3')))
         assert b'type="application/json"' in code
     else:
         assert b'window.__res=' not in code

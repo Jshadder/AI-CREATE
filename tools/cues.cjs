@@ -54,6 +54,37 @@ run(async({at,page,tap,advance})=>{
   await advance(11,false)
   assert(await at(()=>s.flags.safeHarbor))
   await expect('window','dialogue')
+  const checkAir=async(id)=>{
+    await page.waitForFunction(id=>sound.air.current?.id===id,id,{timeout:7200})
+    const data=await at(()=>{
+      const air=sound.air,v=air.current,q=v.src,b=q.buffer
+      const a=Math.round(q.loopStart*b.sampleRate),z=Math.round(q.loopEnd*b.sampleRate)
+      let diff=0
+      for(let i=0;i<b.numberOfChannels;i++){
+        const s=b.getChannelData(i)
+        diff=Math.max(diff,Math.abs(s[z-1]-s[a-1]))
+      }
+      return {bed:v.id,duration:q.loopEnd-q.loopStart,level:air.level,sameSlope:diff,
+        n:air.memory.size,inRange:q.loopStart>0&&q.loopEnd<b.duration}
+    })
+    console.log(data)
+    assert(data.inRange&&data.n<=2&&data.sameSlope<.0003)
+  }
+  await checkAir('shore')
+  assert(await at(()=>{
+    const old=sound.air.current
+    begin('breakwater',170,222);advance(3,false)
+    return old===sound.air.current
+  }))
+  await at(()=>{begin('casting',77,222);advance(4,false)})
+  await checkAir('clock')
+  await at(()=>{begin('longcanal',245,149,140,{flags:{carp:true}});advance(6,false)})
+  await checkAir('well')
+  assert(await at(()=>sound.air.damp))
+  await at(()=>{begin('skywalk',167,222);advance(3,false)})
+  await checkAir('wind')
+  await at(()=>{u.settings.ambience=0;advance(1,false)})
+  assert(await at(()=>!sound.air.current&&!!sound.current&&sound.air.unavailable.size===0))
   assert.equal(await at(()=>sound.errors.size),0)
   console.log('PASS effects pack, overture to friendship, dialogue skip, duel, coda and rescue')
 })
