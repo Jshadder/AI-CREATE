@@ -18,10 +18,12 @@ const cases=[
   ['dash',[1,3,5,7,9,11,14,16,18,21]],
   ['heal',[1,6,12,18,24,30,35,42,51,57]],
   ['cast',[1,4,7,9,13,17,20,24,29,34]],
+  ['lunge',[17,20,23,26,29,32,35,38,41,44]],
   ['sword',[1,5,9,14,21,32,39,47,54,61,71,78,83,92,99]],
   ['low',[1,5,11,15,21,29,35,41,49,61]],
   ['needle',[1,3,5,8,13,17,22,28,36,42,51,59,65,74,83]],
   ['dive',[38,40,42,45,47,52,55,58,61,65,66,69,72,76,81]],
+  ['reeds',[1,5,9,15,21,36,39,43,50,61,69,77,88,94,104]],
   ['aerial',[20,24,26,28,31,35,38,41,48,54]],
   ['upper',[1,5,8,12,17,20,27,29,32,35]],
   ['greatAir',[14,18,21,25,28,31,36,40,45,50,57,62,64,66,70]],
@@ -43,8 +45,8 @@ run(async({at,dir,width})=>{
         g.s.flags.safeHarbor=g.s.flags.twin=true
         g.s.inventory.push('moon')
       }
-      if(mode.startsWith('great')||mode==='needle'){
-        g.s.weapon=mode.startsWith('great')?'dirge':'needle'
+      if(mode.startsWith('great')||mode==='needle'||mode==='reeds'){
+        g.s.weapon=mode.startsWith('great')?'dirge':mode==='reeds'?'reed':'needle'
         g.s.inventory.push(g.s.weapon)
       }
       if(mode==='hook'){
@@ -90,6 +92,7 @@ run(async({at,dir,width})=>{
           mode==='heal'?i<7?Key.heal:0:
           mode==='cast'?i<7?Key.art:0:
           mode==='dive'?(i<41?Key.jump:i<56?Key.attack|Key.down:0):
+          mode==='lunge'?(i<17?Key.jump:i<26?Key.attack:0):
           mode==='aerial'?(i<23?Key.jump:i<31?Key.attack|Key.up:0):
           mode==='upper'?Key.up|Key.attack:
           mode==='greatAir'?(i<18?Key.jump:i<=22?Key.attack:0):
