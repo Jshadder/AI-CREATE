@@ -36,7 +36,7 @@ function recohere(g:Game,dmg:number,m:Mob,x:number,y:number,crit:boolean){
   p.regen=0
   p.streak++;p.noteTime=1.75
   if(p.streak>s.bestChain)s.bestChain=p.streak
-  if(crit&&has(s,'thorn')){p.hp=Math.min(hpMax(s),p.hp+3);g.pop(x,y-15,'+3','#baffc7',8)}
+  if(crit&&has(s,'thorn'))g.mend(3)
   if(p.streak%5===0&&s.flags.chime){
     fireShot(g,x,y,x+p.face*52,y,309,Math.round(dmg*.75),'echo',true,'#f2dda2',{radius:14,pierce:6})
     g.sound('chord',x,.68)
@@ -269,7 +269,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   if(has(g.s,'pearl')){
     for(let i=-1;i<=1;i++)fireShot(g,p.x,p.y-24,p.x+i*39,p.y-60,219,Math.round(atk(g.s)*.57),'fish',true,'#c1fffc',{homing:7.1,radius:5.51,life:1.26,delay:(i+1)*.04})
   }
-  if(has(g.s,'seal'))p.hp=Math.min(hpMax(g.s),p.hp+6)
+  if(has(g.s,'seal'))g.mend(6)
   g.sound('parry',p.x);g.vibrate(.72,108);g.freeze(.095)
   g.shake(2.8);g.flash('#ffedb8',.19,.138)
   g.slow=Math.max(g.slow,.184)
@@ -391,7 +391,7 @@ export function simulateShots(g:Game,dt:number){
       if(r.player){
         for(const m of g.mobs)if(!m.dead&&hit(hull(m),r)){
           const ok=hurtMob(g,m,r.dmg,sign(m.x-p.x),'art')
-          if(ok&&r.kind==='hymn')p.hp=Math.min(hpMax(g.s),p.hp+2)
+          if(ok&&r.kind==='hymn')g.mend(2)
         }
         touchObjects(g,r,new Set(),true)
         r.triggered=true

@@ -7,7 +7,7 @@ import { RUN, makeBody, JUMP, move, COYOTE, BUFFER, HERO_HEIGHT, HERO_WIDTH, LOW
 import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import type { Frame } from './controls.ts'
 import { holding, tapped, Key } from './controls.ts'
-import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, flaskHeal, artPower } from './catalog.ts'
+import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, artPower } from './catalog.ts'
 import { cast, doSwing, hurtHero, onSlam, fireShot, touchObjects } from './combat.ts'
 
 export function hero(x:number,y:number,s:Save):Hero{
@@ -217,11 +217,8 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
   if(p.grounded){p.jumpGrace=COYOTE;p.wings=0;p.dashAir=false;p.dodge=0;p.lastHook='';p.air=0}
   else p.air+=dt
   if(p.drink>0&&!p.healed&&p.drink<=.195){
-    const old=p.hp;p.hp=Math.min(hpMax(s),p.hp+flaskHeal(s))
-    p.healed=true;p.vials--
-    g.sound('heal',p.x);g.pop(p.x,p.y-46,'+'+(p.hp-old),'#98ffc5',11)
-    g.burst(p.x,p.y-17,'#9bffd8',19,81,'glint',-Math.PI/2,3.8,-55,2.5,.62)
-    g.ring(p.x,p.y-21,'#92ffcd',34,.46)
+    p.healed=true
+    g.useFlask()
   }
   if(p.swing){
     p.swing.t+=dt

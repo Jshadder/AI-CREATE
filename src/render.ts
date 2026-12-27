@@ -1,3 +1,4 @@
+import {renewal} from './renewal.ts'
 import {beatCue} from './schoolpaint.ts'
 import {pools,paintFish} from './glazepaint.ts'
 import {hpMax} from './catalog.ts'
@@ -31,8 +32,10 @@ export function paintLevel(c:Ctx,g:Game){
   castArea(c,g,t,true)
   enemies(c,g,t,cx,cy)
   loopedShadow(c,g,t,cx,cy)
+  renewal(c,g,true)
   if(p.swim)paintFish(c,g,t)
   else avatar(c,g,t)
+  renewal(c,g,false)
   castArea(c,g,t,false)
   particles(c,g,false)
   if(g.rhythmEnd>g.time)beatCue(c,g,t)

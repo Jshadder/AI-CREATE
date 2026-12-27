@@ -254,13 +254,6 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
         star(c,x+Math.cos(a)*10,y-m.h-7+Math.sin(a)*3,2.86,'#ffe582',a)
       }
     }
-    if(!m.boss&&g.settings.bar&&m.hp<m.maxHP&&m.hp>0){
-      const w=Math.max(22,m.w+1),yy=y-m.h-(def.fly?14:8),xx=x-w*.5
-      rect(c,xx-1,yy-1,w+2,4,'#130d20')
-      rect(c,xx,yy,w,2,'#49263f')
-      rect(c,xx,yy,w*m.hp/m.maxHP,2,'#e65457')
-      rect(c,xx,yy,w*m.hp/m.maxHP,1,'#ffac70')
-    }
     c.restore()
   }
   for(const d of g.drops){

@@ -125,6 +125,7 @@ export class App {
     }
     if(ui.game){
       const g=ui.g
+      if(ui.playing)ui.vitals.update(g,dt)
       const vibrate=g.controller
       if(vibrate){input.rumble(vibrate.strength,vibrate.ms);g.controller=null}
       ui.audio.flush(g.sounds)

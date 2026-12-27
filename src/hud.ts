@@ -1,3 +1,4 @@
+import {combatNumber} from './figures.ts'
 import type { Stage } from './ui.ts'
 import type { Ctx } from './draw.ts'
 import { R,canvas,rect,ln,stroke,star,dot,polygon,diamond,gradient,ring,glow,ellipse,icon,clipRect,backdrop } from './draw.ts'
@@ -8,130 +9,20 @@ import { C,text,measure,wrap,rule,key,keyText,keyWidth,panel,chip,fillMeter,corn
 import { practiceHelp } from './schoolpaint.ts'
 import { mini } from './chart.ts'
 
-const badges=new Map<number,HTMLCanvasElement>()
-function locket(c:Ctx,m:number,x:number,y:number){
-  let img=badges.get(m)
-  if(!img){
-    const v=canvas(m*36,m*36)
-    v.setTransform(m,0,0,m,18*m,18*m)
-    v.imageSmoothingEnabled=true
-    for(let i=0;i<8;i++){
-      const angle=i*TAU/8
-      diamond(v,Math.cos(angle)*14,Math.sin(angle)*14,i%2?2.49:2.94,'#0e1528',C.rim,.56,1.44)
-    }
-    ring(v,0,0,14.3,'#100f21',3.84)
-    v.save()
-    v.beginPath();v.arc(0,0,13.45,0,TAU);v.clip()
-    portrait(v,'hero',-14.8,-14,30,30,true,false,.06)
-    v.restore()
-    ring(v,0,0,13.46,'#8d644b',.6)
-    img=v.canvas;badges.set(m,img)
-  }
-  c.drawImage(img,x-18,y-18,36,36)
-}
-// Only the values which can change visible pixels belong to this key.
-// Draw directly during recovery, flashing and cooldowns. During exploration
-// the portrait, text, gauges and trinkets then cost a single native blit.
-const panels=new WeakMap<Stage,{key:string,c:Ctx}>()
-function heroBar(ui:Stage) {
-  const {view:c,g,dt,s,sz}=ui,p=g.p,a=hpMax(s),b=mpMax(s)
-  // Tiny anticipatory falloff on the delayed bar keeps actual HP unambiguous.
-  ui.meter=Math.max(p.hp,lerp(ui.meter,p.hp,1-Math.exp(-dt*4.5)))
-  ui.mana=Math.max(p.mp,lerp(ui.mana,p.mp,1-Math.exp(-dt*6.2)))
-  if(p.hp<a*.25||p.spellCD>0||g.needleCool>0||g.swapTimer>0||g.trace||ui.meter-p.hp>.2||ui.mana-p.mp>.2){
-    gauges(ui,c,a,b)
-    return
-  }
-  const count=flaskMax(s),f=s.flags
-  const key=[p.hp,a,p.mp,b,s.level,s.xp,count,p.vials,s.art,cost(s),s.weapon,s.reserve.length,
-    f.drift,p.dashCooldown>0||p.dashAir&&!p.grounded&&!has(s,'lark'),f.wing,p.wings,f.thread,p.hookCD>0,
-    f.trace,f.carp&&!!g.room.pools,p.swim&&p.rushCD>0].join(',')
-  let entry=panels.get(ui)
-  if(!entry||entry.c.canvas.width!==202*sz){
-    const d=canvas(202*sz,48*sz)
-    d.setTransform(sz,0,0,sz,0,0)
-    d.imageSmoothingEnabled=true
-    entry={key:'',c:d}
-    panels.set(ui,entry)
-  }
-  if(key!==entry.key){
-    entry.c.clearRect(0,0,202,48)
-    entry.key=key
-    gauges(ui,entry.c,a,b)
-  }
-  c.drawImage(entry.c.canvas,0,0,202,48)
-}
-function gauges(ui:Stage,c:Ctx,a:number,b:number){
-  const {s,g}=ui,p=g.p
-  const t=g.animTime
-  const len=88+Math.min(29,(a-100)*.153),mpLen=63+Math.min(27,(b-68)*.295)
-  const x=39,y=13,low=p.hp/a<.25
-  c.save()
-  const col=low?'#ff9873':'#e8c386'
-  const base=gradient(c,6,8,137,8,'#040915dc','#080d1fe6','#0c172771','#0c172700')
-  rect(c,5,8,len+68,27,base)
-  for(let i=0;i<2;i++){
-    const yy=i?22:y,xx=x+(i?mpLen:len),h=i?3.7:5.55
-    polygon(c,[x-6,yy-2,xx+4,yy-2,xx+9,yy+h*.5,xx+4,yy+h+2,x-9,yy+h+2],'#0c1120','#6b4a35',.6)
-    ln(c,x-7,yy-2,xx+4,yy-2,'#c9975d',.51)
-    diamond(c,xx+4.65,yy+h*.5,1.85,C.rim,'#533826',.5,1.26)
-    diamond(c,xx+4.73,yy+h*.5,.94,i?'#8ce5ff':'#ff8176')
-    if(!i)fillMeter(c,x,y,len,h,p.hp/a,'#d12848','#ff9377','#8f1838',ui.meter/a)
-    else fillMeter(c,x,yy,mpLen,h,p.mp/b,'#2a9cd6','#ace6fc','#225c9a',ui.mana/b)
-  }
-  const mx=23,my=21
-  locket(c,ui.sz,mx,my)
-  ring(c,mx,my,15.4,col,.71)
-  ring(c,mx,my,14.34,'#e5b66c',.76,-Math.PI/2,-Math.PI/2+TAU*(s.level===MAX_LEVEL?1:s.xp/needed(s.level)))
-  if(low)glow(c,mx,my,25,'#ff4356',.3+.2*Math.sin(t*5))
-  text(c,p.hp,x+len+13,y+2.6,9.22,low?'#ffab95':C.white,'left',26,1.42)
-  text(c,'Lv. '+s.level,x+mpLen+14,23.65,6.82,C.gold,'left',31,1.18)
-  // The bottle and current art have distinct saturation when on cooldown.
-  const ny=33.8
-  const count=flaskMax(s)
-  for(let j=0;j<count;j++){
-    icon(c,'vial',x+4+j*9,ny,10.4,p.vials>j?1:.28)
-  }
-  const k=x+count*9+6
-  const art=arts[s.art],ok=p.mp>=cost(s)&&p.spellCD<=0
-  diamond(c,k+4,ny,5.5,'#080e26',ok?art.color:C.dusk,.52,1.09)
-  icon(c,s.art,k+4,ny,9.37,ok?1:.32)
-  if(p.spellCD>0)ring(c,k+4,ny,5,art.color,.83,-Math.PI/2,-Math.PI/2+TAU*(1-sat(p.spellCD/art.cd)))
-  const drift=p.dashCooldown>0||p.dashAir&&!p.grounded&&!has(s,'lark')
-  if(s.flags.drift)icon(c,'drift',k+17,ny,10.27,drift?.35:1)
-  if(s.flags.wing)icon(c,'wing',k+30,ny,10.08,p.wings?.28:1)
-  if(s.flags.thread)icon(c,'thread',k+43,ny,10.08,p.hookCD>0?.33:1)
-  if(s.flags.carp&&g.room.pools)icon(c,'carp',k+(s.flags.trace?69:56),ny,11.54,p.swim&&p.rushCD>0?.39:1)
-  if(s.flags.trace){
-    const nx=k+56
-    if(g.trace)glow(c,nx,ny,10.8,'#fd73e5',.62+.16*Math.sin(t*5))
-    icon(c,64,nx,ny,10.65,g.needleCool>0?.47:1)
-    if(g.needleCool>0)ring(c,nx,ny,5.3,'#ffe2fa',.91,-Math.PI/2,-Math.PI/2+TAU*(1-sat(g.needleCool/1.29)))
-    else if(g.trace)diamond(c,nx,ny+6,1.65,'#ffb9df')
-  }
-  if(s.reserve.length){
-    diamond(c,23,ny+3.8,6.44,'#0a1635',weapons[s.weapon].color,.53)
-    icon(c,s.weapon,23,ny+3.8,10.53)
-    if(g.swapTimer>0){
-      c.globalAlpha*=sat(g.swapTimer*4)
-      const title=weapons[s.weapon].name+'  ·  '+art.name
-      const w=measure(c,title,7.82)
-      rect(c,10,45,w+42,16,gradient(c,9,45,w+53,45,'#040918e8','#070e1ffe','#080b1700'))
-      rect(c,11,46,1,14,weapons[s.weapon].color)
-      icon(c,s.weapon,22,53,12)
-      text(c,title,32,53.5,7.82,C.vellum,'left',132,1.05)
-    }
-  }
-  c.restore()
-}
+import {heroBar} from './masthead.ts'
+import {goldwork,enamel,chasedRail,setting} from './metal.ts'
+
 function popups(ui:Stage,cx:number,cy:number){
   const {view:c,g,s}=ui
   c.save()
   for(const n of g.pops){
     const u=n.age/n.life
     c.globalAlpha=sat(4.5*(1-u))
-    const x=clamp(n.x-cx,14,W-14),y=clamp(n.y-cy-(1-(1-u)**4)*9,12,251)
-    const size=n.size*(1+Math.max(0,1-u*5)*.24)
+    const x=clamp(n.x-cx,22,W-22)
+    const floor=x<167||x>389?48:12
+    const y=clamp(n.y-cy-ease(u*2)*9,floor,241)
+    if(combatNumber(c,n.text,x,y,n.size,n.color,u,ui.settings.light))continue
+    const size=n.size*(1+Math.max(0,1-u*5)*.18)
     text(c,n.text,x,y,size,n.color,'center',118,1.48)
   }
   c.restore()
@@ -220,34 +111,56 @@ function bossBar(ui:Stage){
   const {view:c,g}=ui,b=g.boss
   if(!b)return
   const fade=g.victory?sat(g.victory):ease(g.fightTime*3)
+  const life=ui.vitals.enemies.get(b)
+  if(!life||fade<=0)return
   c.save();c.globalAlpha=fade
   const name=monsters[b.kind].name
-  rect(c,54,229,372,40,gradient(c,54,229,426,229,'#06091c00','#090918cc','#050c1dee','#090918cc','#06091c00'))
-  const x=108,y=251,w=264
-  text(c,name,240,240,10.2,C.vellum,'center',174,1.38)
-  rule(c,x-4,240,91,C.rim,true);rule(c,x+w-87,240,91,C.rim,true)
+  const x=110,y=249.75,w=260,mid=y+2.8
+  const tx=240-6*smooth(1-fade)
+  const h=5.57
+  rect(c,57,227,366,42,gradient(c,57,229,423,229,'#06091c00','#080e1d9e','#060717ec','#0a101fb6','#06091c00'))
+  caps(c,name,tx,238.49,10.26,C.vellum,'center',1.02,148)
+  const span=Math.min(103,w*.5-measure(c,name,10.3)*.5-name.length*.5-7)
   for(const d of [-1,1]){
     const xx=d<0?x:x+w
-    polygon(c,[xx,254,xx+d*19,250,xx+d*9,254,xx+d*7,257],'#c49760',C.ink,.71)
-    diamond(c,xx+d*4,254,3.68,'#94213f',C.gold,.67,1.58)
-    star(c,xx+d*3.8,253.4,2.44,'#ffcca1')
+    rule(c,d<0?xx+2:xx-span-2,238.9,span,'#daa565',true)
   }
-  fillMeter(c,x,y,w,5.37,clamp(b.hp/b.maxHP,0,1)*fade,'#d2254c','#ff8769','#791030')
-  rect(c,x+1,y+7.6,w-2,1.65,'#1e131d')
-  const balance=b.stagger>=1?'#fff5d7':'#ffbe67'
-  if(b.stagger>0)rect(c,x+1,y+7.6,(w-2)*b.stagger,1.25,balance)
-  if(b.stagger>.02)diamond(c,x+1+(w-2)*b.stagger,y+8.2,1.47,balance)
+  chasedRail(c,x,y,w,h,true)
+  enamel(c,x,y,w,h,life,ui.settings.light||ui.settings.flash<=.15,fade)
+  for(const d of [-1,1]){
+    const xx=d<0?x:x+w
+    goldwork(c,'skull',xx+d*9.77,mid,21)
+    if(life.effect>0)glow(c,xx+d*9.77,mid,14,'#ff5e1d',life.effect*.54)
+  }
+  const yy=y+9.17,u=sat(b.stagger)
+  ln(c,x+1,yy,x+w-1,yy,'#040511',2.55)
+  ln(c,x+1,yy,x+w-1,yy,'#51313a',1.26)
+  if(u>0){
+    const xx=x+1+(w-2)*u
+    const col=u>.83?'#fff0b3':'#ffbf65'
+    ln(c,x,yy,xx,yy,gradient(c,x,yy,xx,yy,'#b55f35','#f5ad60',col),1.27)
+    diamond(c,xx,yy,1.59,col)
+    if(u>.83)glow(c,xx,yy,9,'#ffd458',.54+Math.sin(ui.t*8)*.19)
+  }
   for(const cut of phaseCuts(b.kind)){
     const xx=x+w*cut
-    ln(c,xx,y,xx,y+5,C.ink,.7)
-    diamond(c,xx,y+5.5,1.3,C.gold)
+    ln(c,xx,y-.5,xx,y+h,C.ink,1.2)
+    ln(c,xx+.55,y,xx+.55,y+h,'#ffeebd92',.36)
+    setting(c,xx,y+h+1,1.78,life.ratio>cut?'#ffd878':'#76132f',1.31)
   }
+  if(b.stun>.08){
+    const w=59
+    rect(c,240-w*.5,219,w,12,gradient(c,211,219,269,219,'#39202900','#6f3030ef','#39202900'))
+    caps(c,'失衡',240,225,7.8,C.gold,'center',1.2)
+  }
+  c.save()
   if(g.callout.time>0){
     c.globalAlpha*=sat(g.callout.time*3)
     rect(c,168,39,144,23,gradient(c,168,0,312,0,'#100b1f00','#180f21dd','#100b1f00'))
     text(c,g.callout.text,240,50,11.26,C.gold,'center',143,1.27)
     rule(c,194,59,92,C.rim)
   }
+  c.restore()
   if(b.state==='wind'&&ui.settings.hint){
     const danger=b.glow===2
     const str=bossName(b)+(danger?'  ·  闪避':'  ·  可格返')
@@ -257,9 +170,31 @@ function bossBar(ui:Stage){
   }
   c.restore()
 }
+function bloodMarks(ui:Stage,cx:number,cy:number){
+  const g=ui.g,c=ui.view
+  if(!ui.settings.bar||g.travel)return
+  for(const m of g.mobs){
+    if(m.boss||m.hp>=m.maxHP||m.dead||m.hp<=0)continue
+    const meter=ui.vitals.enemies.get(m)
+    const x=R(m.x-cx),y=R(m.y-cy)-m.h-(monsters[m.kind].fly?14:8)-(m.spawn.veteran?9:0)
+    if(!meter||x<0||x>W||y<3||y>H-3)continue
+    const w=Math.min(42,Math.max(22,m.w+2)),l=x-w/2
+    const amount=w*meter.ratio
+    c.save();c.globalAlpha=(m.state==='wind'?.67:.93)
+    c.fillStyle='#140c1e';c.fillRect(l-1.15,y-1.12,w+2.28,4.34)
+    c.fillStyle='#45233a';c.fillRect(l,y,w,2.12)
+    c.fillStyle='#ffdaa1';c.fillRect(l,y,w*meter.echo/meter.limit,2.12)
+    c.fillStyle=gradient(c,x,y,x,y+2.16,'#ffac6a','#e34b4a','#8f1936')
+    c.fillRect(l,y,amount,2.12)
+    ln(c,l-.4,y+2.77,l+w+.4,y+2.77,'#e1af6491',.33)
+    if(m.poison>0)diamond(c,l-1.45,y+1,1.75,'#b1e458',C.ink,.48,1.37)
+    c.restore()
+  }
+}
 export function hud(ui:Stage,cx:number,cy:number){
   const c=ui.view,g=ui.g
   if(g.dead)return
+  bloodMarks(ui,cx,cy)
   c.save()
   if(g.travel)c.globalAlpha=g.travel.full?Math.abs(1-2*g.travel.t/g.travel.duration):.88
   if(!g.fight&&g.p.x-cx<168&&g.p.y-cy<75)c.globalAlpha*=.53

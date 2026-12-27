@@ -6,7 +6,7 @@ import type {Frame} from './controls.ts'
 import {holding} from './controls.ts'
 import {sweep,move,HERO_HEIGHT,ceiling,hull} from './physics.ts'
 import {approach,sign,clamp,hit,box,TAU} from './math.ts'
-import {atk,mpMax,hpMax,flaskHeal,has} from './catalog.ts'
+import {atk,mpMax,hpMax,has} from './catalog.ts'
 import {hurtMob,fireShot} from './combat.ts'
 import {owns} from './save.ts'
 export const FIN_HEIGHT=15
@@ -127,8 +127,10 @@ export function swimStep(g:Game,f:Frame,dt:number){
       if(p.drinkBuffer>0&&p.drinkCD<=0){
         p.drinkBuffer=0
         if(p.vials>0&&p.hp<hpMax(s)){
-          p.vials--;p.drinkCD=.98;p.hp=Math.min(hpMax(s),p.hp+flaskHeal(s))
-          g.sound('heal',p.x);g.ring(p.x,p.y-8,'#99ffbe',30,.28)
+          p.drinkCD=.98;g.useFlask()
+        }else{
+          g.sound('empty',p.x,.45)
+          g.pop(p.x,p.y-24,p.vials?'生命已满':'药瓶已空','#f2cea2',8)
         }
       }
       if((p.swingBuffer||p.spellBuffer||g.settings.auto&&holding(f,'attack'))&&!p.attackCD){

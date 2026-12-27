@@ -9,7 +9,7 @@ import { DT, W, H, FLOOR, clamp, sat, sign, seed, rnd, sq, hit, box, dist2, lerp
 import type { Point } from './math.ts'
 import type { Save, Settings, Room, Hero, Platform, Mob, MobDef, Shot, ZoneHit, ItemDrop, ObjectDef, Command, Reward, Species, BossKind, NPC, Exit, Music, Line, Gear, Ability } from './model.ts'
 import { world, rooms, coords, mapAt, ground, worldCell, isTreasure, memories as tokens, regionCells, treasures, warpRooms } from './world.ts'
-import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, entry, has, hpMax, mpMax, flaskMax, slots, needed, MAX_LEVEL, equip, npcNames, storeItems, powers } from './catalog.ts'
+import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, entry, has, hpMax, mpMax, flaskHeal, flaskMax, slots, needed, MAX_LEVEL, equip, npcNames, storeItems, powers } from './catalog.ts'
 import { owns, gainReward, defaults, fresh } from './save.ts'
 import { Effects } from './effects.ts'
 import { hero, simulateHero, settle, bindInput } from './player.ts'
@@ -38,6 +38,8 @@ export class Game extends Effects {
   time=0
   animTime=0
   relitAt=-50
+  remedyAt=-50
+  remedy:'flask'|'lamp'|'level'|'touch'='touch'
   sequence=0
   fight=false
   boss:Mob|null=null
@@ -118,7 +120,7 @@ export class Game extends Effects {
     this.lastRoom=orig.id
     this.room=world[id]
     const r=this.room,s=this.s,p=this.p
-    this.time=0;this.clearEffects()
+    this.time=0;this.remedyAt=-50;this.clearEffects()
     this.rhythmOpen=this.rhythmEnd=this.rhythmNext=0
     this.timely=false;this.lesson=null
     this.trace=this.cut=null;this.needleCool=this.needleBuffer=this.windShield=this.windInterval=this.windCool=this.jet=this.shear=0
@@ -201,10 +203,34 @@ export class Game extends Effects {
     if(this.s.flags.eclipse&&this.room.zone==='deep')return 'dawn'
     return this.room.tune||this.room.zone
   }
+  mend(amount:number,kind:Game['remedy']='touch',announce=true){
+    const p=this.p, value=clamp(amount,0,Math.max(0,hpMax(this.s)-p.hp))
+    if(!value)return 0
+    p.hp+=value
+    if(this.animTime-this.remedyAt>.56||kind!=='touch'||this.remedy==='touch'){
+      this.remedyAt=this.animTime
+      this.remedy=kind
+    }
+    if(announce)this.gainNumber(p.x,p.y-(p.swim?26:56),value,'hp',kind!=='touch')
+    return value
+  }
+  useFlask(){
+    const p=this.p
+    if(p.vials<1)return false
+    const healed=this.mend(flaskHeal(this.s),'flask')
+    if(!healed)return false
+    p.vials--
+    this.sound('heal',p.x,.89)
+    this.burst(p.x,p.y-(p.swim?7:17),'#b6ffeb',11,61,p.swim?'bubble':'glint',-Math.PI/2,3.4,-41,2.14,.58)
+    this.vibrate(.22,59)
+    this.requestSave(.41)
+    return true
+  }
   restore(){this.p.hp=hpMax(this.s);this.p.mp=mpMax(this.s);this.p.vials=flaskMax(this.s)}
   healAt(o:ObjectDef,force=false){
     const s=this.s
     const known=s.flags[o.id]
+    if(!force)this.mend(hpMax(s),'lamp')
     this.restore()
     s.flags[o.id]=true;s.rest=this.room.id;s.restPoint={x:o.x,y:o.y};s.current=s.rest;s.start={...s.restPoint}
     this.p.inv=Math.max(.36,this.p.inv)
@@ -348,11 +374,16 @@ export class Game extends Effects {
       d.x+=d.vx*dt;d.y+=d.vy*dt
       if(k<17&&d.age>.1||d.age>4.2){
         if(d.kind==='coin')s.coins+=d.value
-        else if(d.kind==='hp')p.hp=Math.min(hpMax(s),p.hp+d.value)
-        else p.mp=Math.min(mpMax(s),p.mp+d.value)
+        else if(d.kind==='hp')this.mend(d.value)
+        else{
+          const old=p.mp
+          p.mp=Math.min(mpMax(s),p.mp+d.value)
+          const delta=Math.round(p.mp)-Math.round(old)
+          if(delta>0)this.gainNumber(p.x+11,p.y-(p.swim?21:48),delta,'mp')
+        }
         const c=d.kind==='coin'?'#ffdb85':d.kind==='hp'?'#99ffc3':'#9edfff'
         if(this.time-this.lastDrop>.13){
-          this.pop(p.x+7,p.y-43,'+'+d.value,c,8,18);this.sound(d.kind==='coin'?'coin':'pickup',p.x,.53,1+this.random()*.14)
+          this.sound(d.kind==='coin'?'coin':'pickup',p.x,.53,1+this.random()*.14)
         }
         this.lastDrop=this.time
         this.burst(p.x,p.y-25,c,4,56,'glint')
@@ -366,7 +397,7 @@ export class Game extends Effects {
     s.xp+=xp
     while(s.xp>=needed(s.level)&&s.level<MAX_LEVEL){
       s.xp-=needed(s.level);s.level++
-      this.p.hp=Math.min(this.p.hp+Math.round(hpMax(s)*.32),hpMax(s))
+      this.mend(Math.round(hpMax(s)*.32),'level')
       this.p.mp=mpMax(s)
       this.toast('升至 '+s.level+' 级','剑击、生命与共鸣提升。','level',2.5)
       this.burst(this.p.x,this.p.y,'#ffda8d',23,132,'streak',-Math.PI*.5,1.8,-81,2,.675)
@@ -390,7 +421,7 @@ export class Game extends Effects {
   claim(k:Reward,n=1,announce=true){
     const s=this.s,e=entry(k),p=this.p
     gainReward(s,k,n)
-    if(k==='health')p.hp=hpMax(s)
+    if(k==='health')this.mend(hpMax(s),'level')
     if(k==='soul')p.mp=mpMax(s)
     if(k==='vial')p.vials=flaskMax(s)
     let count=''

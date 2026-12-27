@@ -1,3 +1,4 @@
+import {Vitals} from './vitals.ts'
 import {Input,Key,tapped,holding,empty,labels,binds} from './controls.ts'
 import type { Frame,Action,Device } from './controls.ts'
 import {Book,defaults,fresh,ngPlus,exportSave,importSave} from './save.ts'
@@ -59,8 +60,7 @@ export class Stage {
   flash=0
   message=''
   messageTime=0
-  meter=100
-  mana=68
+  vitals=new Vitals()
   saveError=false
   fps='60'
   lag=0
@@ -338,14 +338,14 @@ export class Stage {
   }
   startRound(run:Recital){
     const g=this.game=new RecitalGame(run,this.settings)
-    this.meter=g.p.hp;this.mana=g.p.mp
+    this.vitals.init(g)
     this.clear('play')
     warmRoom(g.room)
     this.audio.anticipate(g.music())
     this.click('open')
   }
   returnToRecital(run:Recital){
-    this.game=undefined
+    this.game=undefined;this.vitals.game=undefined
     this.sync()
     this.clear('title')
     this.push('recital',{tab:run.tab,index:run.index,x:run.kit,y:conditions.indexOf(run.mode)})
@@ -353,7 +353,7 @@ export class Stage {
   start(save:Save,first=false){
     const g=this.game=new Game(save,this.settings)
     g.onSave=s=>this.book.save(s)
-    this.meter=g.p.hp;this.mana=g.p.mp
+    this.vitals.init(g)
     this.messageTime=0
     g.commit()
     this.clear('play')
@@ -363,7 +363,7 @@ export class Stage {
     if(!this.book.writable)this.say('只能在本次游玩中记录。暂停后可导出存档。',4.3)
   }
   leave(){
-    if(this.game){this.g.commit();this.game=undefined}
+    if(this.game){this.g.commit();this.game=undefined;this.vitals.game=undefined}
     this.sync()
     this.clear('title')
   }
