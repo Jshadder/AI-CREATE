@@ -69,11 +69,12 @@ export function options(ui:Stage){
   if(p.tab===1){
     item('全屏',document.fullscreenElement?'退出全屏':'进入全屏','切换全屏。也可以直接按 F11。',()=>ui.fullScreen())
     cycle('画面缩放','scale','保持比例以完整显示场景。整数倍让像素边缘更清晰。',{fit:'保持比例',pixel:'整数倍',fill:'铺满窗口'})
+    cycle('场景精度','quality','自动模式根据实测帧率调整远景。精绘固定三倍，流畅固定两倍。主角与怪物始终保留精细动作。',{auto:'自动',high:'精绘',smooth:'流畅'})
     bar('远景明度','brightness','改变远景亮度，帮助区分角色、平台和建筑。',.7,1.35)
     bar('镜头震动','shake','调整受击、踏地、重剑与首领招式带来的镜头晃动。',0,1,.1)
     bar('打击闪光','flash','调低受击与击破时的闪光强度。各类攻击提示会保留。',0,1,.1)
     bar('环境粒子','particles','减少飘雪、花瓣、尘土和火花。性能不稳定时可调低。',0,1,.1)
-    toggle('轻量绘制','light','固定背景灯火，减少远景动画和粒子。保留文字清晰度、角色动作与招式预警。')
+    toggle('轻量绘制','light','使用一倍场景精度，减少灯火和飘尘。角色、攻击提示和文字保持清晰。')
     toggle('帧率显示','fps','左下角显示实测画面帧率以及绘制时间。')
   }
   if(p.tab===2){
@@ -108,16 +109,17 @@ export function options(ui:Stage){
   ui.list(rows.length,()=>change(1))
   ui.onX=d=>{if(rows[p.index]?.sub)ui.onTab?.(d);else change(d)}
   for(let i=0;i<rows.length;i++){
-    const y=88+i*18.9,h=p.index===i,r=rows[i]
-    if(h)current(c,23,y-8.91,245,17.8,ui.t)
+    const gap=rows.length>8?16.95:18.9
+    const y=87+i*gap,h=p.index===i,r=rows[i]
+    if(h)current(c,23,y-gap*.47,245,gap*.94,ui.t)
     text(c,r.name,31,y,8.87,h?C.white:C.silver,'left',108)
     if(r.bar!==undefined)fillMeter(c,138,y-1.48,65,3,r.bar,C.rim,C.gold,'#806538')
     text(c,r.label,251,y,8.12,h?C.gold:C.silver,'right',102)
-    ui.row(i,24,y-9.37,244,18.75)
+    ui.row(i,24,y-gap*.496,244,gap*.992)
     if(!r.sub){
       pointer(c,119,y,-1,h?C.gold:C.dusk,.5);pointer(c,263,y,1,h?C.gold:C.dusk,.5)
-      ui.hit(108,y-9,29,18,()=>change(-1),i)
-      ui.hit(251,y-9,18,18,()=>change(1),i)
+      ui.hit(108,y-gap*.5,29,gap,()=>change(-1),i)
+      ui.hit(251,y-gap*.5,18,gap,()=>change(1),i)
     }
   }
   const row=rows[p.index]

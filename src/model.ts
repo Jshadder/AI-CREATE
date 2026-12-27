@@ -149,6 +149,7 @@ export interface Save {
 }
 export interface Settings extends ControlPrefs {
   vol:number; music:number; fx:number; shake:number; flash:number;
+  quality:'auto'|'high'|'smooth'
   scale:'fit'|'pixel'|'fill'; auto:boolean; aim:boolean; particles:number; hint:boolean
   minimap:boolean; damage:boolean; bar:boolean; fps:boolean; pauseBlur:boolean
   slow:number; texts:number; brightness:number; guide:boolean; light:boolean

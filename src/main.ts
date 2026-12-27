@@ -6,6 +6,7 @@ import {Game,battleTheme} from './game.ts'
 import {C,measure,text,panel,rule,keyText,wrap} from './letter.ts'
 import type {Music} from './model.ts'
 import {loadImages,darken,rect,stroke,gradient} from './draw.ts'
+import {SceneQuality} from './quality.ts'
 import {paintLevel} from './render.ts'
 import {startStudio,prefetch,prepStats} from './prepare.ts'
 import {hud} from './hud.ts'
@@ -75,6 +76,7 @@ export class App {
   manual=false
   displayed=0
   drawCount=0
+  scenery=new SceneQuality()
   maxDt=.09
   unscaled=0
   pending:string[]=[]
@@ -137,9 +139,12 @@ export class App {
     const ui=this.ui,c=ui.view,v=ui.top.view
     let offset={cx:0,cy:0}
     ui.clearActions()
-    if(ui.game&&playBackdrop.has(v))offset=paintLevel(ui.world,ui.game)
     c.setTransform(ui.sz,0,0,ui.sz,0,0)
     c.clearRect(0,0,W,H)
+    if(ui.game&&playBackdrop.has(v)){
+      const density=this.scenery.density(ui.settings,ui.sz)
+      offset=paintLevel(ui.world,ui.game,density,density<ui.sz||ui.g.room.w===W&&ui.g.room.h===H?c:undefined)
+    }
     c.save()
     if(v==='play'){
       hud(ui,offset.cx,offset.cy)
@@ -181,9 +186,12 @@ export class App {
       const t0=performance.now()
       this.advance(dt)
       const f=this.fps
-      f.frames++;f.seconds+=dt;f.spent+=performance.now()-t0
+      const cost=performance.now()-t0
+      const u=this.ui
+      this.scenery.measure(dt,cost,u.playing&&!u.settings.light&&u.settings.quality==='auto'&&!u.g.travel&&u.g.time>.75,u.sz)
+      f.frames++;f.seconds+=dt;f.spent+=cost
       if(f.seconds>=.61){
-        this.ui.fps=Math.round(f.frames/f.seconds)+' FPS   '+(f.spent/f.frames).toFixed(1)+' ms'
+        this.ui.fps=Math.round(f.frames/f.seconds)+' FPS   '+(f.spent/f.frames).toFixed(1)+' ms  '+(this.ui.world.canvas.width/W)+'×'
         this.fps={frames:0,seconds:0,spent:0}
       }
       requestAnimationFrame(this.raf)

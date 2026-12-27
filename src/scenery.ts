@@ -35,7 +35,12 @@ function paintVignette(c:Ctx,alpha=1) {
 // Bake the filtered downsample and darkness at authored zoom. Camera scrolling
 // then moves one native-size image instead of resampling a painting per frame.
 const murals=new Map<string,{picture:HTMLCanvasElement;shade:number;source:CanvasImageSource;dim:boolean}>()
-export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,still?:Art){
+// Preserve the opaque screen on still camera frames. Animated lamps,
+// motes and silhouettes are drawn onto the foreground surface.
+const retained=new WeakMap<Ctx,{img:HTMLCanvasElement;x:number;y:number}>()
+export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,still?:Art,opaque?:Ctx){
+  const rear=opaque||c
+  if(!opaque)retained.delete(c)
   const a=images[r.vista||r.zone]||images[r.zone],rng=rnd(seed(r.id))
   const long=r.w>W||r.h>H
   const boss=!!r.boss
@@ -54,8 +59,9 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,s
     const gutter=8,dim=g.settings.light
     let base=murals.get(r.id)
     const w=still?W+gutter*2:width,h=still?H+gutter*2:height
-    if(!base||base.shade!==shade||a!==base.source||dim!==base.dim){
-      const d=plate(w,h,false)
+    const density=rear.canvas.width/W
+    if(!base||base.shade!==shade||a!==base.source||dim!==base.dim||base.picture.width!==Math.ceil(w*density)){
+      const d=plate(w,h,false,density)
       if(still){
         rect(d,0,0,w,h,pal[r.zone].void)
         d.translate(gutter,gutter)
@@ -69,7 +75,9 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,s
       rect(d,-gutter,-gutter,w+2*gutter,h+2*gutter,'rgba(5,8,28,'+shade+')')
       rect(d,0,0,ww,hh,gradient(d,0,hh*.22,0,hh,'#07102500','#09102706','#080a1c61','#040612a1'))
       if(still){
+        d.imageSmoothingEnabled=density<3
         d.drawImage(still.middle,0,0,W,H)
+        d.imageSmoothingEnabled=false
         if(dim)emitters(d,r,still,0,0,0,true)
       }
       d.save()
@@ -81,9 +89,16 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,s
       murals.set(r.id,base)
     }
     const x=still?-gutter-cx:flip?W-width-px:px,y=still?-gutter-cy:py
-    if(x>0||y>0||x+w<W||y+h<H)rect(c,0,0,W,H,pal[r.zone].void)
-    c.drawImage(base.picture,x,y,w,h)
-  }else rect(c,0,0,W,H,pal[r.zone].void)
+    const prior=opaque?retained.get(opaque):undefined
+    if(!prior||prior.img!==base.picture||x!==prior.x||y!==prior.y){
+      if(x>0||y>0||x+w<W||y+h<H)rect(rear,0,0,W,H,pal[r.zone].void)
+      rear.drawImage(base.picture,x,y,w,h)
+      if(opaque)retained.set(opaque,{img:base.picture,x,y})
+    }
+  }else{
+    retained.delete(rear)
+    rect(rear,0,0,W,H,pal[r.zone].void)
+  }
   if(g.settings.light)return
   if(r.zone==='quay'){
     if(r.id==='breakwater'||r.id==='customs'){

@@ -62,7 +62,8 @@ fs.mkdirSync(out,{recursive:true})
       setup()
       const phases=key.split(':')
       window.skipDraw=phases[0]
-      window.testScale=+phases[1]||0
+      window.testScale=+phases[1]||3
+      if(app.scenery)app.scenery.density=()=>window.testScale
       let n=-12,last=0,frames=[],u=app.ui
       const one=now=>{
         const delta=now-last

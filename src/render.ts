@@ -11,7 +11,7 @@ import { avatar,enemies } from './actors.ts'
 import { castArea,particles } from './battlepaint.ts'
 import { R,TEXELS,rect,radial,gradient,glow,ring } from './draw.ts'
 
-export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS){
+export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foreground?:Ctx){
   if(c.canvas.width!==W*density||c.canvas.height!==H*density){
     c.canvas.width=W*density;c.canvas.height=H*density
   }
@@ -25,7 +25,15 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS){
   // Fixed-view chambers are flattened once. The camera can still kick,
   // and emitters, moving surfaces and attacks stay live.
   const fixed=r.w===W&&r.h===H
-  backdropLayer(c,r,g,t,cx,cy,fixed?a:undefined)
+  if(foreground&&fixed){
+    const backdrop=c
+    c=foreground
+    const ink=c.canvas.width/W
+    c.save();c.setTransform(ink,0,0,ink,0,0)
+    c.imageSmoothingEnabled=ink!==TEXELS
+    backdropLayer(c,r,g,t,cx,cy,a,backdrop)
+    backdrop.restore()
+  }else backdropLayer(c,r,g,t,cx,cy,fixed?a:undefined)
   weather(c,r,g,t,cx,cy)
   c.save()
   c.translate(-cx,-cy)
@@ -36,6 +44,16 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS){
   liveSurfaces(c,g,t,cx,cy)
   hazards(c,g,t,cx,cy)
   objects(c,g,t,cx,cy)
+  // On limited devices the architecture can use fewer pixels without
+  // throwing away any samples in the player, enemies or precision cues.
+  if(foreground&&c!==foreground){
+    c.restore();c.restore()
+    c=foreground
+    const ink=c.canvas.width/W
+    c.save();c.setTransform(ink,0,0,ink,0,0)
+    c.imageSmoothingEnabled=ink!==TEXELS
+    c.save();c.translate(-cx,-cy)
+  }
   particles(c,g,true)
   castArea(c,g,t,true)
   enemies(c,g,t,cx,cy)
