@@ -1,3 +1,4 @@
+import {altitude,velocity} from './flight.ts'
 import type { Game } from './game.ts'
 import type { Mob, MobDef, MinionKind, Shot, Species, Body } from './model.ts'
 import { W, H, sign, box, hit, clamp, approach, lerp, TAU, sq, sat, rnd, seed } from './math.ts'
@@ -36,8 +37,6 @@ export function recover(m:Mob,length=.45,anim='idle'){
 export function signal(g:Game,m:Mob,seconds:number,anim='wind',armor=0,unblockable=false) {
   state(m,'wind',anim,seconds)
   m.vx=m.vy=0;m.aim.x=g.p.x;m.aim.y=g.p.y-17;m.armor=armor;m.contact=0;m.glow=unblockable?2:1
-  const x=m.x+m.face*m.w*.32,y=m.y-m.h*.72
-  g.particle('glint',x,y,unblockable?'#ff666e':'#ffe3a1',m.boss?11:8,seconds*.91,0,-1,0,0,.54,4)
   g.sound(unblockable?'warnRed':'warn',m.x,m.boss?.71:.37,m.boss?.79:1.23)
 }
 export function enemyShot(g:Game,m:Mob,tx:number,ty:number,speed:number,kind='orb',props:Partial<Shot>={},mx=m.x+m.face*m.w*.29,my=m.y-m.h*.55) {
@@ -66,7 +65,6 @@ const warning:Record<MinionKind,number>={
   crab:.48,moth:.44,pike:.465,wisp:.55,shell:.56,harpy:.396,pod:.66,hound:.46,gunner:.66,blade:.42,jelly:.65,eel:.435,
   mimic:.5,quill:.52,gargoyle:.57,sentry:.48,shade:.37,chorus:.66,pierrot:.472,reel:.71,raptor:.486,lancer:.574,ceramic:.584,lionfish:.553,coil:.645
 }
-const fliers=new Set<Species>(['moth','harpy','eel','gargoyle','blade','raptor'])
 const ranged=new Set<Species>(['quill','chorus','pod','gunner','wisp','jelly','reel','coil','lionfish'])
 function stalk(g:Game,m:Mob,dt:number,kind:MinionKind) {
   const player=g.p
@@ -204,11 +202,8 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       g.sound('electric',m.x);break
     case 'wisp':enemyShot(g,m,m.aim.x,m.aim.y,127,'ember',{homing:.75,radius:6});g.sound('shoot',x,.62);break
     case 'moth':case 'harpy':case 'gargoyle':case 'eel':case 'raptor':case 'blade':{
-      m.aim.y+=m.h*.5+3
-      const speed=k==='raptor'?362:k==='eel'?328:k==='gargoyle'?236:k==='moth'?219:268
-      const len=Math.hypot(m.aim.x-m.x,m.aim.y-m.y)
-      m.next=clamp((len+29)/speed,.19,.81)
-      m.vx=(m.aim.x-m.x)*speed/(len||1);m.vy=(m.aim.y-m.y)*speed/(len||1)
+      const v=velocity(m)
+      m.vx=v.vx;m.vy=v.vy;m.next=v.time
       m.contact=k==='blade'?2:1
       g.sound(k==='gargoyle'?'heavy':'flap',m.x,.57)
       break
@@ -265,13 +260,7 @@ export function moveMob(g:Game,m:Mob,dt:number){
   m.vx+=m.push
   if(d.fly){
     m.x+=m.vx*dt;m.y+=m.vy*dt
-    const minY=Math.max(m.h+5,m.home.y-152)
-    let maxY=Math.min(g.room.h-48,m.home.y+114)
-    if(m.boss)maxY=g.room.h-48
-    for(const pl of g.list){
-      if(pl.active&&!pl.oneWay&&pl.y>=m.home.y-6&&m.x>pl.x-m.w*.39&&m.x<pl.x+pl.w+m.w*.39)maxY=Math.min(maxY,pl.y)
-    }
-    m.y=clamp(m.y,minY,maxY)
+    m.y=altitude(g,m,m.x,m.y)
   }else {
     if(!m.boss&&m.grounded&&m.vx&&!floorAt(g.list,m.x+sign(m.vx)*(m.w*.45+3),m.y,5,2)&&m.vy>=0){
       m.vx=0;m.push=0

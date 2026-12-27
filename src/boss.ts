@@ -1,3 +1,4 @@
+import {swooping,lockFlight,diveX,diveY,endOfDive} from './flight.ts'
 import type { Game } from './game.ts'
 import type { Mob, BossKind, Shot } from './model.ts'
 import { W, H, FLOOR as F, clamp, sign, lerp, approach, sat, ease, TAU, smooth } from './math.ts'
@@ -11,7 +12,7 @@ const tell=(title:string,duration:number,frame='wind',red=false):Tell=>({title,d
 // without a parry and bosses never change locked trajectories mid-attack.
 export const patterns:Record<BossKind,Tell[]>={
   warden:[tell('横钩',.63),tell('撞钟',.74,'raise',true),tell('回港钩',.705,'step'),tell('双钩',.56)],
-  orchid:[tell('飞花',.63,'raise'),tell('荆冠',.71,'wind',true),tell('逐风',.6),tell('花葬',.82,'raise',true)],
+  orchid:[tell('飞花',.63,'raise'),tell('荆冠',.71,'wind',true),tell('逐风',.6),tell('花葬',.82,'raise')],
   anvil:[tell('落锤',.74,'raise',true),tell('炉车',.69,'wind'),tell('倾炉',.76,'hurt'),tell('浇铸',.83,'raise',true)],
   siren:[tell('洄游',.53),tell('长歌',.79,'raise'),tell('鲸息',.73,'raise',true),tell('漩涡',.6,'wind')],
   scribe:[tell('划线',.66,'raise',true),tell('批注',.65,'wind'),tell('封存',.88,'raise',true),tell('穿页',.54,'wind')],
@@ -86,6 +87,7 @@ function ready(g:Game,m:Mob,b:BossKind) {
   pull(g,m)
   signal(g,m,a.duration*speed(g),a.frame,m.act===3?2:1,!!a.red)
   m.tx=clamp(p.x,35,445);m.ty=clamp(p.y-20,m.h*.5,F-10)
+  if(swooping(m))lockFlight(m)
   m.num=0
   const dt=m.next,c=monsters[b].color
   if(b==='prima'){
@@ -106,9 +108,7 @@ function ready(g:Game,m:Mob,b:BossKind) {
     }
   }
   if(b==='chilong'){
-    if(m.act===0){
-      m.tx=clamp(m.aim.x+m.face*96,59,W-59);m.ty=clamp(m.aim.y+42,92,F)
-    }else if(m.act===2){
+    if(m.act===2){
       danger(g,0,F-63,W,66,m.pow*1.07,'cinder',m.id,dt,.238,'#ff7544')
       if(phase>1)danger(g,0,F-29,W,32,m.pow,'cinder',m.id,dt+.598,.213,'#ffb54f')
     }else if(m.act===3){
@@ -128,12 +128,6 @@ function ready(g:Game,m:Mob,b:BossKind) {
     if(m.act===1){
       g.shearSign=m.face
       danger(g,0,F-55,W,18,m.pow*.95,'slashbeam',m.id,dt+.64,.17,c)
-    }
-    if(m.act===3){
-      m.tx=m.x>W*.5?57:W-57
-      m.ty=F
-      m.face=sign(m.tx-m.x)
-      m.aim={x:m.tx,y:F-26}
     }
     if(m.act===4){
       const lane=clamp(g.p.x,101,W-101)
@@ -232,7 +226,6 @@ function launch(g:Game,m:Mob,b:BossKind){
       }else if(act===1){m.next=.44;m.anim='raise'}
       else if(act===2){
         m.anim='rush';m.next=.516
-        m.tx=clamp(m.aim.x+d*84,53,W-53);m.ty=F-3
         m.contact=1;g.sound('lunge',m.x)
         if(hard){
           const lo=Math.min(m.x,m.tx),step=Math.abs(m.tx-m.x)*.5
@@ -266,7 +259,7 @@ function launch(g:Game,m:Mob,b:BossKind){
       break
     case 'siren':
       if(act===0){
-        m.tx=clamp(m.x+d*(hard?315:253),63,417);m.ty=F-12;m.contact=1
+        m.contact=1
         m.anim='rush';m.next=.655;g.sound('lunge',m.x)
         if(hard){
           // The singer's aftertone pours down into the trough behind her.
@@ -294,7 +287,7 @@ function launch(g:Game,m:Mob,b:BossKind){
         if(hard)arc(g,m,4,a+.18,1.02,156,'page',{radius:7,delay:.38})
       }else if(act===2){m.anim='raise';m.next=.635;g.sound('laser',m.x)}
       else{
-        m.anim='rush';m.contact=1;m.next=.42;m.tx=clamp(m.aim.x+d*48,56,W-56);m.ty=F-4
+        m.anim='rush';m.contact=1;m.next=.42
         if(hard){
           // Both margins close, unless the dive is parried.
           const xx=clamp(m.aim.x,74,406)
@@ -374,9 +367,6 @@ function launch(g:Game,m:Mob,b:BossKind){
       if(act===0||act===3){
         m.anim=act===3?'rush':'attack'
         m.next=act===0?.528:.728
-        if(act===0){
-          m.tx=clamp(m.aim.x+d*89,59,W-59);m.ty=F
-        }
         m.contact=act===3?2:1
         g.sound('lunge',m.x,.89,.91)
       }else if(act===1){
@@ -439,8 +429,8 @@ function follow(g:Game,m:Mob,b:BossKind) {
     }
   }
   if(m.contact>0&&!groundFoes.includes(b)) {
-    m.x=lerp(m.origin.x,m.tx,smooth(u));m.y=lerp(m.origin.y,m.ty,smooth(u*1.63))
-    if(u>.88)m.contact=0
+    m.x=diveX(m.origin,m,u);m.y=diveY(m.origin,m,u)
+    if(u>endOfDive)m.contact=0
     if(Math.floor(m.time*39)!==m.num){
       m.num=Math.floor(m.time*39);g.burst(m.x-m.face*22,m.y-35,monsters[b].color,2,77,b==='orchid'?'petal':'glint')
     }

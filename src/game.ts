@@ -1,3 +1,4 @@
+import {descend,curtainCall,curtain} from './coda.ts'
 import {nameByRoom} from './names.ts'
 import type {Lesson} from './cadence.ts'
 import {talkLesson,startLesson,lessonStep} from './cadence.ts'
@@ -480,7 +481,8 @@ export class Game extends Effects {
   onBossFall(m:Mob){
     const s=this.s,k=m.kind as BossKind
     if(this.victory>0||s.flags[k])return
-    this.victory=1.86;this.fight=false;this.slow=.25
+    this.victory=curtain;this.fight=false;this.slow=.25
+    curtainCall(this,m)
     this.shots.length=this.zones.length=0
     this.p.inv=3;this.p.swing=null;this.p.hurt=0;this.p.dive=0
     this.freeze(.173);this.flash('#fff7d2',.42,.56);this.shake(5.6);this.vibrate(.86,221)
@@ -751,16 +753,10 @@ export class Game extends Effects {
       return
     }
     if(this.victory>0){
-      const prev=this.victory
       this.victory-=dt
       this.updateFx(dt)
       const m=this.boss!
-      m.dying+=dt
-      if(Math.floor(prev*14)!==Math.floor(this.victory*14)){
-        const x=m.x+(this.random()-.5)*m.w,y=m.y-this.random()*m.h
-        this.burst(x,y,monsters[m.kind].color,7,111,'glint',0,TAU,-118,2.3,.55)
-        if(prev>.42)this.particle('flash',x,y,'#fff9d8',11,.17)
-      }
+      descend(this,m,dt)
       if(this.victory<=0)this.finishVictory()
       return
     }

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {DT} from '../src/math.ts'
 import {fresh,readSettings} from '../src/save.ts'
 import {frames as original} from '../src/frames.ts'
+import {bossFrames} from '../src/bossFrames.ts'
 import {bestiary} from '../src/bestiary.ts'
 import {gestures} from '../src/gestures.ts'
 import {heroFrame,bladePoints,scarfAnchors} from '../src/cels.ts'
@@ -23,7 +24,7 @@ function textureSize(name:string){
 }
 
 test('Every sprite and platform source rectangle fits its shipped WebP page',()=>{
- for(const [name,frames] of [['sprite/atlas',original],['sprite/gestures',gestures],['sprite/bestiary',bestiary],['art/craft',pieces]] as const){
+ for(const [name,frames] of [['sprite/atlas',original],['sprite/gestures',gestures],['sprite/bestiary',bestiary],['sprite/bossFrames',bossFrames],['art/craft',pieces]] as const){
     const [w,h]=textureSize(name)
     for(const [key,f] of Object.entries(frames)){
       const [x,y,sw,sh]=f
@@ -35,7 +36,7 @@ test('Every sprite and platform source rectangle fits its shipped WebP page',()=
       }
     }
  }
- for(const k of Object.keys({...gestures,...bestiary}))assert(!Object.hasOwn(original,k))
+ for(const k of Object.keys({...gestures,...bestiary,...bossFrames}))assert(!Object.hasOwn(original,k))
 })
 
 test('Bottle touches the mouth before healing and lowers after it',()=>{

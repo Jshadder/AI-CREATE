@@ -4,6 +4,7 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {areaOmen} from './omens.ts'
 import {struck} from './struck.ts'
 import {duetBlade,monsterEdge} from './swordwind.ts'
 
@@ -193,31 +194,6 @@ function missile(c:Ctx,q:Shot,t:number) {
   }
   c.restore()
 }
-function warning(c:Ctx,r:ZoneHit,t:number) {
-  const {x,y,w,h}=r
-  const u=sat(r.age/r.delay),col=r.player?r.color:r.parryable?'#ffda74':'#ff5264',bright=r.player?'#eaffff':'#ffdfb1'
-  c.save()
-  c.globalAlpha=(.07+u*.25)
-  rect(c,x,y,w,h,col)
-  const horiz=w>h
-  c.globalAlpha=.34+.46*u
-  if(horiz){
-    rect(c,x,y,w,1,col);rect(c,x,y+h-1,w,1,col)
-    rect(c,x,y+h*.5-1,w*u,1.5,bright)
-    for(let j=x+mod(t*99,27);j<x+w-3;j+=27){
-      line(c,j,y+h*.5-3,j+3,y+h*.5,col);line(c,j,y+h*.5+3,j+3,y+h*.5,col)
-    }
-  }else{
-    const xx=x+w*.5
-    rect(c,x,y,1,h,col);rect(c,x+w-1,y,1,h,col)
-    rect(c,x,y+h-3,w,2,bright)
-    rect(c,xx-1,y+h-h*u,1,h*u,bright)
-    for(let j=y+h-9-mod(t*83,25);j>y+1;j-=25){
-      line(c,xx-3,j+2,xx,j-1,col);line(c,xx+3,j+2,xx,j-1,col)
-    }
-  }
-  c.restore()
-}
 function zone(c:Ctx,r:ZoneHit,t:number) {
   const k=r.kind.replace('!',''),{x,y,w,h,color:col}=r,xx=x+w*.5,yy=y+h*.5
   const u=sat((r.age-r.delay)/r.life),v=1-u
@@ -237,7 +213,7 @@ function zone(c:Ctx,r:ZoneHit,t:number) {
       star(c,px,y+7,5,'#ffefbf')
     }
   }
-  if(r.age<r.delay){ if(!slash)warning(c,r,t);return }
+  if(r.age<r.delay){ if(!slash)areaOmen(c,r,t);return }
   c.save();c.globalAlpha=sat(v*2.15)
   if(slash)monsterEdge(c,r.dir===1?x+4:x+w-4,yy,k==='hookslash'?-.12:0,r.dir,w-6,h*.64,u,col,w>75)
   else if(k==='shock'||k==='hymn'){
