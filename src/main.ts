@@ -266,7 +266,8 @@ export class App {
       const f=this.fps
       const cost=performance.now()-t0
       const u=this.ui
-      this.scenery.measure(dt,cost,u.playing&&!u.settings.light&&u.settings.quality==='auto'&&!u.g.travel&&u.g.time>.75,u.nativeSize)
+      const scene=u.top.etude?.g||u.top.watch?.g||u.top.rehearsal?.g||u.game
+      this.scenery.measure(dt,cost,u.inField&&!u.settings.light&&u.settings.quality==='auto'&&!!scene&&!scene.travel&&scene.time>.63&&!u.top.watch?.book,u.nativeSize)
       f.frames++;f.seconds+=dt;f.spent+=cost
       if(f.seconds>=.61){
         this.ui.fps=Math.round(f.frames/f.seconds)+' FPS   '+(f.spent/f.frames).toFixed(1)+' ms  '+(u.world.canvas.width/W)+'× / '+u.sz+'×'

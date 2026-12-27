@@ -44,37 +44,40 @@ export class SceneQuality {
     this.clear()
   }
   measure(dt:number,spentMs:number,active:boolean,ink:number){
-    if(!active||dt<=0||dt>=.095){
+    if(!active||dt<=0||dt>=.25){
       this.clear()
       return
     }
+    // A couple of long rasters used to reset the entire window and make
+    // quality stick at 3x on a machine losing every other refresh.
+    dt=Math.min(dt,.067)
     if(this.cool>0){this.cool-=dt;return}
     this.frames++;this.seconds+=dt;this.squares+=dt*dt
     if(dt>.0207)this.late++
     if(dt>.037)this.stalled++
     if(spentMs>10.7)this.busy++
-    if(this.seconds<2.32||this.frames<30)return
+    if(this.seconds<1.36||this.frames<28)return
     const n=this.frames,mean=this.seconds/n
     const cap=Math.min(3,ink)
     const jitter=this.squares/n-mean*mean
     const mixed=jitter>.000027&&(this.late/n<.95||this.stalled/n>.14)
     const overload=this.busy/n>.25||mixed
-    if(this.late/n>.31&&mean>.022&&overload){
+    if(this.late/n>.248&&mean>.021&&overload){
       if(this.level>2&&cap>2){
-        this.level=2;this.cool=2.65
-      }else if(!this.soft&&ink>2&&(mean>.025||this.stalled/n>.12)){
-        this.soft=true;this.cool=5
+        this.level=2;this.cool=.823
+      }else if(!this.soft&&ink>2&&(mean>.0232||this.stalled/n>.09)){
+        this.soft=true;this.cool=2.79
       }else if(this.level>1&&mean>.032&&this.busy/n>.52){
         this.level=1;this.cool=5
       }
       this.steady=0
     }else if(this.late/n<.025&&this.busy/n<.1&&mean<.0179){
       this.steady+=this.seconds
-      if(this.steady>=16&&(this.soft||this.level<cap)){
+      if(this.steady>=(this.soft?8:10)&&(this.soft||this.level<cap)){
         if(this.level===1)this.level=2
         else if(this.soft)this.soft=false
         else this.level++
-        this.steady=0;this.cool=5
+        this.steady=0;this.cool=3.81
       }
     }else this.steady=0
     this.clear()

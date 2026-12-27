@@ -271,3 +271,18 @@ test('Dirge sweeps low, uses a distinct aerial strike, and sparks once only at a
   assert.equal(heroFrame('low',.36,0,'dirge'),140)
   assert.equal(heroFrame('upper',.52,0,'dirge'),141)
 })
+
+test('Periodic long raster stalls no longer blind the quality meter',()=>{
+ const q=new SceneQuality(),p=readSettings(null)
+ q.density(p,3)
+ for(let i=0;i<164;i++)q.measure(i%11===10?.122:1/60,2,true,3)
+ assert.equal(q.density(p,3),3)
+ for(let i=0;i<150;i++)q.measure(i%11===10?.119:i%2===0?1/60:1/30,3,true,3)
+ assert.equal(q.density(p,3),2)
+ assert.equal(q.foreground(p,3,true),2)
+ assert.equal(q.foreground(p,3,false),3)
+ for(let i=0;i<2100;i++)q.measure(1/60,4,true,3)
+ assert.equal(q.foreground(p,3,true),3)
+ assert.equal(q.density(p,3),3)
+})
+
