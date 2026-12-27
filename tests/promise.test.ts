@@ -5,6 +5,7 @@ import {fresh,defaults,importSave,exportSave} from '../src/save.ts'
 import {hpMax,mpMax,flaskMax} from '../src/catalog.ts'
 import {Key} from '../src/controls.ts'
 import {companionStep,answer,beat} from '../src/companion.ts'
+import {keep,recollections} from '../src/remembrance.ts'
 import {postscript,homeward,lastGuard,theDuel} from '../src/vows.ts'
 import {Recital,RecitalGame} from '../src/recital.ts'
 import {journalEntries,selectQuest,mapMarks,activeQuest} from '../src/quest.ts'
@@ -36,6 +37,12 @@ test('A first encounter from the tower is a two-way journey with an actual locke
   assert.equal(p.falls,0)
   assert.equal(postscript('tide',p.s)?.bg,'lifeboat')
   p.run('R :meridian w291 @mirror :mirror L :ruin L :tideglass w836 @bell answer w455 @bell j455 answer v L :quayside w282 @lever !safeHarbor')
+  const views=recollections(importSave(exportSave(p.s),0)!)
+  assert.deepEqual(views.map(v=>v.id),['duel','palm','crown','twelve'])
+  assert.ok(views[0].lines[0].text.includes('十二个孩子'))
+  assert.ok(views[2].lines.some(l=>l.text.includes('卡住')))
+  assert.ok(views[3].lines.some(l=>l.text.includes('上岸')))
+  assert.ok(views.flatMap(v=>v.lines).every(l=>talks.includes(l.text)))
   assert.equal(postscript('tide',p.s)?.bg,'quayside')
   assert.equal(postscript('duet',p.s)?.bg,'breakfastWindow')
   assert.equal(p.falls,0)
@@ -141,4 +148,28 @@ test('Her journal entry can be tracked through early meetings, separation, the t
   assert.ok(homeward(s).at(-1)?.text.includes('靠窗'))
   assert.ok(postscript('duet',s)?.line.includes('鱼'))
   assert.equal(postscript('toll',s)?.knock,'pairKnock')
+})
+
+test('The diary remembers the version first heard and visits cannot forge an unseen episode',()=>{
+  const s=fresh()
+  s.seen.mirror=s.seen.haven=true
+  assert.deepEqual(recollections(s),[])
+  keep(s,'first');keep(s,'first')
+  s.flags.meal=true
+  keep(s,'lunch')
+  s.flags.sawBoat=s.flags.parted=true
+  keep(s,'duel')
+  s.flags.twin=s.flags.answered=true
+  keep(s,'palm')
+  s.flags.westBell=s.flags.eastBell=s.flags.eclipse=s.flags.safeHarbor=true
+  keep(s,'twelve')
+  keep(s,'palm')
+  const list=recollections(s)
+  assert.deepEqual(list.map(v=>v.id),['first','lunch','duel','palm','twelve'])
+  assert.ok(list[2].lines[0].text.includes('十岁'))
+  assert.ok(list[3].lines[0].text.includes('第二下'))
+  assert.ok(list[3].lines.some(l=>l.text.includes('等两座副钟')))
+  assert.ok(list[4].lines.at(-1)?.text.includes('靠窗'))
+  s.events.push('not-an-event','watch/toString/4','watch/boat/999')
+  assert.deepEqual(recollections(s),list)
 })

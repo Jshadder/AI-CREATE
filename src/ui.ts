@@ -1,3 +1,4 @@
+import type {Memory} from './remembrance.ts'
 import {Vitals} from './vitals.ts'
 import {Input,Key,tapped,holding,empty,labels,binds} from './controls.ts'
 import type { Frame,Action,Device } from './controls.ts'
@@ -27,6 +28,7 @@ export class Page {
   y=0
   key=''
   lines:Line[]=[]
+  memory?:Memory
   full=false
   then=''
   slot=0
@@ -413,6 +415,7 @@ export class Stage {
   finish(){
     const p=this.top
     this.pop()
+    if(p.memory)return
     if(p.then)this.g.after(p.then)
     this.command()
   }

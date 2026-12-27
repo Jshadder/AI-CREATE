@@ -1,16 +1,19 @@
 import type {Stage} from './ui.ts'
 export {pause} from './intermission.ts'
-import type {Art,Weapon,Gear,Charm,Save,Ability,Reward,Species,BossKind} from './model.ts'
-import { C,key,keyText,promptText,rule,current,header,footer,screenBase,text,measure,caps,panel,paragraph,corner,pointer,embers,chip,portrait } from './letter.ts'
+import type {Species,BossKind} from './model.ts'
+import {recollections,type Memory} from './remembrance.ts'
+import {leaf,pageTitle,reveal} from './pages.ts'
+import {stamp} from './regalia.ts'
+import {jewel,corners,fillet,glint,rosette} from './bookwork.ts'
+import { C,brush,key,keyText,promptText,rule,current,header,footer,screenBase,text,measure,caps,panel,paragraph,corner,pointer,embers,chip,portrait } from './letter.ts'
 import { R,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon,sprite,iconSprite,darken } from './draw.ts'
 import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
 import {world,rooms,memories as tokens,treasures,warpRooms} from './world.ts'
 import {overview} from './game.ts'
-import {prepareItem,gear,powers,weapons,arts,entry,kindOf,has,hpMax,mpMax,flaskMax,atk,cost,artPower,critRate,needed,slots,zones,monsters,foes,bosses,MAX_LEVEL,storeItems,difficulties} from './catalog.ts'
+import {zones,monsters,foes,bosses} from './catalog.ts'
 import {memories} from './story.ts'
 import {names,inscription} from './names.ts'
-import {activeQuest,journalEntries,questID,objectives as course,questClue,selectQuest} from './quest.ts'
-import {owns} from './save.ts'
+import {activeQuest,journalEntries,questID,questClue,selectQuest} from './quest.ts'
 import {travelPlan} from './chart.ts'
 import {tabs,scroll} from './options.ts'
 
@@ -71,12 +74,58 @@ function inventoryList(ui:Stage,items:Item[],accept?:()=>void,lines=8){
 export {inventory,replace} from './wardrobe.ts'
 export {shop} from './market.ts'
 
-export function journal(ui:Stage) {
+function playback(ui:Stage,episodes:Memory[]){
+  const {top:p,view:c}=ui
+  const row=episodes[p.index]||episodes[0]
+  const start=()=>ui.push('dialogue',{lines:row.lines,memory:row})
+  const x=209,y=73,w=255,h=163
+  inventoryList(ui,episodes.map((a,i)=>({key:'moon',icon:a.id==='lunch'?71:a.id==='boat'?43:a.id==='duel'?0:35,name:a.title,meta:pad(i+1)})),start)
+  backdrop(c,row.art,x,y,w,h)
+  rect(c,x,y,w,h,gradient(c,x,138,x,230,'#01041700','#060b21b3','#03071bee'))
+  fillet(c,x,y,w,h,C.rim);corners(c,'quill',x,y,w,h,18.33)
+  jewel(c,'bookmark',x+w-18,y+15,11.36)
+  brush(c,row.title,225,188,15.99,C.vellum,'left',213,.79,1.27)
+  text(c,row.room,226,214,8.92,C.gold,'left',107,.95)
+  keyText(c,'{ok} 重看',ui.pad,447,214,8.42,C.white,'right',106)
+  ui.hit(x,y,w,h,start)
+}
+function notebook(ui:Stage){
+  const {s,view:c,top:p}=ui
+  const known=s.records.filter(v=>memories[v])
+  const items:Item[]=known.map(k=>({key:'verse',name:memories[k][0]}))
+  const selected=inventoryList(ui,items)
+  leaf(c,211,72,252,164)
+  if(!selected){
+    stamp(c,5,338,125,76,.81)
+    paragraph(c,'摊开的书页上有微光。\n捡起它，就能在这里重读。',338,170,208,10.15,'#46231f',16,3,'center','diary')
+    return
+  }
+  const id=known[p.index],mem=memories[id],site=rooms.find(r=>r.objects.some(o=>o.kind==='memory'&&o.value===id))
+  pageTitle(c,mem[0],211,72,252,site?.name)
+  const full=mem.slice(1).join('\n\n')
+  reveal(c,full,full.length,231,120,214,10.37,13.45,7,'#3b231c','left','diary',0)
+  text(c,pad(p.index+1)+' / '+pad(known.length),232,221,7.94,'#634229')
+  jewel(c,'seal',443,220,25.66)
+  ui.onAccept=()=>{
+    // Reading the original slip is safe from the journal: no pickup,
+    // quest or destination command is attached to this page.
+    const lines=mem.slice(1).map(t=>({who:mem[0],text:t!,face:'paper'}))
+    ui.push('dialogue',{lines})
+  }
+}
+export function journal(ui:Stage){
   const {view:c,s,g,top:p}=ui
-  screenBase(c,'study',.83)
-  header(c,'旅途手记','THE LOGBOOK','拾遗  '+s.records.length+' / '+tokens.length)
-  tabs(ui,s.names||s.flags.metLight?['委托与线索','沿途拾遗','航行记录','黄铜铭牌']:['委托与线索','沿途拾遗','航行记录'])
-  if(!p.tab){
+  const episodes=recollections(s)
+  const listNames=['委托与线索','沿途拾遗','航行记录']
+  if(s.names||s.flags.metLight)listNames.push('黄铜铭牌')
+  if(episodes.length)listNames.push('剑声留影')
+  if(p.tab>=listNames.length){p.tab=0;p.index=0}
+  const theatre=listNames[p.tab]==='剑声留影'
+  screenBase(c,'study',.772)
+  header(c,'旅途手记','THE LOGBOOK',theatre?'留影  '+episodes.length+' 段':'拾遗  '+s.records.length+' / '+tokens.length)
+  tabs(ui,listNames)
+  if(theatre)playback(ui,episodes)
+  else if(!p.tab){
     const list=journalEntries(s,g.room.id,ui.settings.guide)
     const tracked=ui.settings.guide?activeQuest(s,g.room.id):undefined
     const pinned=(q:typeof list[number])=>q[2]!=='hero'&&tracked&&questID(q)===questID(tracked)
@@ -106,19 +155,8 @@ export function journal(ui:Stage) {
         ui.top.x=x;ui.top.y=y
       }
     }
-  }else if(p.tab===1){
-    const known=s.records.filter(v=>memories[v])
-    const items:Item[]=known.map(k=>({key:'verse',name:memories[k][0]}))
-    const selected=inventoryList(ui,items)
-    panel(c,210,72,254,165,C.edge,.86)
-    if(selected){
-      const id=known[p.index],mem=memories[id],site=rooms.find(r=>r.objects.some(o=>o.kind==='memory'&&o.value===id))
-      text(c,mem[0],224,91,11.79,C.gold)
-      if(site)text(c,site.name,449,91,7.77,C.sub,'right')
-      rule(c,218,104,235,C.edge,true)
-      paragraph(c,mem.slice(1).join('\n\n'),224,120,222,8.99,C.silver,13.14,9)
-    }else paragraph(c,'拾起路边摊开的书页，就能在这里重读。',335,146,206,9.2,C.silver,14,3,'center')
-  }else if(p.tab===3){
+  }else if(p.tab===1)notebook(ui)
+  else if(p.tab===3){
     const words=names.map((v,i)=>inscription(s,i))
     inventoryList(ui,words.map((v,i)=>({key:v.found?'name':'',name:v.title,meta:v.region,ok:v.found})),undefined,6)
     const a=names[p.index],e=words[p.index]
@@ -169,7 +207,7 @@ export function journal(ui:Stage) {
       place(ui,s.known[k]||v?bosses[k].name:'？？？',v?v.toFixed(1)+' 秒':'—',252,106+i*Math.min(15.36,116/(entries.length-1)),197)
     }
   }
-  ui.foot('{back} 返回','{prev} {next} 切换分类')
+  ui.foot((p.tab===1&&s.records.length?'{ok} 展开    ':'')+'{back} 返回','{prev} {next} 切换分类')
 }
 export function codex(ui:Stage){
   const {view:c,s,top:p}=ui

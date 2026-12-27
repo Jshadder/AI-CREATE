@@ -20,7 +20,8 @@ import { hero, simulateHero, settle, bindInput } from './player.ts'
 import { syncLock, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core } from './physics.ts'
 import { spawnMob, simulateMobs, state } from './foes.ts'
 import { hurtHero, simulateShots } from './combat.ts'
-import {homeward,meal,waterline} from './vows.ts'
+import {keep} from './remembrance.ts'
+import {homeward,meal,waterline,byThePier} from './vows.ts'
 import { hints, talk, line, beforeFight, afterFight, memories, endings, opening } from './story.ts'
 
 export interface Crossing {
@@ -177,7 +178,7 @@ export class Game extends Effects {
       this.newArea=3.18;this.roomTitle=0;s.seen['zone.'+r.zone]=true
     }else this.newArea=0
     s.seen[id]=true;s.current=id;s.start={x,y}
-    if(id==='breakwater'&&!s.flags.drift&&!s.flags.twin)s.flags.oath=true
+    if(id==='breakwater'&&!s.flags.drift&&!s.flags.twin){s.flags.oath=true;keep(s,'first')}
     this.partner=companion(this)
     this.lockScore=null;this.lockMisses=0
     this.reveal()
@@ -365,6 +366,7 @@ export class Game extends Effects {
     this.burst(o.x,o.y-16,'#ffebaf',11,124,'streak')
     if(k==='safeHarbor'){
       this.partner=companion(this)
+      keep(this.s,'twelve')
       this.queue({type:'dialogue',lines:homeward(this.s),then:'together'})
       this.commit(true)
       return
@@ -544,7 +546,9 @@ export class Game extends Effects {
     this.s.defeatTimes[k]=this.fightTime
     this.s.kills++
     this.s.flags[k]=true
-    if(k==='siren'&&!this.s.flags.twin)this.s.flags.parted=true
+    if(k==='siren'&&!s.flags.twin){s.flags.parted=true;keep(s,'shore')}
+    if(k==='warden'&&!s.flags.twin)keep(s,'watch')
+    if(k==='twin')keep(s,'palm')
     this.s.coins+=Math.round(42+monsters[k].xp*.21)
     this.addXP(monsters[k].xp)
     const reward=bossReward[k]
@@ -675,9 +679,9 @@ export class Game extends Effects {
     const p=this.p,s=this.s
     switch(o.kind){
       case 'friend':{
-        if(o.style==='meal'){this.turnOn('meal');this.queue({type:'dialogue',lines:meal})}
+        if(o.style==='meal'){this.turnOn('meal');keep(s,'lunch');this.queue({type:'dialogue',lines:meal})}
         else if(o.style==='oath')this.queue({type:'dialogue',lines:[{who:'绯',face:'broken',text:'从遗物室向西走。月蚀怀表在你手里，能把隔着半条街的两下剑声，合成同一拍。'}]})
-        else if(o.style==='camp')this.queue({type:'dialogue',lines:[{who:'绯',face:'fei',text:'这回倒是没喂鱼。只是有个孩子问我，我们两个哪个才是水里的那一个。'},{who:'弥洛',face:'hero',side:1,text:'你怎么说？'},{who:'绯',face:'fei',text:'我说，看你站在哪边。'}]})
+        else if(o.style==='camp'){keep(s,'question');this.requestSave();this.queue({type:'dialogue',lines:byThePier})}
         return
       }
       case 'drill':talkLesson(this,o);break
@@ -842,14 +846,15 @@ export class Game extends Effects {
         const k=this.boss.kind as BossKind
         if(!s.seen['boss.'+k]){
           s.seen['boss.'+k]=true
-          if(k==='keeper'&&s.flags.twin)this.turnOn('towerOpened')
+          if(k==='keeper'&&s.flags.twin){this.turnOn('towerOpened');keep(s,'crown')}
+          if(k==='twin')keep(s,'duel')
           this.queue({type:'dialogue',lines:beforeFight(k,s),then:'fight'})
         }else this.beginBoss()
         return
       }
     }
     if(this.room.id==='haven'&&this.time>.34&&p.grounded&&!s.flags.sawBoat&&!s.flags.twin&&!s.flags.parted){
-      this.turnOn('sawBoat')
+      this.turnOn('sawBoat');keep(s,'boat')
       this.queue({type:'dialogue',lines:waterline})
       return
     }

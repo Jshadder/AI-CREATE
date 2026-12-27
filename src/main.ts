@@ -40,12 +40,13 @@ function chooseMusic(ui:Stage){
   if(p.view==='story'&&p.key==='intro')theme='overture'
   let movement:Movement='full'
   if(theme==='promise'&&g)movement=concert(g)
-  if(g&&p.view==='dialogue'&&g.room.id==='haven'&&p.lines.some(l=>l.art==='lifeboat')){
+  if(g&&p.view==='dialogue'&&(g.room.id==='haven'&&p.lines.some(l=>l.art==='lifeboat')||p.lines.some(l=>l.art==='handoff'))){
     theme='promise';movement='friendship'
   }
   if(g&&p.view==='story'&&p.key==='duet'&&p.step===3&&g.s.flags.safeHarbor){
     theme='promise';movement='window'
   }
+  if(p.memory){theme='promise';movement=p.memory.movement}
   if(p.view==='music'){theme=scores[p.index];movement='full'}
   const dim=!g||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
   if(p.view==='music'&&p.index!==ui.musicCursor){
@@ -53,7 +54,7 @@ function chooseMusic(ui:Stage){
     ui.trackAt=ui.t+.115
   }
   if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full,movement)
-  const outdoor=p.view!=='music'&&p.view!=='story'&&p.view!=='credits'&&p.view!=='recap'
+  const outdoor=!p.memory&&p.view!=='music'&&p.view!=='story'&&p.view!=='credits'&&p.view!=='recap'
   ui.audio.air?.request(ui.settings,outdoor?g?.room:undefined,!!g?.p.swim,
     g?.fight?.32:g?.lockScore?.39:p.view==='play'?1:p.view==='dialogue'?.78:.55)
   if(!g)return

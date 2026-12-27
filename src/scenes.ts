@@ -1,5 +1,7 @@
 import type { Stage } from './ui.ts'
-import { C,text,wrap,paragraph,rule,key,keyWidth,keyText,promptText,panel,portrait,header,screenBase,caps,corner,current,chip,embers,pointer } from './letter.ts'
+import {cue,reveal,reader,leaf,pageTitle} from './pages.ts'
+import {jewel,corners,fillet,glint,rosette} from './bookwork.ts'
+import { C,text,brush,wrap,paragraph,rule,key,keyWidth,keyText,promptText,panel,portrait,header,screenBase,caps,corner,current,chip,embers,pointer } from './letter.ts'
 import { R,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon,images,darken,radial } from './draw.ts'
 import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
 import { world } from './world.ts'
@@ -13,17 +15,6 @@ function letterbox(ui:Stage,alpha=.61) {
   const {view:c}=ui
   rect(c,0,0,W,H,gradient(c,0,0,0,H,'#0107179e','#02061900','#060a1500','#0308145a'))
   rect(c,0,0,W,10,'#030611');rect(c,0,H-10,W,10,'#030611')
-}
-function crawl(ui:Stage,s:string,speed:number,delay=.05) {
-  const p=ui.top
-  const length=(p.full||ui.settings.texts>=2.98)?s.length:Math.max(0,Math.ceil((p.age-delay)*speed*ui.settings.texts))
-  return [s.slice(0,length),length>=s.length] as const
-}
-function skipLabel(ui:Stage,s:string,action:()=>void) {
-  const c=ui.view
-  rect(c,374,6,106,18,gradient(c,374,6,480,6,'#03071a00','#02071ac4','#02071ae1'))
-  keyText(c,s,ui.pad,468,15,7.02,C.silver,'right',83)
-  ui.hit(382,0,98,29,action)
 }
 function advance(ui:Stage,done:boolean,length:number,last?:()=>void) {
   const p=ui.top
@@ -43,7 +34,7 @@ export function cinema(ui:Stage) {
   const data=intro?prologue[p.step]:[details?.name,last?coda.line:details?.lines[p.step]]
   const [label,line]=data
   const len=intro?prologue.length:details.lines.length+Number(!!coda)
-  const [s,done]=crawl(ui,line,25,.31)
+  const [n,done]=cue(ui,line,25,.31)
   if(last&&p.cache.knocked!==p.step+1){
     p.cache.knocked=p.step+1
     ui.audio.play(coda.knock,.68)
@@ -53,14 +44,19 @@ export function cinema(ui:Stage) {
   if(ui.settings.particles)embers(c,t,false,.52)
   const f=smooth(p.age*3.42)
   if(last||p.step===0||intro||p.key==='duet'&&p.step===1)darken(c,0,0,W,H,(1-f)*.65)
-  rect(c,0,151,W,119,gradient(c,0,151,0,270,'#03081900','#030d2189','#030b1bee','#030815f2'))
-  c.save();c.globalAlpha=p.full?1:f
-  const x=240
-  caps(c,label,x,188,12.2,C.gold,'center',1.17)
-  rule(c,138,201,204,C.rim,true)
-  paragraph(c,s,x,217,348,9.62,C.white,15.2,3,'center')
-  c.restore()
-  for(let i=0;i<len;i++)diamond(c,237+i*8-(len-1)*4,257,p.step===i?1.84:1.06,i===p.step?C.vellum:C.edge)
+  if(!p.cache.hide){
+    rect(c,0,142,W,128,gradient(c,0,142,0,270,'#03081900','#01091b98','#020717f5','#03061af5'))
+    c.save();c.globalAlpha=p.full?1:f
+    brush(c,label,240,181.6,17.28,C.vellum,'center',223,1.93,1.56)
+    jewel(c,'mercy',240,198,141,9.02)
+    reveal(c,line,n,240,215,348,10.39,15.2,3,C.white,'center','body',.91)
+    c.restore()
+    for(let i=0;i<len;i++){
+      const x=240+i*10-(len-1)*5
+      diamond(c,x,257,p.step===i?2.26:1.47,i===p.step?C.gold:C.night,C.rim,.42,1.34)
+      if(i===p.step)star(c,x,257,1.57,C.white)
+    }
+  }
   const finish=()=>{
     if(intro){
       ui.s.flags.opened=true;ui.g.introTime=0;ui.g.commit()
@@ -76,60 +72,78 @@ export function cinema(ui:Stage) {
   ui.onAccept=()=>advance(ui,done,len,finish)
   ui.onMenu=ui.onBack=skip
   ui.onMore=skip
-  skipLabel(ui,'{menu} 跳过',skip)
-  keyText(c,'{ok} 继续',ui.pad,461,253,7.37,C.silver,'right')
+  reader(ui,skip,true)
+  if(!p.cache.hide)keyText(c,'{ok} 继续',ui.pad,461,253,7.37,C.silver,'right')
 }
 export function dialogue(ui:Stage) {
   const {view:c,top:p,t}=ui
   const line=p.lines[p.step]
   if(!line){ui.finish();return}
-  const face=line.face||'', paper=face==='paper'||face==='sign'
-  const [s,done]=crawl(ui,line.text,34,.047)
-  if(line.art&&images[line.art]){
-    // Give both faces room in the split-level childhood memory.
-    backdrop(c,line.art,0,line.art==='pledge'?-12:0,W,H)
-    if(ui.settings.particles)embers(c,t,false,.33)
-    if(line.art!==p.lines[p.step-1]?.art)darken(c,0,0,W,H,.46*(1-smooth(p.age*3.52)))
+  const face=line.face||'',paper=face==='paper'||face==='sign'
+  const [n,done]=cue(ui,line.text,paper?36:33,.047)
+  const art=line.art||p.memory?.art
+  const illustrated=!!art
+  if(art&&images[art]){
+    // The two faces straddle the waterline in this picture.
+    const offset=p.cache.hide?0:art==='pledge'?-12:art==='twoHands'?-9:0
+    backdrop(c,art,0,offset,W,H)
+    if(ui.settings.particles&&!ui.settings.light&&!p.cache.hide)embers(c,t,false,.29)
+    if(art!==(p.lines[p.step-1]?.art||(p.step?p.memory?.art:undefined))&&!p.full&&!p.cache.hide)darken(c,0,0,W,H,.37*(1-smooth(p.age*4.47)))
   }
   if(line.bell&&p.cache.knocked!==p.step+1){
     p.cache.knocked=p.step+1
     ui.audio.play(({one:'knock',two:'pairKnock',three:'threeKnocks',watch:'watch'} as const)[line.bell],.8)
   }
-  letterbox(ui)
   const skip=()=>ui.finish()
-  if(paper){
-    darken(c,0,0,W,H,.42)
-    const w=304,h=126,x=88,y=70
-    panel(c,x,y,w,h,'#caaa71',.98,1)
-    icon(c,face==='paper'?'verse':'ore',x+24,y+23,19)
-    text(c,line.who,x+42,y+23,12,C.gold)
-    rule(c,x+13,y+39,w-26,C.edge,true)
-    paragraph(c,s,x+23,y+57,w-46,9.48,C.vellum,15.23,4)
-    keyText(c,'{ok} '+(p.step===p.lines.length-1?'合上':'翻页'),ui.pad,x+w-19,y+h-16,7.39,C.silver,'right')
-  }else{
-    const left=!!line.side||face==='hero',x=22
-    const illustrated=!!line.art
-    const y=illustrated?195:ui.g.p.y-ui.g.camera.y>=165?28:178
-    const h=illustrated?64:78
-    const speakerX=left?119:39,plateX=left?25:376
-    if(y>100)rect(c,0,y-31,W,H-y+31,gradient(c,0,y-31,0,270,'#04091800','#03091dad','#010611ef'))
-    else rect(c,0,0,W,132,gradient(c,0,0,0,132,'#010611bd','#03091d91','#04091800'))
-    panel(c,x,y,436,h,C.rim,.924)
-    portrait(c,face,plateX,y-5,79,h+2,left,true)
-    const xx=left?119:39
-    text(c,line.who,speakerX,y+14,10.77,C.gold,'left',219)
-    rule(c,xx-8,y+24,332,C.edge)
-    paragraph(c,s,xx,y+38,315,9.83,C.white,14.51,illustrated?2:3)
-    for(let i=0;i<p.lines.length;i++)diamond(c,xx+315-i*6,y+14,i===p.lines.length-1-p.step?1.62:.93,i===p.lines.length-1-p.step?C.gold:C.dusk)
-    if(done){
-      const tx=left?438:358,ty=y+h-9+Math.sin(t*4.82)*1.13
-      polygon(c,[tx-3.15,ty-1.8,tx+3.15,ty-1.8,tx,ty+1.8],C.gold)
-    }
-  }
   ui.onAccept=()=>advance(ui,done,p.lines.length)
   ui.onAlt=ui.onAccept
   ui.onMenu=ui.onMore=ui.onBack=skip
-  skipLabel(ui,'{ok} 继续    {menu} 跳过',skip)
+  if(p.cache.hide){reader(ui,skip,false,true);return}
+  letterbox(ui)
+  if(paper){
+    darken(c,0,0,W,H,.56)
+    const w=306,h=144,x=88,y=61
+    leaf(c,x,y,w,h)
+    pageTitle(c,line.who,x,y,w,pad(p.step+1)+' / '+pad(p.lines.length))
+    if(face==='paper')jewel(c,'seal',x+w-9,y+h-15,26)
+    else jewel(c,'bookmark',x+w-15,y+17,10)
+    reveal(c,line.text,n,x+26,y+52,w-49,10.79,15.3,5,'#391f1d','left',face==='paper'?'diary':'body',0)
+    keyText(c,'{ok} '+(p.step===p.lines.length-1?'合上':'翻页'),ui.pad,x+w-34,y+h-15,7.92,'#47241e','right')
+    if(done&&p.step<p.lines.length-1)diamond(c,x+25,y+h-15,2.4,'#8c391f')
+  }else{
+    const hero=!!line.side||face==='hero',x=21
+    const y=illustrated?195:ui.g.p.y-ui.g.camera.y>=165?33:177
+    const h=illustrated?63:78
+    const xx=hero?118:39
+    const tone=face==='hero'?C.gold:line.who==='绯'?'#ff988d':C.vellum
+    if(y>100)rect(c,0,y-31,W,H-y+31,gradient(c,0,y-31,0,270,'#04091800','#03091d8a','#010611e8'))
+    else rect(c,0,0,W,138,gradient(c,0,0,0,138,'#010611a2','#03091d91','#04091800'))
+    const width=438
+    if(illustrated){
+      rect(c,x,y,width,h,gradient(c,x,y,x+width,y,'#07091bdd','#091329f2','#0a142af2','#07091bde'))
+      fillet(c,x,y,width,h,'#936b4c')
+      corners(c,'quill',x,y,width,h,13.43)
+    }else panel(c,x,y,width,h,C.rim,.961,4)
+    const pw=illustrated?72:79
+    const plateX=hero?28:452-pw
+    const drawn=portrait(c,face,plateX,y-5,pw,h+2,hero,true)
+    if(!drawn)jewel(c,'waxing',plateX+pw*.5,y+31,40)
+    brush(c,line.who,xx,y+13.21,13.36,tone,'left',223,.59,1.27)
+    const grad=gradient(c,xx-7,0,xx+320,0,'#b18d5e22','#bfa57fbb','#b18d5e66','#b18d5e0b')
+    ln(c,xx-7,y+24,xx+324,y+24,grad,.54)
+    diamond(c,xx-3,y+24,1.23,C.rim)
+    reveal(c,line.text,n,xx,y+36.3,315,10.14,14.56,illustrated?2:3,C.white)
+    for(let i=0;i<p.lines.length;i++){
+      const active=i===p.step
+      diamond(c,xx+315-(p.lines.length-1-i)*6.69,y+12.95,active?1.91:1.15,active?C.gold:i<p.step?C.rim:'#080e21',C.rim,.4,1.18)
+    }
+    if(done){
+      const tx=hero?441:359,ty=y+h-11+(ui.settings.light?0:Math.sin(t*4.82)*1.32)
+      polygon(c,[tx-3.15,ty-1.8,tx+3.15,ty-1.8,tx,ty+1.8],C.gold)
+      diamond(c,tx,ty-4.52,.92,C.rim)
+    }
+  }
+  reader(ui,skip,false,illustrated)
 }
 export function relic(ui:Stage){
   const {view:c,top:p}=ui,k=p.key,r=entry(k),power=k in powers,wear=k in gear

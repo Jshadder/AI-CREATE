@@ -22,11 +22,16 @@ export const meal:Line[]=[
   fei('靠窗的位子，我坐。','fei','pledge','two')
 ]
 export const handoff:Line[]=[
-  fei('你看，表针停了。水底的船出事了。','watch',undefined,'watch'),
-  mio('洛笙的怀表怎么在你这里？'),
-  fei('昨夜她借给我的。她说，在塔门前还给你。'),
-  mio('我陪你下去。'),
-  fei('先学我的步法。红潮来了，迎上去，别回头。')
+  fei('你看，表针停了。水底的船出事了。','watch','handoff','watch'),
+  mio('洛笙的怀表怎么在你这里？','handoff'),
+  fei('昨夜她借给我的。她说，在塔门前还给你。','watch','handoff'),
+  mio('我陪你下去。','handoff'),
+  fei('先学我的步法。红潮来了，迎上去，别回头。','watch','handoff')
+]
+export const byThePier:Line[]=[
+  fei('这回倒是没喂鱼。只是有个孩子问我，我们两个哪个才是水里的那一个。','fei','quayside'),
+  mio('你怎么说？','quayside'),
+  fei('我说，看你站在哪边。','fei','quayside')
 ]
 export const waterline:Line[]=[
   mio('绯！他们怎么一动也不动？','lifeboat'),
@@ -62,14 +67,14 @@ export function theDuel(s:Pick<Save,'flags'>):Line[]{
 export function lastGuard(s:Pick<Save,'flags'>):Line[]{
   return [
     fei(s.flags.answered?'我就知道。第二下，你一定接得住。':'最后一剑，你偏了半寸。','broken'),
-    mio('等一下。你的手掌……我这回没流血。'),
-    fei('你刚刚那一剑，我没跟上。','broken'),
-    mio('表在我手里。针还没走。'),
+    mio('等一下。你的手掌……我这回没流血。','twoHands'),
+    fei('你刚刚那一剑，我没跟上。','broken','twoHands'),
+    mio('表在我手里。针还没走。','twoHands'),
     fei(s.flags.westBell&&s.flags.eastBell?'向东，乘镜梯回钟楼。表一开门，船就会沉。':'等两座副钟响起，东边的镜梯就能送你上塔。表一开门，船就会沉。','broken'),
     mio('那西边呢？'),
     fei('遗物室再往西，是双闸。两头隔着半条街。','broken'),
-    mio('我敲一下，你还肯接吗？',undefined,'one'),
-    fei('……我的剑，帮我捡一下。','broken',undefined,'two')
+    mio('我敲一下，你还肯接吗？','twoHands','one'),
+    fei('……我的剑，帮我捡一下。','broken','twoHands','two')
   ]
 }
 export function homeward(s:Pick<Save,'flags'>):Line[]{return [
