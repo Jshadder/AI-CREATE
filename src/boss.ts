@@ -1,7 +1,7 @@
 import {beat} from './companion.ts'
 import {swooping,lockFlight,diveX,diveY,endOfDive} from './flight.ts'
 import type { Game } from './game.ts'
-import type { Mob, BossKind, Shot } from './model.ts'
+import type { Mob, BossKind, Shot, Technique } from './model.ts'
 import { W, H, FLOOR as F, clamp, sign, lerp, approach, sat, ease, TAU, smooth } from './math.ts'
 import { monsters } from './catalog.ts'
 import { state, signal, enemyShot, arc, closeHit, recover } from './foes.ts'
@@ -84,11 +84,20 @@ function change(g:Game,m:Mob,b:BossKind,phase:number) {
 export function differentPhases(b:BossKind,index:number){
   return decks[b].filter(row=>row.includes(index)).length>1
 }
-export function rehearse(g:Game,m:Mob,b:BossKind,index:number,late:boolean){
+export function rehearse(g:Game,m:Mob,b:BossKind,index:number,late:boolean,origin?:Technique){
   const list=decks[b]
-  const phase=late?list.length-1-list.slice().reverse().findIndex(row=>row.includes(index)):list.findIndex(row=>row.includes(index))
+  let phase=late?list.length-1-list.slice().reverse().findIndex(row=>row.includes(index)):list.findIndex(row=>row.includes(index))
+  let turn=list[phase].indexOf(index)
+  if(origin&&origin.kind===b){
+    const recorded=list[origin.phase-1]
+    // A long-range horizontal hook can have become a returning one.
+    if(recorded?.includes(index)){
+      phase=origin.phase-1
+      turn=recorded[(origin.cycle-1)%recorded.length]===index?origin.cycle-1:recorded.indexOf(index)
+    }
+  }
   m.phase=1+phase
-  m.cycle=list[phase].indexOf(index)
+  m.cycle=turn
   m.hp=m.maxHP*(phase===0?.99:phase===2?.15:list.length===3?.48:.31)
   ready(g,m,b)
 }

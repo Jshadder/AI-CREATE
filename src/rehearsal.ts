@@ -1,4 +1,4 @@
-import type {Mob,Save,Settings,Species,MinionKind} from './model.ts'
+import type {Mob,Save,Settings,Species,MinionKind,Technique} from './model.ts'
 import type {Frame} from './controls.ts'
 import {Key,empty,tapped} from './controls.ts'
 import {DT,FLOOR as F} from './math.ts'
@@ -51,7 +51,7 @@ class Mirage extends Game{
 
 type Verdict='hit'|'parry'|'interrupt'|'avoid'|'safe'
 export interface Result {kind:Verdict;line:string}
-export interface Choice {kind:Species;move:number;late:boolean}
+export interface Choice {kind:Species;move:number;late:boolean;origin?:Technique}
 export class Rehearsal {
   g!:Game
   enemy!:Mob
@@ -97,7 +97,7 @@ export class Rehearsal {
     g.mobs=[m];m.cooldown=0
     if(isBoss(k)){
       g.boss=m;g.fight=true;m.seen=true
-      rehearse(g,m,k,i,late)
+      rehearse(g,m,k,i,late,this.choice.origin)
     }else simulateMobs(g,DT)
     // Hold the audible cue until the actual wind-up starts.
     this.cue=g.sounds.splice(0)

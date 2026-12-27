@@ -121,13 +121,16 @@ export interface Mob extends Body {
   dead:boolean; dying:number; armor:number; glow:number; safe:number
   lastParry:number; hitCount:number; stagger:number; curse:number; poison:number; dot:number
 }
+export interface Technique {kind:Species;move:number;phase:number;cycle:number}
 export interface Shot extends Point {
+  origin?:Technique
   id:string; owner:string; kind:string; fromHero:boolean; direct:boolean
   vx:number; vy:number; gravity:number; radius:number; life:number; age:number
   dmg:number; pierce:number; spin:number; t:number; homing:number; wave:number; color:string; trail:number
   hit:Set<string>; parryable:boolean; delay:number; aim?:Point
 }
 export interface ZoneHit extends Rect {
+  origin?:Technique
   owner:string; kind:string; life:number; delay:number; dmg:number; age:number
   line?: {x2:number,y2:number,width:number}
   color:string; dir:number; parryable:boolean; triggered:boolean; player:boolean

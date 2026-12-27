@@ -7,6 +7,8 @@ import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
 import { world } from './world.ts'
 import { overview } from './game.ts'
 import { gear,powers,entry,kindOf,monsters,weapons,arts,has,bosses } from './catalog.ts'
+import {Rehearsal,moveTitles} from './rehearsal.ts'
+import {counsel} from './coach.ts'
 import {postscript} from './vows.ts'
 import { prologue,endings,memories,direction,opening } from './story.ts'
 import type { Gear,Line,Charm } from './model.ts'
@@ -188,26 +190,53 @@ export function relic(ui:Stage){
   if(wear)ui.hit(146,217,104,35,act)
 }
 export function death(ui:Stage){
-  const {g,view:c,s,top:p}=ui
-  darken(c,0,0,W,H,.71)
-  const name=g.boss&&monsters[g.boss.kind]
-  caps(c,'潮声渐远',240,60,18.42,'#ffb7a1','center',2.68)
-  rule(c,120,83,240,C.rim,true)
-  const tip=name?name.tip:'已经找到的宝物、记录和地图都会保留。'
-  paragraph(c,tip,240,103,316,9,C.silver,14,2,'center')
-  const choices=[g.boss?'再次挑战':'从本室入口重试','回到 '+world[s.rest].name,'返回标题']
-  ui.list(3,()=>{
-    if(p.index===2){ui.leave();return}
-    ui.escape();g.rewind(p.index===0?'retry':'rest')
-  })
+  const {g,view:c,s,top:p,t}=ui
+  const fall=g.lastStrike
+  const move=fall&&moveTitles(fall.kind)[fall.move]
+  const title=fall&&monsters[fall.kind].name
+  const hint=fall?counsel(fall):'已经找回的宝物和记忆都会保留。点亮过的灯依旧会为你指路。'
+  const x=342
+  const retry=()=>{ui.escape();g.rewind('retry')}
+  const rest=()=>{ui.escape();g.rewind('rest')}
+  const choices:[string,()=>void][]=[[g.boss?'再次挑战':'从本室入口重试',retry]]
+  if(fall&&move)choices.push(['练习「'+move+'」',()=>{
+    p.index=0
+    ui.push('training',{rehearsal:new Rehearsal(s,ui.settings,{kind:fall.kind,move:fall.move,late:fall.phase>1,origin:fall})})
+  }])
+  choices.push(['回到 '+world[s.rest].name,rest],['返回标题',()=>ui.leave()])
+  ui.list(choices.length,()=>choices[p.index][1]())
   ui.onBack=()=>ui.select(0)
-  for(let i=0;i<choices.length;i++){
-    const y=148+i*23,h=p.index===i
-    if(h)chip(c,157,y-10,166,20)
-    text(c,choices[i],240,y,10.5,h?C.vellum:C.silver,'center')
-    ui.row(i,155,y-11,170,22)
+  c.save()
+  c.globalAlpha=sat(.14+p.age*2.6)
+  backdrop(c,'sunken',0,0,W,H)
+  rect(c,200,0,280,H,gradient(c,200,0,W,0,'#06122800','#03091e26','#05081949'))
+  if(!ui.settings.light){
+    for(let i=0;i<33;i++){
+      const z=.41+(i%6)*.135
+      const xx=mod(19+i*78.96,248)+Math.sin(t*.85+i*7)*5,y=H-mod(i*56.46+t*z*13,H)
+      const u=sat((240-y)/60)*sat(y/33)
+      ring(c,xx,y,z*1.45,'rgba(181,237,255,'+.37*u+')',.33)
+      dot(c,xx+z*.5,y-z*.78,z*.46,'rgba(243,251,253,'+.74*u+')')
+    }
+    const a=.5+.5*Math.sin(t*3.24)
+    glow(c,148,149,22,'#ffd461',.12+a*.12)
+    star(c,148,148,1.48+a*2.8,'#fff6c7',t*.49)
   }
-  keyText(c,'{ok} 确认',ui.pad,240,229,7.66,C.sub,'center')
+  brush(c,'潮声渐远',x,34,22.2,'#ffe5b3','center',212,3.2)
+  jewel(c,'mercy',x,54,181,13,.89)
+  const note=fall&&move?title+'   /   '+move:g.room.name
+  text(c,note,x,73,9.5,fall&&!g.lastParryable?'#ffabaa':C.gold,'center',207,1)
+  paragraph(c,hint,x,91,210,8.76,C.silver,12.36,3,'center','diary')
+  const gap=24,y0=choices.length===3?151:138
+  for(let i=0;i<choices.length;i++){
+    const y=y0+i*gap,h=i===p.index
+    if(h)current(c,x-94,y-10.2,188,20.4,t)
+    text(c,choices[i][0],x,y,10.32,h?C.vellum:C.silver,'center',158,1.26)
+    ui.row(i,x-94,y-11.91,188,23.82)
+  }
+  rule(c,x-91,228,182,C.rim,true)
+  keyText(c,'{ok} 确认      {back} 选中重试',ui.pad,x,245,8.1,C.sub,'center',186)
+  c.restore()
 }
 export function finalChoice(ui:Stage){
   const {view:c,g,s,top:p}=ui,sea=p.key==='duetChoice'

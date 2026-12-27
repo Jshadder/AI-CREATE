@@ -97,3 +97,44 @@ test('Mirror practice borrows equipment without borrowing identity, consumables 
     assert.equal(JSON.stringify(s),check)
   }
 })
+
+import {fireShot,danger,simulateShots,hurtHero} from '../src/combat.ts'
+import {Game} from '../src/game.ts'
+import {counsel} from '../src/coach.ts'
+
+test('Projectiles and traps remember the move at release through a later move and through a rematch',()=>{
+  for(const projectile of [false,true]){
+    const s=fresh();s.flags.opened=true
+    const g=new Game(s)
+    g.enter('mirror',163,222)
+    g.beginBoss()
+    const m=g.boss!
+    m.act=projectile?1:3;m.phase=2;m.cycle=projectile?4:2
+    const atRelease={kind:m.kind,move:m.act,phase:m.phase,cycle:m.cycle}
+    const p=g.p
+    p.inv=0;p.hp=1
+    if(projectile)fireShot(g,p.x,p.y-17,p.x+1,p.y,54,23,'knife',false,'#ffc887',{owner:m.id})
+    else danger(g,p.x-18,p.y-35,55,45,26,'shade',m.id,0,.15,'#ffc886',true)
+    m.act=0;m.cycle++
+    simulateShots(g,DT)
+    assert(g.dead>0)
+    assert.deepEqual(g.lastStrike,atRelease)
+    const r=new Rehearsal(s,g.settings,{kind:'twin',move:atRelease.move,late:true,origin:atRelease})
+    assert.equal(r.enemy.act,atRelease.move)
+    assert.equal(r.enemy.phase,atRelease.phase)
+    assert.equal(r.enemy.cycle,atRelease.cycle)
+    assert.equal(typeof counsel(atRelease),'string')
+    g.enter('mirror',183,222)
+    assert.equal(g.lastStrike,undefined)
+    g.lastStrike=atRelease
+    g.p.inv=0
+    hurtHero(g,11,0,0,'pit',false,undefined,true)
+    assert.equal(g.lastStrike,undefined)
+  }
+})
+test('Every castle encounter has a localized correction, with room for at most three lines',()=>{
+  for(const {kind,move,late} of choices){
+    const tip=counsel({kind,move,phase:late?2:1,cycle:1})
+    assert(tip.length>9&&tip.length<64,kind+move+' '+tip)
+  }
+})

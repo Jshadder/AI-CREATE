@@ -11,7 +11,7 @@ import type { Frame } from './controls.ts'
 import { Key, holding, tapped, empty } from './controls.ts'
 import { DT, W, H, FLOOR, clamp, sat, sign, seed, rnd, sq, hit, box, dist2, lerp, TAU } from './math.ts'
 import type { Point } from './math.ts'
-import type { Save, Settings, Room, Hero, Platform, Mob, MobDef, Shot, ZoneHit, ItemDrop, ObjectDef, Command, Reward, Species, BossKind, NPC, Exit, Music, Line, Gear, Ability } from './model.ts'
+import type { Save, Settings, Technique, Room, Hero, Platform, Mob, MobDef, Shot, ZoneHit, ItemDrop, ObjectDef, Command, Reward, Species, BossKind, NPC, Exit, Music, Line, Gear, Ability } from './model.ts'
 import { world, rooms, coords, mapAt, ground, worldCell, isTreasure, memories as tokens, regionCells, treasures, warpRooms } from './world.ts'
 import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, entry, has, hpMax, mpMax, flaskHeal, flaskMax, slots, needed, MAX_LEVEL, equip, npcNames, powers } from './catalog.ts'
 import { owns, gainReward, defaults, fresh } from './save.ts'
@@ -127,6 +127,8 @@ export class Game extends Effects {
   shear=0
   shearSign=1
   onStep?: (g:Game)=>void
+  lastStrike?:Technique
+  lastParryable=false
   onInjury?:(parryable:boolean)=>void
   constructor(save:Save=fresh(),settings:Settings=defaults()){
     super(settings)
@@ -151,7 +153,7 @@ export class Game extends Effects {
     this.lastRoom=orig.id
     this.room=world[id]
     const r=this.room,s=this.s,p=this.p
-    this.time=0;this.remedyAt=-50;this.clearEffects()
+    this.time=0;this.lastStrike=undefined;this.remedyAt=-50;this.clearEffects()
     this.rhythmOpen=this.rhythmEnd=this.rhythmNext=0
     this.timely=false;this.lesson=null
     this.trace=this.cut=null;this.needleCool=this.needleBuffer=this.windShield=this.windInterval=this.windCool=this.jet=this.shear=0

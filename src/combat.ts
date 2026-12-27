@@ -3,7 +3,7 @@ import {leaveRemains,surface} from './remains.ts'
 import {strikeStart,strikeEnd} from './timing.ts'
 import {noteHit,hitGong,lessonDeflect,practiceMiss} from './cadence.ts'
 import type { Game } from './game.ts'
-import type { Save, Hero, Mob, Attack, Shot, ZoneHit, BossKind, ObjectDef, Species } from './model.ts'
+import type { Save, Hero, Mob, Attack, Shot, ZoneHit, BossKind, ObjectDef, Species, Technique } from './model.ts'
 import type { Rect, Point } from './math.ts'
 import { W, H, box, sat, sign, approach, sq, center, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import { hull, core, touchesHazard, HERO_HEIGHT, MAX_FALL, JUMP } from './physics.ts'
@@ -250,15 +250,24 @@ export function cast(g:Game){
     touchObjects(g,box(x-53,y-51,106,101),new Set(),true)
   }
 }
+// Stamp the wind-up at emission. A hook can return during the next move,
+// when the same owner is already winding up a completely different attack.
+function sourceMove(g:Game,owner:string):Technique|undefined{
+  const m=g.boss?.id===owner?g.boss:g.mobs.find(n=>n.id===owner)
+  if(!m)return
+  return {kind:m.kind,move:m.boss?m.act:0,phase:m.phase,cycle:m.cycle}
+}
 export function fireShot(g:Game,x:number,y:number,tx:number,ty:number,speed:number,dmg:number,kind:string,fromHero:boolean,color:string,props:Partial<Shot>={}){
   const a=Math.atan2(ty-y,tx-x)
   const q:Shot={x,y,id:'q'+g.sequence++,owner:'',kind,fromHero,direct:false,vx:speed*Math.cos(a),vy:speed*Math.sin(a),gravity:0,
     radius:5,life:3.2,age:0,dmg,pierce:1,spin:0,t:0,homing:0,wave:0,color,trail:0,hit:new Set(),parryable:true,delay:0,...props}
+  if(!fromHero)q.origin=sourceMove(g,q.owner)
   g.shots.push(q)
   return q
 }
 export function danger(g:Game,x:number,y:number,w:number,h:number,dmg:number,kind:string,owner:string,delay:number,life:number,color:string,parryable=false,player=false,dir=1) {
   const r:ZoneHit={x,y,w,h,dmg,kind,owner,delay,life,color,age:0,parryable,player,dir,triggered:false}
+  if(!player)r.origin=sourceMove(g,owner)
   g.zones.push(r)
   return r
 }
@@ -294,7 +303,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
     hurtMob(g,m,atk(g.s)*1.1,p.face,'reflect',true)
   }
 }
-export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parryable=false,q?:Shot,environment=false) {
+export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parryable=false,q?:Shot,environment=false,technique?:Technique) {
   const p=g.p,s=g.s
   if(p.hp<=0||g.victory>0||g.dead>0)return false
   if(p.parry>0&&parryable){deflect(g,x,y,source,q);return true}
@@ -307,6 +316,8 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
     return false
   }
   const lost=Math.max(1,Math.round(dmg*physicalMod(s)*(has(s,'shellguard')?.8:1)*(1+Math.min(4,s.plus)*.22)))
+  g.lastStrike=environment?undefined:technique??q?.origin??sourceMove(g,source)
+  g.lastParryable=parryable
   g.onInjury?.(parryable)
   g.hitsTaken++
   p.hp=Math.max(0,p.hp-lost)
@@ -406,7 +417,7 @@ export function simulateShots(g:Game,dt:number){
       const defense=p.parry>0&&r.parryable?box(p.x-18,p.y-42,36,46):core(p)
       if(hit(defense,r)){
         const m=g.mobs.find(m=>m.id===r.owner)
-        if(hurtHero(g,r.dmg,m?.x??(r.x+r.w*.5),r.y,r.owner,r.parryable))r.triggered=true
+        if(hurtHero(g,r.dmg,m?.x??(r.x+r.w*.5),r.y,r.owner,r.parryable,undefined,false,r.origin))r.triggered=true
       }
       // Telegraph effects are emitted just once even if the hit window lingers.
       if(r.kind==='pillar'||r.kind==='eruption'||r.kind==='light'||r.kind==='smash'||r.kind==='slashbeam'||r.kind==='ice'||r.kind==='black'){
