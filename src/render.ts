@@ -1,3 +1,5 @@
+import {sluicePartner,sluiceGleam} from './sluicepaint.ts'
+import {paintPartner} from './partnerpaint.ts'
 import {renewal} from './renewal.ts'
 import {beatCue} from './schoolpaint.ts'
 import {pools,paintFish} from './glazepaint.ts'
@@ -56,6 +58,8 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   }
   particles(c,g,true)
   castArea(c,g,t,true)
+  if(r.id==='tideglass')sluicePartner(c,g,t)
+  paintPartner(c,g,t)
   enemies(c,g,t,cx,cy)
   loopedShadow(c,g,t,cx,cy)
   renewal(c,g,true)
@@ -64,6 +68,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   renewal(c,g,false)
   castArea(c,g,t,false)
   particles(c,g,false)
+  if(g.lockScore)sluiceGleam(c,g,t)
   if(g.rhythmEnd>g.time)beatCue(c,g,t)
   c.restore()
   nearLayer(c,g,t,cx,cy)

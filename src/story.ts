@@ -1,9 +1,12 @@
 import type { Save, BossKind, NPC, Line, ObjectDef, Ability } from './model.ts'
 import { npcNames, bosses } from './catalog.ts'
+import {meeting,handoff,theDuel,lastGuard,separation,theCrown} from './vows.ts'
 import { owns } from './save.ts'
 export const title='沉钟夜曲'
 export const titleLatin='DROWNED VESPERS'
 export const memories:Record<string,[string,string,string?]>={
+  twoLocks:['双闸值班簿','一人站在高台，一人守在低处。西闸比东闸高一层，回剑时记得抬腕。','有个孩子歪歪斜斜地添了一句。\n「我矮怎么办？」\n「给你垫块板。」'],
+  rollCall:['点名册','请把到岸的孩子一个一个念出来。每到一个名字，就让他把自己的蜡烛吹灭。','最末一行是两种笔迹。\n「船夫呢？」\n「她和我走。」'],
   dish:['一张订单','请烧一只不会空的碗，给避难所。','掌柜划掉了「一只」，在上面写「四千一百六十只」。'],
   pigment:['青料配方','靛青两钱，霜盐少许。\n鱼鳍一律用朱砂，免得孩子分不清哪尾是真的。','浸水后，真的会游走。'],
   firebrick:['两道窑闸','水闸在下层东侧，火闸在西边。随便先开哪道。','最后离开的师傅，把窑炉顶上的鱼放回池里。'],
@@ -40,6 +43,8 @@ export const memories:Record<string,[string,string,string?]>={
   final:['排练笔记','姐姐老是抢拍，所以这次我把最后一小节剪了。\n她听见安静，一定会停下来等我。']
 }
 export const hints:Record<string,string>={
+  reply:'敲钟后留在原地，等剑光贴身按 {parry} 格返',
+  highReply:'敲钟后跳上头顶的短台，再按 {parry} 格返',
   carp:'游入青色釉水，方向键自由游动，向上游出时跃起',
   rush:'赤鲤在水中按 {dash} 撞碎鱼纹闸，按 {attack} 放水弹',
   burst:'在水里按 {jump} 上冲。出水时还能再跳、再闪',
@@ -91,10 +96,7 @@ export const prologue=[
   ['昨夜','妹妹的船带回一把断了的音叉。母亲问我，家里什么时候添了第二副碗筷。'],
   ['今夜','我把音叉的另一半系在剑上。\n海那边，有人敲了三下。']
 ]
-export const opening=[
-  line('hero','一下是平安，两下是回家。'),
-  line('hero','三下……洛笙，等我。')
-]
+export const opening=meeting
 export const intros:Record<BossKind,Line[]>={
   chilong:[line('chilong','我闻得到。你身上有一顿刚煮好的早饭。'),line('hero','你守在这里多久了？'),line('chilong','第一只碗入窑的时候，他们让我等着。叫全城的人来吃饭，就可以熄火。'),line('hero','火烧得太久了。水都快干了。')],
   prima:[line('prima','今晚是首演。我的搭档飞走了。'),line('hero','飞去哪里了？'),line('prima','天窗没有关。你站到那道光里吧。让我看看，你的影子会跳舞吗？')],
@@ -105,7 +107,7 @@ export const intros:Record<BossKind,Line[]>={
   siren:[line('siren','再唱一遍。她教过我的那几小节……'),line('hero','那首曲子，有两个人才能唱完。')],
   scribe:[line('scribe','打捞人，讲讲你的妹妹。身高、笔迹、惯用哪只手？'),line('hero','你们已经抹掉了她。'),line('scribe','我们要抹掉的，一直都是你。')],
   keeper:[line('keeper','昨夜，你是第十三个。洛笙走到这里，硬是把你从钟里换了出去。'),line('hero','那么，我把她换回来。'),line('keeper','总有人觉得自己可以一直敲下去。上一位是我。')],
-  twin:[line('twin','你去救她。那谁来救我？'),line('hero','我记得你。你握剑的那只手，也有一道疤。')],
+  twin:theDuel({flags:{}}),
   eclipse:[line('sea','一个名字，换一尺晴空。你欠我们四百一十六年的雨。'),line('hero','把账本翻开吧。让所有人都听听。')]
 }
 export const outros:Record<BossKind,Line[]>={
@@ -118,8 +120,18 @@ export const outros:Record<BossKind,Line[]>={
   siren:[line('siren','沿着我的脊骨走。索的尽头，是你停船的地方。')],
   scribe:[line('scribe','拿走另一把音叉吧。两种声音叠在一起，才敲得动塔上的白钟。')],
   keeper:[line('keeper','你可以去西边，接过这只钟。'),line('keeper','也可以回到来时的船。海现在听得见你。')],
-  twin:[line('twin','下次……记得多摆一副碗筷。')],
+  twin:lastGuard({flags:{}}),
   eclipse:[line('echo','姐姐。这一次，你总算等到我了。')]
+}
+export function beforeFight(k:BossKind,s:Save){
+  if(k==='keeper')return [...theCrown(s),...intros[k]]
+  return k==='twin'?theDuel(s):intros[k]
+}
+export function afterFight(k:BossKind,s:Save){
+  if(k==='twin')return lastGuard(s)
+  if(k==='warden'&&!s.flags.twin)return [...outros[k],...handoff]
+  if(k==='siren'&&!s.flags.twin)return [...outros[k],...separation]
+  return outros[k]
 }
 export const endings:Record<string,{name:string,latin:string,lines:string[],bg:string}>={
   toll:{name:'第十四次守夜',latin:'THE WATCH CONTINUES',bg:'watch',lines:[
@@ -170,6 +182,7 @@ export function talk(g:Save,o:ObjectDef):{lines:Line[],then?:string} {
       if(g.flags.orchid)return {lines:[a('蕾莎说，今年的花照常寄。'),n('好呀。我把那页乐谱还夹在信里，就挂在玻璃天桥上面。'),n('还有一页在西边的星象馆。要集齐三片刻盘，才能进去。')],then:'meetChild'}
       return {lines:[n('夜里别去吵醒花钟夫人。她连做梦都要忙着照顾那些花。')]}
     case 'echo':
+      if(!g.flags.keeper&&!g.flags.twin)return {lines:[n('塔门停在十二点前。姐姐，我把开门的怀表借给绯了。'),a('哪里能找到她？'),n('右边的镜梯通到海床。你们小时候每天练剑的地方。')]}
       return g.flags.keeper?{lines:[n('三下，是我们约好的。你一定会来。'),a('我来了。一起回家吧。')]}:{lines:[n('你有没有想过，醒来的那个早晨，最先忘记我的会是谁？'),a('我把你爱吃的杏子藏在窗边，像从前那样。不用想起也会给你留着。')]}
     case 'cat':return {lines:[n('喵。'),a(g.flags.cat?'又是你。灯市凉快，礼堂的鱼大，是不是？':'你项圈上的名字比这城里谁的都长。')],then:'cat'}
     case 'queen':return {lines:[n('接过西边这座钟，换她回家。或者带着你的剑，把那条船划到海的另一面。'),n('可别忘了，海记得所有人交到它手里的东西。')],then:'bellChoice'}
@@ -177,6 +190,12 @@ export function talk(g:Save,o:ObjectDef):{lines:Line[],then?:string} {
   }
 }
 export function direction(s:Save,room?:string):[string,string]{
+  if(s.flags.twin&&room&&['ruin','mirror','tideglass','quayside','oldstairs'].includes(room)){
+    if(!s.flags.holdEast)return ['迟潮双闸','无影舞台向西穿过遗物室。敲响东闸的钟，等绯的剑光接近金环再格返。']
+    if(!s.flags.holdWest)return ['迟潮双闸','继续向西，敲钟后跃上短台，在高处格返绯的第二道剑光。']
+    if(!s.flags.safeHarbor)return ['最后一条缆绳','向西到停舟渡，和绯一起扳下绞盘，让孩子们上岸。']
+    if(!s.flags.ebbLift&&(room==='quayside'||room==='oldstairs'))return ['长堤之下','在停舟渡西侧乘升降笼，拉下左侧高台的绞盘，就能回到来时的长堤。']
+  }
   if((room==='school'||room==='solfege')&&(!s.flags.pupil||!s.flags.concert))return ['学舍里的猫',!s.flags.pupil?'到水手学舍的脚印处练习格返。接住三枚金珠，领取听潮匕。':'去西侧二重奏室。向右挥剑敲钟，剑尖闪金光时切换武器。']
   if(room&&['atelier','lotus','longcanal','cabinet','cascade','cisternKoi','saltpier','mosaic','hangingpool','sagger','dragon','breakfast','dryroom','fireback','ashboats','hotvalve','claychutes','wellhouse','drain','coldvalve'].includes(room)){
     if(!s.flags.carp)return ['红鱼出水','从溢流井上层向东，穿过试釉莲池，去鱼纹画坊找青芥。']
@@ -194,6 +213,7 @@ export function direction(s:Save,room?:string):[string,string]{
     return ['第十三钟','去天衡之座西侧做出选择，或从外港最西端乘船潜入无名海。']
   }
   if(s.flags.chime){
+    if(s.flags.westBell&&s.flags.eastBell&&!s.flags.twin)return ['旧日之约','从两仪悬井登顶。乘灯台右边的镜梯去无影舞台，向绯取回月蚀怀表。']
     if(s.flags.westBell&&s.flags.eastBell)return ['最后一刻','攀上两仪悬井的顶层，搭乘升降笼。']
     return ['拨动时针','从缄默法庭向东进塔，以奏术敲响'+(s.flags.westBell?'东侧晓钟':s.flags.eastBell?'西侧暮钟':'左右两端的副钟')+'。']
   }
@@ -208,7 +228,7 @@ export const waypoints=(s:Save)=>{
  if(s.flags['ending.duet'])return []
  if(s.flags.eclipse)return ['heart']
  if(s.flags.keeper)return ['breakwater','crown','heart']
- if(s.flags.chime)return s.flags.westBell&&s.flags.eastBell?['balance','meridian','chamber']:['west','east'].filter(id=>!s.flags[id+'Bell'])
+ if(s.flags.chime)return s.flags.westBell&&s.flags.eastBell?['balance','meridian',s.flags.twin?'chamber':'mirror']:['west','east'].filter(id=>!s.flags[id+'Bell'])
  if(s.flags.wing&&s.flags.thread)return ['stacks','court']
  if(s.flags.plunge&&!s.flags.thread)return ['windlass','choir']
  if(s.flags.drift)return [!s.flags.wing?'bloom':'',!s.flags.plunge?'furnace':''].filter(Boolean)

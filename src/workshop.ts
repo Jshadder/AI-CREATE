@@ -138,7 +138,8 @@ function itemPanel(ui:Stage,k:string,desc='',loading=false){
   text(c,nameTag(s,k),291,103,12.03,n.color,'left',156)
   text(c,desc,291,123,8.18,C.silver,'left',154)
   rule(c,222,144,228,C.edge,true)
-  return paragraph(c,n.detail,224,158,226,8.77,C.white,12.76,3)
+  const detail=k==='moon'&&s.flags.safeHarbor?'贴身闪避会缓时。格返或贴身闪避时，绯会追上一剑。':n.detail
+  return paragraph(c,detail,224,158,226,8.77,C.white,12.76,3)
 }
 export function inventory(ui:Stage) {
   const {s,top:p,g,view:c}=ui
@@ -293,7 +294,8 @@ export function journal(ui:Stage) {
     inventoryList(ui,list.map(q=>({key:'',name:q[0],meta:q[4]?'完成':pinned(q)?'★ 追踪':q[3],ok:!!q[4]||!!pinned(q)})))
     const [name,desc,w,meta,end]=list[p.index]
     panel(c,210,72,254,165,C.edge,.84)
-    portrait(c,w,220,82,58,58,true)
+    const face=w!=='twin'?w:s.flags.safeHarbor?'fei':s.flags.twin?'broken':s.flags.parted?'mask':s.flags.sawBoat?'watch':'fei'
+    portrait(c,face,220,82,58,58,true)
     text(c,name,288,101,11.82,C.gold,'left',157)
     text(c,meta+(end?'  ·  已完成':''),288,122,8.52,C.mint)
     rule(c,221,150,229,C.edge)

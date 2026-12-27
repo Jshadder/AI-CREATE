@@ -1,3 +1,4 @@
+import {beat} from './companion.ts'
 import {swooping,lockFlight,diveX,diveY,endOfDive} from './flight.ts'
 import type { Game } from './game.ts'
 import type { Mob, BossKind, Shot } from './model.ts'
@@ -72,7 +73,7 @@ function change(g:Game,m:Mob,b:BossKind,phase:number) {
   g.burst(m.x,m.y-m.h*.5,c,29,197,'streak',0,TAU,0,2,.65)
   g.flash(c,.22,.28);g.shake(3.7);g.freeze(.089);g.sound('phase2',m.x);g.vibrate(.54,168)
   const text:Record<BossKind,string>={
-    warden:'连环钩',orchid:'百花落尽',anvil:'炉心过载',siren:'鲸群的回声',scribe:'禁书开卷',twin:'如影随形',
+    warden:'连环钩',orchid:'百花落尽',anvil:'炉心过载',siren:'鲸群的回声',scribe:'禁书开卷',twin:'这次，换我先出剑',
     prima:'第二幕 · 无线之舞',alcyon:'百年逆风',chilong:'开片 · 釉水沸腾',
     keeper:phase===2?'逆时而行':'第十三响',eclipse:phase===2?'沉入夜色':'万声归一'
   }
@@ -165,7 +166,7 @@ function ready(g:Game,m:Mob,b:BossKind) {
   if(b==='twin'&&phase>1&&m.act===3){
     // A delayed double strikes the place where this thrust was telegraphed.
     const dir=-m.face, edge=clamp(m.aim.x-dir*67,31,W-31)
-    const echo=danger(g,edge-(dir<0?113:0),F-37,113,37,m.pow*.91,'shade',m.id,dt+.558,.165,c,true,false,dir)
+    const echo=danger(g,edge-(dir<0?113:0),F-37,113,37,m.pow*.91,'shade',m.id,dt+beat*2,.165,c,true,false,dir)
     echo.line={x2:edge,y2:F,width:1}
   }
   if(b==='keeper'&&m.act===1){
@@ -297,6 +298,7 @@ function launch(g:Game,m:Mob,b:BossKind){
       break
     case 'twin':
       if(act===0||act===3){
+        g.sound(act===3&&hard?'pairKnock':'knock',m.x,.75)
         m.next=act===3?.252:.4;m.vx=d*(act===0?431:297);m.contact=1
         closeHit(g,m,84,36,0,.068,.157,true,'duel')
       }else if(act===1){

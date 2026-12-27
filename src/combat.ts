@@ -1,3 +1,4 @@
+import {answer} from './companion.ts'
 import {leaveRemains,surface} from './remains.ts'
 import {strikeStart,strikeEnd} from './timing.ts'
 import {noteHit,hitGong,lessonDeflect,practiceMiss} from './cadence.ts'
@@ -157,7 +158,7 @@ export function doSwing(g:Game,a:Attack){
     const ok=hurtMob(g,m,meleePower(g,a),a.dir,a.kind==='counter'?'counter':'sword',strong,crit,
       clamp(p.x+a.dir*blade.reach*.7,m.x-m.w*.38,m.x+m.w*.38),
       clamp(p.y-(low?-6:a.kind==='upper'?39:18),m.y-m.h+4,m.y-3))
-    if(ok)noteHit(g)
+    if(ok){noteHit(g);answer(g,m,'sword')}
     if(ok&&low&&has(s,'cumulus'))p.mp=Math.min(mpMax(s),p.mp+10)
     if(ok&&low&&a.kind!=='dive'){
       p.vy=-JUMP*.89;p.wings=0;p.dashAir=false;p.dodge=0;p.cutJump=false;p.jumpGrace=.08
@@ -275,6 +276,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   g.shake(2.8);g.flash('#ffedb8',.19,.138)
   g.slow=Math.max(g.slow,.184)
   const m=g.mobs.find(m=>m.id===from&&!m.dead)
+  answer(g,m,'parry')
   p.face=sign((m?.x??x)-p.x)
   const gx=p.x+11*p.face
   g.impact(gx,p.y-22,p.face,'#fff1b2',true,'bronze','parry')
@@ -299,6 +301,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
   if(practiceMiss(g,source,x,y))return true
   if(p.inv>0||p.hook){
     if(p.dash>0&&has(s,'moon')&&p.echo<=0){
+      answer(g,g.mobs.find(m=>m.id===source),'dodge')
       g.slow=.49;p.echo=1.36;g.ring(p.x,p.y-22,'#ebcfff',52,.47);g.sound('time',p.x)
     }
     return false

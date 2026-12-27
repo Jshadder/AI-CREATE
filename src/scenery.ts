@@ -41,7 +41,8 @@ const retained=new WeakMap<Ctx,{img:HTMLCanvasElement;x:number;y:number}>()
 export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,still?:Art,opaque?:Ctx){
   const rear=opaque||c
   if(!opaque)retained.delete(c)
-  const a=images[r.vista||r.zone]||images[r.zone],rng=rnd(seed(r.id))
+  const vista=r.id==='quayside'&&g.s.flags.safeHarbor?'quietferry':r.vista||r.zone
+  const a=images[vista]||images[r.zone],rng=rnd(seed(r.id))
   const long=r.w>W||r.h>H
   const boss=!!r.boss
   const factor=r.id==='breakwater'?1.092:boss?1.015:long?1.162+rng()*.057:1.075

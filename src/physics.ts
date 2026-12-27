@@ -180,17 +180,26 @@ export function gravityGround(b:Body,list:Platform[],dt:number){
   b.vy=Math.min(MAX_FALL,b.vy+G_DOWN*dt)
   return move(b,list,dt)
 }
+// Walk up to the two bells from the east. Keep the fencer and the
+// player on screen together during the return stroke and landing.
+// Leaving west restores the normal composition without a camera cut.
+function stageX(x:number,r:Room,offset:number){
+  const follow=x-W*.5+offset
+  if(r.id!=='tideglass')return follow
+  const atWest=76+Math.max(0,x-487)*1.78
+  return Math.min(follow,atWest)
+}
 export class Camera {
   x=0;y=0;lead=0;targetY=0;look=0;float=0;shock=0;landing=0
   oldX=0;oldY=0
   snap(b:Hero,r:Room){
-    this.x=clamp(b.x-W*.47,0,r.w-W);this.y=clamp(b.y-190,0,r.h-H)
+    this.x=clamp(stageX(b.x,r,W*.03),0,r.w-W);this.y=clamp(b.y-190,0,r.h-H)
     this.oldX=this.x;this.oldY=this.targetY=this.y;this.look=this.lead=this.float=this.landing=this.shock=0
   }
   update(b:Hero,r:Room,dt:number,look:number){
     this.oldX=this.x;this.oldY=this.y
     this.lead=lerp(this.lead,Math.abs(b.vx)>62?b.face*34:b.face*10,1-Math.exp(-dt*4.6))
-    const ox=b.x-W*.5+this.lead
+    const ox=stageX(b.x,r,this.lead)
     this.x=lerp(this.x,clamp(ox,0,r.w-W),1-Math.exp(-dt*11.7))
     if(Math.abs(this.x-ox)<.14)this.x=ox
     const track=b.y-this.targetY

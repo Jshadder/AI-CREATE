@@ -98,7 +98,9 @@ function prompts(ui:Stage,cx:number,cy:number){
     polygon(c,[x-2.71,b,x+2.71,b,x,b+2.82],C.gold)
     ui.hit(x-w*.5,y-12,w,26,()=>{if(g.focus&&!g.p.swing)g.use(g.focus)})
   }
-  const notice=g.info.time>0?g.info:g.tip
+  const a=g.lockScore
+  const message=a?.response?'两柄剑在同一拍落下':a?.high&&p.y>174?'{jump} 跃上短台    ·    {parry} 在金环内格返':a&&(g.s.mode==='story'||a.misses>=3)?'可按住 {parry}  等绯的剑光到来':'剑光靠近金环时按 {parry} 格返'
+  const notice=a?{text:message,time:1}:g.info.time>0?g.info:g.tip
   if(notice.time>0&&!g.fight&&notice.text){
     const w=keyText(c,notice.text,pad,0,0,8.65,C.white,'center',338,false)+39
     const y=248

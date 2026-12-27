@@ -131,6 +131,7 @@ export class RecitalGame extends Game {
   constructor(run:Recital,settings:Settings){
     super(run.prepare(),settings)
     this.run=run
+    this.partner=null
     this.target=run.current
     this.newArea=this.roomTitle=0
     const b=this.boss!

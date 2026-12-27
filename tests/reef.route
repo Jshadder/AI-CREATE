@@ -12,7 +12,15 @@
 :spine w231 u211 h250 w242 v L
 :fossil w848 u-747 u-590 b-18 u-386 h-121 w108 @scale L
 :mirror boss !twin L
-:ruin w286 @memory w115 @verse R
+:ruin w286 @memory w115 @verse L
+:tideglass w836 @bell answer !holdEast w596 @memory w455 @bell j455 answer !holdWest v L
+:quayside w379 @memory w282 @lever !safeHarbor w153 @friend w67 @oldstairs
+:oldstairs w114 @shard w264 j271 j142 w141 @lever !ebbLift j218 w227 @breakwater
+:breakwater w277 @oldstairs
+:oldstairs w395 @quayside
+:quayside R
+:tideglass R
+:ruin R
 :mirror R
 :fossil w144 u227 u386 u590 h861 R
 :spine w220 u211 h388 R

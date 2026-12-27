@@ -319,6 +319,17 @@ export class Pilot {
     this.frame(bits|K.dash)
     this.until(()=>!p.rush,bits,41,'Ram incomplete')
   }
+  respond(){
+    const g=this.g
+    if(!g.lockScore)this.fail('The bell did not receive a reply')
+    this.until(()=>{
+      const a=g.lockScore
+      return !!a&&a.age>a.turn&&this.p.x-a.x<30
+    },0,190,'No flash at the bell')
+    this.tap(K.parry)
+    this.until(()=>!g.lockScore,0,180,'No answer')
+    this.ready()
+  }
   learn(){
     this.interact('drill')
     const g=this.g,guard=g.lesson?.drill==='return'
@@ -361,6 +372,7 @@ export class Pilot {
         case 'w':case 'm':this.walk(n,false);break
         case 'a':this.walk(n,true);break
         case 'practice':this.learn();break
+        case 'answer':this.respond();break
         case 'R':this.exit(1);break
         case 'L':this.exit(-1);break
         case 'r':this.exit(1,false);break

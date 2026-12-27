@@ -3,7 +3,8 @@ import {frames as mainFrames} from './frames.ts'
 import {gestures} from './gestures.ts'
 import {bestiary} from './bestiary.ts'
 import {bossFrames} from './bossFrames.ts'
-const frames={...mainFrames,...gestures,...bestiary,...bossFrames}
+import {company} from './company.ts'
+const frames={...mainFrames,...gestures,...bestiary,...bossFrames,...company}
 import {pieces,type Engraving} from './engraving.ts'
 import {entry} from './catalog.ts'
 export type Ctx = CanvasRenderingContext2D
@@ -126,7 +127,7 @@ export function glow(c:Ctx,x:number,y:number,r:number,col:string,n=1){
 const lamps=new Map<string,HTMLCanvasElement>()
 export const images:Record<string,HTMLImageElement>={}
 let atlas:CanvasImageSource
-const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:atlas
+const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:company[k]?images.company:atlas
 const masks:Record<string,HTMLCanvasElement>={}
 export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   atlas=a

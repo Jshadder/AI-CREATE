@@ -79,6 +79,32 @@ export function makeWave(name:string) {
     wind(410,97,.18,.72*v,0,.002)
   }
   switch(name){
+    // A sword pommel tapping the cabin glass. Its short inharmonic double
+    // contact is shared by the pier, the sword response and the gate.
+    case 'knock':case 'pairKnock':case 'threeKnocks':{
+      const count=name==='knock'?1:name==='pairKnock'?2:3
+      for(let i=0;i<count;i++){
+        const at=i===2?.59:i*.246,v=i===1?.84:1
+        wind(3171,906,.043,.53*v,at,.00072)
+        wind(327,162,.106,.61*v,at+.006,.003)
+        layer(672,634,.128,.14*v,at,.001,3.32)
+        tone(1399,.413,.093*v,at+.002,.001)
+        tone(3123,.275,.043*v,at+.003)
+        tone(4512,.132,.031*v,at+.009)
+        wind(1438,698,.079,.11*v,at+.117,.015)
+      }
+      break
+    }
+    case 'watch':{
+      for(const at of [0,.431]){
+        wind(4150,1242,.036,.47,at,.002)
+        layer(1403,811,.045,.07,at+.013,.001,2.18)
+        wind(1875,777,.036,.28,at+.035,.001)
+        tone(3249,.147,.019,at)
+      }
+      layer(239,134,.627,.053,.481,.031,1.7)
+      break
+    }
     case 'cursor':case 'move':tone(866,.076,.065);wind(1730,681,.056,.09);tone(1580,.072,.042);break
     case 'accept':gong(736,.41,.62);drop(573,.49);break
     case 'cancel':layer(492,360,.17,.1);wind(1418,565,.13,.15);break

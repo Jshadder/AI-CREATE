@@ -29,6 +29,7 @@ test('Fresh start, both branches, optional fights, every collectible, all ending
  for(const o of memories)assert.ok(s.records.includes(o.value!),'Unread '+o.value)
  for(const a of Object.keys(powers))assert.ok(s.flags[a],'Missing power '+a)
  for(const a of Object.keys(bosses))assert.ok(s.flags[a]&&s.defeatTimes[a]>0,'Unbeaten '+a)
+ assert.ok(s.flags.oath&&s.flags.paired&&s.flags.sawBoat&&s.flags.holdEast&&s.flags.holdWest&&s.flags.safeHarbor&&s.flags.ebbLift)
  assert.ok(s.flags.stageMoon&&s.flags.stageStar&&s.flags.cuesLift&&s.flags.flyLift&&s.flags.flyBridge)
  assert.ok(s.flags.featherEast&&s.flags.featherWest&&s.flags.freightLift&&s.flags.kiteLadder)
  assert.ok(s.flags.inviteLetter&&s.flags.replyLetter&&s.flags.invitation&&s.flags.encore&&s.inventory.includes('thimble'))

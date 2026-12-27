@@ -1,3 +1,5 @@
+import {challenge,sluiceStep,type LockScore} from './sluices.ts'
+import {companion,companionStep,type Partner} from './companion.ts'
 import {descend,curtainCall,curtain} from './coda.ts'
 import {nameByRoom} from './names.ts'
 import type {Lesson} from './cadence.ts'
@@ -17,7 +19,8 @@ import { hero, simulateHero, settle, bindInput } from './player.ts'
 import { active, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core } from './physics.ts'
 import { spawnMob, simulateMobs, state } from './foes.ts'
 import { hurtHero, simulateShots } from './combat.ts'
-import { hints, talk, line, intros, outros, memories, endings, opening } from './story.ts'
+import {homeward,meal,waterline} from './vows.ts'
+import { hints, talk, line, beforeFight, afterFight, memories, endings, opening } from './story.ts'
 
 export interface Crossing {
   destination:string; x:number;y:number; duration:number;t:number; dir:number
@@ -67,6 +70,9 @@ export class Game extends Effects {
   rhythmEnd=0
   rhythmNext=0
   timely=false
+  lockScore:LockScore|null=null
+  lockMisses=0
+  partner:Partner|null=null
   lesson:Lesson|null=null
   activeHint=''
   focus:ObjectDef|null=null
@@ -149,6 +155,9 @@ export class Game extends Effects {
       this.newArea=3.18;this.roomTitle=0;s.seen['zone.'+r.zone]=true
     }else this.newArea=0
     s.seen[id]=true;s.current=id;s.start={x,y}
+    if(id==='breakwater'&&!s.flags.drift&&!s.flags.twin)s.flags.oath=true
+    this.partner=companion(this)
+    this.lockScore=null;this.lockMisses=0
     this.reveal()
     this.version++;this.requestSave(.21)
     if(this.boss) {
@@ -183,6 +192,8 @@ export class Game extends Effects {
   }
   visible(o:ObjectDef){
     if(o.hidden&&!owns(this.s,o.hidden))return false
+    if(o.kind==='lift'&&o.style==='mirror'&&this.boss)return false
+    if(o.kind==='friend')return this.partner?.mode===o.style
     if(o.kind==='envelope')return !this.s.flags[o.style==='reply'?'replyLetter':'inviteLetter']
     if(o.kind==='portal'||o.kind==='end')return owns(this.s,o.require)
     if(o.kind==='relic'&&this.s.flags[o.id])return false
@@ -320,13 +331,21 @@ export class Game extends Effects {
   activateLever(o:ObjectDef){
     const k=o.value!
     if(this.s.flags[k]){this.advice('这条路已通。');return}
+    if(k==='safeHarbor'&&(!this.s.flags.holdEast||!this.s.flags.holdWest))return
     this.turnOn(k);this.castLights[o.id]=.6
     this.sound('lever',o.x);this.shake(1.42);this.vibrate(.35,80)
     this.burst(o.x,o.y-16,'#ffebaf',11,124,'streak')
+    if(k==='safeHarbor'){
+      this.partner=companion(this)
+      this.queue({type:'dialogue',lines:homeward(this.s),then:'together'})
+      this.commit(true)
+      return
+    }
     this.toast('机关已开启',o.note||'另一端的锁扣松开了。','key',2)
   }
   ringBell(o:ObjectDef,magic:boolean) {
     const k=o.value!
+    if(o.style==='answer'){challenge(this,o);return}
     if(o.style==='silver'&&(!magic||!this.s.flags.chime)){
       this.advice('用复音奏术敲响白钟。');this.sound('block',o.x,.62);return
     }
@@ -495,6 +514,7 @@ export class Game extends Effects {
     this.s.defeatTimes[k]=this.fightTime
     this.s.kills++
     this.s.flags[k]=true
+    if(k==='siren'&&!this.s.flags.twin)this.s.flags.parted=true
     this.s.coins+=Math.round(42+monsters[k].xp*.21)
     this.addXP(monsters[k].xp)
     const reward=bossReward[k]
@@ -512,9 +532,10 @@ export class Game extends Effects {
     const reward=bossReward[k]
     this.p.inv=.63;this.victory=0;this.boss=null
     this.mobs=this.mobs.filter(q=>q!==m)
+    this.partner=companion(this)
     this.burst(m.x,m.y-m.h*.53,'#fff1b0',44,148,'glint',0,TAU,-96,2.4,.91)
     this.ring(m.x,m.y-m.h*.53,'#ffdfb3',102,.61)
-    this.queue({type:'dialogue',lines:outros[k],then:reward?'award.'+reward:k==='eclipse'?'duetChoice':''})
+    this.queue({type:'dialogue',lines:afterFight(k,this.s),then:reward?'award.'+reward:k==='eclipse'?'duetChoice':''})
     this.requestSave(.22)
   }
   die(){
@@ -531,6 +552,7 @@ export class Game extends Effects {
     p.inv=0;p.parry=0;p.hook=null
     hurtHero(this,12,p.x-p.face*5,p.y,'pit',false,undefined,true)
     if(this.dead)return
+    this.lockScore=null
     this.respawnTimer=.317
     this.rewindPoint={...p.groundSafe}
     this.burst(p.x,p.y-11,zones[this.room.zone].light,17,128,'droplet',-1.5,2.58,242)
@@ -566,6 +588,12 @@ export class Game extends Effects {
     if(!then)return
     const s=this.s
     if(then.startsWith('practice.')){startLesson(this,then.slice(9));return}
+    if(then==='together'){
+      this.toast('合击 · 回声','佩戴月蚀怀表。格返或贴身闪避后，绯会跟上一剑。','moon',5,'#ffd7b2')
+      this.sound('pairKnock',this.p.x)
+      this.requestSave()
+      return
+    }
     if(then==='fight'){this.beginBoss();return}
     if(then.startsWith('award.')){this.sound('relic');this.queue({type:'get',key:then.slice(6)});return}
     if(then==='bellChoice'||then==='duetChoice'){this.queue({type:'final',key:then});return}
@@ -615,6 +643,12 @@ export class Game extends Effects {
   use(o:ObjectDef){
     const p=this.p,s=this.s
     switch(o.kind){
+      case 'friend':{
+        if(o.style==='meal'){this.turnOn('meal');this.queue({type:'dialogue',lines:meal})}
+        else if(o.style==='oath')this.queue({type:'dialogue',lines:[{who:'绯',face:'broken',text:'从遗物室向西走。月蚀怀表在你手里，能把隔着半条街的两下剑声，合成同一拍。'}]})
+        else if(o.style==='camp')this.queue({type:'dialogue',lines:[{who:'绯',face:'fei',text:'这回倒是没喂鱼。只是有个孩子问我，我们两个哪个才是水里的那一个。'},{who:'弥洛',face:'hero',side:1,text:'你怎么说？'},{who:'绯',face:'fei',text:'我说，看你站在哪边。'}]})
+        return
+      }
       case 'drill':talkLesson(this,o);break
       case 'rest':case 'save':this.healAt(o);break
       case 'memory':{
@@ -659,6 +693,7 @@ export class Game extends Effects {
   prompt(o:ObjectDef|undefined|null=this.focus){
     if(!o)return ''
     switch(o.kind){
+      case 'friend':return o.style==='oath'?'问绯去向':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
       case 'rest':return this.s.flags[o.id]&&this.unlocked().length>1?'休息与传送':'点亮灯台'
       case 'save':return '歇息'
@@ -668,8 +703,8 @@ export class Game extends Effects {
       case 'sign':return '读路牌'
       case 'memory':return memories[o.value!]?.[0]||'阅读'
       case 'lift':return !owns(this.s,o.require)?'查看机关':'去往'+world[o.to!].name
-      case 'lever':return '拉动把手'
-      case 'bell':return '敲钟'
+      case 'lever':return o.value==='safeHarbor'?'合力牵缆':'拉动把手'
+      case 'bell':return o.style==='answer'?'唤绯应剑':'敲钟'
       case 'portal':return o.style==='boat'?(this.room.id==='breakwater'?'驶向无名海':'返回外港'):'触碰第十三钟'
       case 'end':return '奏响终曲'
       default:return '调查'
@@ -683,6 +718,7 @@ export class Game extends Effects {
       const dx=Math.abs(o.x-p.x),dy=Math.abs(o.y-p.y)
       if(o.kind==='hint'){
         if(!this.settings.hint||this.fight||this.time<.18||dy>73||dx>=(o.amount||92)||dx>hd)continue
+        if(o.value==='reply'&&s.flags.holdEast||o.value==='highReply'&&s.flags.holdWest)continue
         if((o.value==='sewing'||o.value==='backstage')&&s.flags.trace)continue
         if((o.value==='pin'||o.value==='pair')&&!s.flags.trace)continue
         if((o.value==='height'||o.value==='doubleGate')&&s.flags.wing||o.value==='ringGate'&&s.flags.thread||
@@ -697,10 +733,10 @@ export class Game extends Effects {
         if(dx<17&&Math.abs(o.y-14-(p.y-17))<26)this.take(o)
         continue
       }
-      if(dx>36||dy>37)continue
+      if(dx>36||dy>37||this.lockScore&&o.style==='answer')continue
       if(o.kind==='cache'&&s.flags[o.id]||o.kind==='lever'&&s.flags[o.value!]||o.kind==='bell'&&(s.flags[o.value!]||o.style==='silver'))continue
       if(o.kind==='lamp'||o.kind==='star'||o.kind==='spring')continue
-      const d=dx+dy
+      const d=o.style==='answer'?dx+.26*dy:dx+dy
       if(d<min&&d<=37&&p.grounded&&!p.dash&&!p.hurt){
         min=d;focus=o
       }
@@ -779,10 +815,16 @@ export class Game extends Effects {
         const k=this.boss.kind as BossKind
         if(!s.seen['boss.'+k]){
           s.seen['boss.'+k]=true
-          this.queue({type:'dialogue',lines:intros[k],then:'fight'})
+          if(k==='keeper'&&s.flags.twin)this.turnOn('towerOpened')
+          this.queue({type:'dialogue',lines:beforeFight(k,s),then:'fight'})
         }else this.beginBoss()
         return
       }
+    }
+    if(this.room.id==='haven'&&this.time>.34&&p.grounded&&!s.flags.sawBoat&&!s.flags.twin&&!s.flags.parted){
+      this.turnOn('sawBoat')
+      this.queue({type:'dialogue',lines:waterline})
+      return
     }
     this.exitCool=Math.max(0,this.exitCool-dt)
     this.newArea=Math.max(0,this.newArea-dt)
@@ -802,6 +844,9 @@ export class Game extends Effects {
     if(this.travel||this.victory)return
     this.hazardCheck()
     if(this.dead||this.respawnTimer)return
+    sluiceStep(this,dt)
+    companionStep(this,dt)
+    if(this.victory)return
     simulateMobs(this,dt)
     squallStep(this,dt)
     if(this.victory)return

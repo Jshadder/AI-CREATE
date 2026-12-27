@@ -5,7 +5,8 @@ import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
 import { world } from './world.ts'
 import { overview } from './game.ts'
 import { gear,powers,entry,kindOf,monsters,weapons,arts,has,bosses } from './catalog.ts'
-import { prologue,endings,memories,direction } from './story.ts'
+import {postscript} from './vows.ts'
+import { prologue,endings,memories,direction,opening } from './story.ts'
 import type { Gear,Line,Charm } from './model.ts'
 
 function letterbox(ui:Stage,alpha=.61) {
@@ -37,15 +38,21 @@ export function cinema(ui:Stage) {
   const {view:c,top:p,t}=ui
   const intro=p.key==='intro'
   const details=endings[p.key]
-  const data=intro?prologue[p.step]:[details?.name,details?.lines[p.step]]
+  const coda=!intro&&ui.game?postscript(p.key,ui.s):undefined
+  const last=coda&&p.step===details.lines.length
+  const data=intro?prologue[p.step]:[details?.name,last?coda.line:details?.lines[p.step]]
   const [label,line]=data
-  const len=intro?prologue.length:details.lines.length
+  const len=intro?prologue.length:details.lines.length+Number(!!coda)
   const [s,done]=crawl(ui,line,25,.31)
-  const bg=intro?(p.step===1?'sisters':'prologue'):p.key==='duet'&&!p.step?'sisters':details.bg
+  if(last&&p.cache.knocked!==p.step+1){
+    p.cache.knocked=p.step+1
+    ui.audio.play(coda.knock,.68)
+  }
+  const bg=intro?(p.step===1?'sisters':'prologue'):last?coda.bg:p.key==='duet'&&!p.step?'sisters':details.bg
   backdrop(c,bg,0,0,W,H)
   if(ui.settings.particles)embers(c,t,false,.52)
   const f=smooth(p.age*3.42)
-  if(p.step===0||intro||p.key==='duet'&&p.step===1)darken(c,0,0,W,H,(1-f)*.65)
+  if(last||p.step===0||intro||p.key==='duet'&&p.step===1)darken(c,0,0,W,H,(1-f)*.65)
   rect(c,0,151,W,119,gradient(c,0,151,0,270,'#03081900','#030d2189','#030b1bee','#030815f2'))
   c.save();c.globalAlpha=p.full?1:f
   const x=240
@@ -57,7 +64,7 @@ export function cinema(ui:Stage) {
   const finish=()=>{
     if(intro){
       ui.s.flags.opened=true;ui.g.introTime=0;ui.g.commit()
-      if(p.step===len-1)ui.swap('dialogue',{lines:[{who:'弥洛',text:'一下是平安，两下是回家。',face:'hero',side:1},{who:'弥洛',text:'三下……洛笙，等我。',face:'hero',side:1}]})
+      if(p.step===len-1)ui.swap('dialogue',{lines:opening})
       else ui.finish()
     }
     else ui.swap('credits',{key:p.key})
@@ -78,6 +85,16 @@ export function dialogue(ui:Stage) {
   if(!line){ui.finish();return}
   const face=line.face||'', paper=face==='paper'||face==='sign'
   const [s,done]=crawl(ui,line.text,34,.047)
+  if(line.art&&images[line.art]){
+    // Give both faces room in the split-level childhood memory.
+    backdrop(c,line.art,0,line.art==='pledge'?-12:0,W,H)
+    if(ui.settings.particles)embers(c,t,false,.33)
+    if(line.art!==p.lines[p.step-1]?.art)darken(c,0,0,W,H,.46*(1-smooth(p.age*3.52)))
+  }
+  if(line.bell&&p.cache.knocked!==p.step+1){
+    p.cache.knocked=p.step+1
+    ui.audio.play(({one:'knock',two:'pairKnock',three:'threeKnocks',watch:'watch'} as const)[line.bell],.8)
+  }
   letterbox(ui)
   const skip=()=>ui.finish()
   if(paper){
@@ -90,18 +107,22 @@ export function dialogue(ui:Stage) {
     paragraph(c,s,x+23,y+57,w-46,9.48,C.vellum,15.23,4)
     keyText(c,'{ok} '+(p.step===p.lines.length-1?'合上':'翻页'),ui.pad,x+w-19,y+h-16,7.39,C.silver,'right')
   }else{
-    const left=!!line.side||face==='hero',y=178,h=78,x=22
+    const left=!!line.side||face==='hero',x=22
+    const illustrated=!!line.art
+    const y=illustrated?195:ui.g.p.y-ui.g.camera.y>=165?28:178
+    const h=illustrated?64:78
     const speakerX=left?119:39,plateX=left?25:376
-    rect(c,0,145,W,125,gradient(c,0,145,0,270,'#04091800','#03091dad','#010611ef'))
+    if(y>100)rect(c,0,y-31,W,H-y+31,gradient(c,0,y-31,0,270,'#04091800','#03091dad','#010611ef'))
+    else rect(c,0,0,W,132,gradient(c,0,0,0,132,'#010611bd','#03091d91','#04091800'))
     panel(c,x,y,436,h,C.rim,.924)
-    portrait(c,face,plateX,y-14,79,88,left,true)
+    portrait(c,face,plateX,y-5,79,h+2,left,true)
     const xx=left?119:39
     text(c,line.who,speakerX,y+14,10.77,C.gold,'left',219)
     rule(c,xx-8,y+24,332,C.edge)
-    paragraph(c,s,xx,y+38,315,9.83,C.white,14.51,3)
+    paragraph(c,s,xx,y+38,315,9.83,C.white,14.51,illustrated?2:3)
     for(let i=0;i<p.lines.length;i++)diamond(c,xx+315-i*6,y+14,i===p.lines.length-1-p.step?1.62:.93,i===p.lines.length-1-p.step?C.gold:C.dusk)
     if(done){
-      const tx=left?438:358,ty=243+Math.sin(t*4.82)*1.13
+      const tx=left?438:358,ty=y+h-9+Math.sin(t*4.82)*1.13
       polygon(c,[tx-3.15,ty-1.8,tx+3.15,ty-1.8,tx,ty+1.8],C.gold)
     }
   }

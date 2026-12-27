@@ -13,7 +13,7 @@ export type Charm = 'ash'|'thorn'|'kite'|'shellguard'|'brine'|'seal'|'net'|'clap
 export type Gear = Weapon | Art | Charm
 export type Reward = Gear | 'health' | 'soul' | 'vial' | 'coin' | 'sigil' | 'scale' | 'name' | 'verse' | 'shard' | 'ore' | 'pottery'
 export type NPC = 'light'|'diver'|'ink'|'child'|'smith'|'echo'|'cat'|'queen'|'stitch'|'post'|'painter'
-export type ObjectKind = 'lamp'|'cache'|'relic'|'sign'|'npc'|'rest'|'warp'|'lever'|'bell'|'star'|'lift'|'portal'|'end'|'secret'|'save'|'hint'|'spirit'|'pedestal'|'spring'|'memory'|'token'|'plate'|'breeze'|'envelope'|'glaze'|'drill'|'gong'
+export type ObjectKind = 'lamp'|'cache'|'relic'|'sign'|'npc'|'rest'|'warp'|'lever'|'bell'|'star'|'lift'|'portal'|'end'|'secret'|'save'|'hint'|'spirit'|'pedestal'|'spring'|'memory'|'token'|'plate'|'breeze'|'envelope'|'glaze'|'drill'|'gong'|'friend'
 export interface ObjectDef extends Point {
   kind:ObjectKind; id:string
   value?:string
@@ -166,7 +166,7 @@ export interface Remains extends Point {
 }
 export interface Afterimage extends Point {pose:string; frame:number; face:number; life:number; age:number; color:string; hold:number}
 export interface Dialogue { who:string; text:string; face?:string; side?:number }
-export interface Line extends Dialogue {on?:string}
+export interface Line extends Dialogue {on?:string; art?:string; bell?:'one'|'two'|'three'|'watch'}
 export interface Msg { title:string; desc?:string; icon?:string; age:number; life:number; tone?:string }
 export interface AudioEvent { name:string; x?:number; intensity?:number; pitch?:number; vol?:number; pan?:number }
 export interface HeroCue { key:string; sec:number }

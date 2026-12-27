@@ -3,6 +3,21 @@ import {direction,waypoints} from './story.ts'
 import {rooms,worldCell} from './world.ts'
 import {zones} from './catalog.ts'
 export type Quest=[string,string,string,string,string]
+// Reaching the tower first and following the whale's song lead to the
+// same opponent. The hints use only information already discovered.
+function oldFriend(s:Save):[string,string,string[]]{
+  const f=s.flags
+  if(f.safeHarbor)return ['一人一剑。绯说，明天靠窗的位子给她留着。','已靠岸',[]]
+  if(f.holdWest)return ['船头的灯动起来了。去双闸西边的停舟渡，和绯一起扳下绞盘。','最后一条缆绳',['quayside']]
+  if(f.holdEast)return ['第二道剑光更高。敲钟以后跳上短台，等剑光贴近金环，格返。','双闸  1 / 2',['tideglass']]
+  if(f.twin)return [!s.seen.tideglass?(f.towerOpened?'绯还在水下撑着。':'我们有两道不同的掌纹。')+'去无影舞台西边，穿过遗物室。双闸还等着我应一剑。':'敲响东闸的钟，等绯的剑光来到金环附近再格返。','双闸  0 / 2',s.seen.tideglass?['tideglass']:['mirror','ruin']]
+  if(f.westBell&&f.eastBell)return ['她在海底的无影舞台。去塔顶的「十二点前」，搭乘灯台右侧的镜梯。','塔门之前',['meridian','mirror']]
+  if(f.thread)return ['绯带走了表。沿潮声剧场向西，在鲸椎井找星环，穿过肋骨，回到练剑的地方。','月蚀怀表',['spine','fossil','mirror']]
+  if(f.sawBoat)return ['水底有一艘船，船上有十二个人在等她回来。穿过鲸骨回廊，到西面的潮声剧场。','停下的时针',['choir']]
+  if(f.warden)return [f.plunge?'从铸钟井的底层向西走。绯在鲸骨回廊，我想知道那块表怎么了。':'表针停住时，绯回到了海床。先到铸所取得坠钟，击穿地面的金纹石板。','一声平安',f.plunge?['haven']:['furnace']]
+  if(!f.meal)return ['绯说她还记得第一顿饭。在收名关之前，去引灯亭的灯台西边找她坐一会儿。','旧友',['lantern']]
+  return ['米全喂了鱼。等洛笙回来，还得请她好好吃一顿。先一起过收名关。','两声回家',['customs']]
+}
 export function journalEntries(s:Save,room:string,guide=true){
     const [a,b]=direction(s,room)
     const entries:Quest[]=[
@@ -39,6 +54,10 @@ export function journalEntries(s:Save,room:string,guide=true){
       const hint=s.flags.invitation?'将两张票带回提线剧院的缝衣间。':n===2?'把请柬和回信交给天风船坞飞鸟驿亭里的邮差。':s.flags.inviteLetter?'往东去天风船坞，寻找白隼藏在逆风眼深处的回信。':'去书阁西侧的提线剧院。谢幕长廊里还留着一封请柬。'
       list.push(['第一排的客人',hint,'prima','信件  '+n+' / 2',s.flags.encore?'木鸟终于等到谢幕。罗衣把顶针戒留给了我。':''])
     }
+    if(s.flags.oath||s.flags.sawBoat||s.flags.parted||s.flags.twin){
+      const [hint,stage]=oldFriend(s)
+      list.push(['靠窗的位子',hint,'twin',stage,s.flags.safeHarbor?'十二个人都上了岸。戴上月蚀怀表，格返或贴身闪避时，绯还会接上第二剑。':''])
+    }
     return list
 }
 // The journal and the map share one set of completion conditions. IDs are
@@ -59,6 +78,7 @@ const loot:Record<string,Reward>={light:'name',diver:'scale',child:'verse',ink:'
 const treasureLocations=rooms.flatMap(r=>r.objects.filter(o=>o.reward).map(o=>({r,o,cell:worldCell(r,o.x,o.y-2)})))
 function nextMarks(s:Save,id:string){
   const f=s.flags
+  if(id==='twin')return oldFriend(s)[2]
   if(id==='cat'){
     if(!s.seen.school)return ['lantern']
     if(!f.pupil||!s.seen.solfege)return ['school']
@@ -109,6 +129,10 @@ export function objectives(s:Save,room:string):[string,string]{
 export function mapMarks(s:Save,room:string){
   const q=activeQuest(s,room)
   if(q)return questClue(s,q)
+  if(s.flags.twin&&['ruin','mirror','tideglass','quayside','oldstairs'].includes(room)){
+    if(!s.flags.safeHarbor)return {targets:s.flags.holdWest?['quayside']:['tideglass'],cells:[] as string[]}
+    if(!s.flags.ebbLift&&(room==='oldstairs'||room==='quayside'))return {targets:['oldstairs'],cells:[] as string[]}
+  }
   return {targets:waypoints(s),cells:[] as string[]}
 }
 
