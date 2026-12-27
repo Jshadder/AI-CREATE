@@ -1,3 +1,4 @@
+import {meterLine} from './letterspace.ts'
 import {chordHit,invocation} from './aria.ts'
 import {breakable,scatter} from './splinters.ts'
 import {answer} from './companion.ts'
@@ -53,10 +54,11 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
   const x=atX??m.x,y=atY??m.y-m.h*.5
   const melee=kind==='sword'||kind==='counter'
   const block=m.kind==='shell'&&m.face===-dir&&m.stun<=0&&m.state!=='recover'&&m.state!=='charge'&&kind!=='counter'&&kind!=='poison'&&!strong
+  const above=meterLine(m)
   if(block){
     g.sound('block',x,.77);g.burst(x,y,'#fceb96',6,119,'streak')
     if(melee)p.vx=-dir*90
-    g.pop(m.x,m.y-m.h-5,'格挡','#fcda90',8,dir*6,.56)
+    g.pop(m.x,above-13,'格挡','#fcda90',8,dir*6,.56)
     if(melee)g.freeze(.025)
     raw*=.13
   }
@@ -71,7 +73,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
   const color=crit?'#fff090':kind==='poison'?'#99e780':melee?blade.color:'#91e6ff'
   // Preserve the campaign seed whether or not floating numbers are enabled.
   const numberX=m.x+g.random()*15-7,numberSpeed=dir*(7+g.random()*10)
-  if(g.settings.damage)g.pop(numberX,m.y-m.h-5,(crit?'◆ ':'')+value,crit?'#ffdf76':kind==='poison'?'#c8ff91':strong?'#fff1bc':'#fff9f0',crit?13:strong?11:9,numberSpeed,.57)
+  if(g.settings.damage)g.pop(numberX,above-(crit?13:10),(crit?'◆ ':'')+value,crit?'#ffdf76':kind==='poison'?'#c8ff91':strong?'#fff1bc':'#fff9f0',crit?13:strong?11:9,numberSpeed,.57)
   if(kind!=='poison'){
     m.flash=Math.max(m.flash,strong?.112:.069)
     g.impact(x,y,dir,color,strong||crit,surface[m.kind],

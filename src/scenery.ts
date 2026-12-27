@@ -512,24 +512,48 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
       conveyance(c,g,o,t,cy)
     }
     if(kind==='save'||kind==='rest'){
-      let lit=!!s.flags[id]||g.focus?.id===id
+      const lit=!!s.flags[id]
+      const close=sat((39-Math.abs(x-h.x))/26)*sat((49-Math.abs(y-h.y))/34)
+      const rising=lit&&a>0&&!g.settings.light
+      const wake=rising?sat((1.26-a)*1.45):1,hot=rising?Math.sin(Math.PI*wake):0
       const k=kind==='rest'?1.12:.7
       const yy=y-40*k,tc=lit?'#6effe6':'#ffc573'
-      const rr=31*k
+      const rr=(31+hot*5.6)*k
       ring(c,x,yy,rr,lit?'#84fbe199':'#efb9667e',.79)
       ring(c,x,yy,rr-4,lit?'#80ecd866':'#d7955344',.67)
       for(let i=0;i<16;i++){
-        const a=TAU/16*i+t*.13
-        diamond(c,x+Math.cos(a)*rr,yy+Math.sin(a)*rr,1+(i%4===0?1:0),tc)
+        const q=TAU/16*i+t*.13+(1-wake)*1.57
+        diamond(c,x+Math.cos(q)*rr,yy+Math.sin(q)*rr,1+(i%4===0?1:0),tc)
       }
-      glow(c,x,yy,55*k,tc,.51)
-      sprite(c,lit?'objects0':'objects1',x,y,1,k)
-      glow(c,x,yy,21*k,tc,lit?.77:.31)
+      glow(c,x,yy,55*k,tc,.49+.32*hot-.13*close)
+      sprite(c,lit?'objects0':'objects1',x,y,1,k,undefined,1-.25*close)
+      glow(c,x,yy,21*k,tc,(lit?.66:.31)+hot*.25)
       if(!lit)flame(c,x,yy+4,t,'#f5b759',.84)
       if(lit)rect(c,x-1,yy-5,2,9,'#f0fff3')
       for(let i=0;i<14;i++){
         const yy=y-mod(i*7.464+t*26,83)*k
         rect(c,x+Math.cos(i*1.92+t*.9)*22*k,yy,1,2,tc)
+      }
+      if(close>0){
+        c.save()
+        c.globalAlpha*=close
+        // Keep the figure and the lamp visually separate, even where
+        // their gold embroidery has the same value.
+        const x0=h.x,y0=h.y-25
+        rect(c,x0-38,y0-38,76,76,radial(c,x0,y0,36,'#03051bdc','#0b1021ae','#04071b00'))
+        c.restore()
+      }
+      if(rising){
+        const f=1.26-a
+        for(const d of [-1,1])for(let j=0;j<3;j++){
+          const u=sat((f-j*.071)/1.02)
+          if(u<=0||u>=1)continue
+          const z=k*(15+Math.sin(u*3.14)*15+5*j)
+          const xx=x+d*z,yl=y-k*(4+(1-(1-u)**2)*74)
+          const fade=Math.sin(u*Math.PI)
+          glow(c,xx,yl,10,tc,fade*.61)
+          star(c,xx,yl,3.7*fade,'#f6ffe6',d*u*.8)
+        }
       }
       ellipse(c,x,y,23*k,2,lit?'#8cecd672':'#ffe8bc59')
     }

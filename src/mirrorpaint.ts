@@ -9,7 +9,7 @@ import {particles,castArea} from './battlepaint.ts'
 import {loopedShadow} from './loompaint.ts'
 import {pools,paintFish} from './glazepaint.ts'
 import {jewel,glint} from './bookwork.ts'
-import {combatNumber} from './figures.ts'
+import {hits} from './readout.ts'
 import {moveTitles} from './rehearsal.ts'
 import {monsters} from './catalog.ts'
 
@@ -36,16 +36,6 @@ function reflection(c:Ctx,g:Game,t:number){
     c.save();c.globalAlpha=.57*(1-u);c.beginPath();c.ellipse(p.x,F+.72,9+u*26,.74+u*4.28,0,0,TAU)
     c.lineWidth=.47;c.strokeStyle='#ffe5a0';c.stroke();c.restore()
   }
-}
-function trace(c:Ctx,g:Game){
-  c.save()
-  for(const n of g.pops){
-    const u=n.age/n.life,x=clamp(n.x,23,W-22),y=clamp(n.y-9,46,226)
-    c.globalAlpha=sat(4.5*(1-u))
-    if(!combatNumber(c,n.text,x,y,n.size,n.color,u,g.settings.light))
-      text(c,n.text,x,y,n.size,n.color,'center',137,1.36)
-  }
-  c.restore()
 }
 export function training(ui:Stage){
   const {view:c,pad:padInput}=ui,r=ui.top.rehearsal!,g=r.g,m=r.enemy,p=g.p
@@ -75,7 +65,7 @@ export function training(ui:Stage){
   else avatar(c,g,g.animTime)
   if(!r.ready)castArea(c,g,g.animTime,false)
   particles(c,g,false)
-  trace(c,g)
+  hits(c,g,0,0,true)
   c.restore()
   const flash=g.screen
   if(flash.t>0&&!r.result){

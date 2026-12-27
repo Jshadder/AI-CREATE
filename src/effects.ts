@@ -55,15 +55,6 @@ export class Effects {
   shake(n:number){this.camera.bump(n,this.settings.shake)}
   pop(x:number,y:number,text:string,color='#fff2ce',size=9,vx=0,life=.72) {
     if(this.pops.length>=48)this.pops.shift()
-    if(/^(?:◆ )?\d+$/.test(text)){
-      // Cross-stagger adjacent numbers, especially poison and the notes
-      // of a multi-hit art. Don't change the RNG sequence of the fight.
-      let hits=0
-      for(const n of this.pops)if(n.age<.29&&Math.abs(n.x-x)<19&&Math.abs(n.y-y)<31)hits++
-      x+=hits?((hits%2?1:-1)*Math.min(19,hits*7)):0
-      y-=11+(hits%3)*5
-      vx+=(hits%2?10:-1)
-    }
     if(text[0]==='−')y-=9
     this.pops.push({x,y,text,color,size,age:0,life,vx,vy:-27})
   }

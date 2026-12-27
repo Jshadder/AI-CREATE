@@ -2,7 +2,7 @@
 // bevels keep even two overlapping blows distinct from the subtitle type.
 import type {Ctx} from './draw.ts'
 import {small,seal,type Plate,release,gradient,star,diamond} from './draw.ts'
-import {sat,smooth,tint} from './math.ts'
+import {sat,tint} from './math.ts'
 
 type Glyphs = Record<string,string>
 const forms:Glyphs={
@@ -58,7 +58,6 @@ export function combatNumber(c:Ctx,s:string,x:number,y:number,sz:number,color:st
   const elastic=light?0:Math.sin(Math.min(1,u*5.28)*Math.PI)
   const scale=ratio*(1+.14*elastic)
   const w=scale*v.image.width*.5,h=scale*v.image.height*.5
-  const rise=critical?.82:1
   c.save();c.imageSmoothingEnabled=false
   if(critical){
     const d=w*.5+3

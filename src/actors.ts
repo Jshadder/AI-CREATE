@@ -84,7 +84,7 @@ export function avatar(c:Ctx,g:Game,time:number) {
     sprite(c,'hero'+heroFrame(a.pose,a.frame,a.hold,g.s.weapon),a.x,a.y,a.face,1,undefined,u*.21)
   }
   c.save()
-  if(g.time>.29&&p.inv>.03&&p.hurt<=0&&p.dash<=0&&p.counter<=0&&p.inv<1.3&&Math.floor(time*22)%2===1)c.globalAlpha=.71
+  if(g.time>.29&&g.focus?.kind!=='rest'&&g.focus?.kind!=='save'&&p.inv>.03&&p.hurt<=0&&p.dash<=0&&p.counter<=0&&p.inv<1.3&&Math.floor(time*22)%2===1)c.globalAlpha=.71
   if(p.dash){
     glow(c,x,y-21,28,'#ff254a',.46)
     for(let i=0;i<3;i++){

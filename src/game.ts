@@ -103,6 +103,7 @@ export class Game extends Effects {
     return false
   }
   focus:ObjectDef|null=null
+  focusAt=0
   travel:Crossing|null=null
   castLights:Record<string,number>={}
   introTime=0
@@ -280,11 +281,12 @@ export class Game extends Effects {
     s.flags[o.id]=true;s.rest=this.room.id;s.restPoint={x:o.x,y:o.y};s.current=s.rest;s.start={...s.restPoint}
     this.p.inv=Math.max(.36,this.p.inv)
     if(!force) {
+      this.castLights[o.id]=1.26
       this.sound('save',o.x);this.flash('#b0fff4',.215,.72);this.vibrate(.34,86)
       this.burst(o.x,o.y-39,'#c7fff1',20,93,'glint',-Math.PI/2,TAU,-55,2,.72)
       this.ring(o.x,o.y-32,'#c5fff5',80,.812)
       if(known&&o.kind==='rest'&&this.unlocked().length>1){this.queue({type:'travel'})}
-      else this.toast('灯火已记住你',o.kind==='rest'?'生命、共鸣与药瓶已补满  ·  此处可传送':'生命、共鸣与药瓶已补满','',2.21,'#b2efdc')
+      else this.toast('灯火已记住你',o.kind==='rest'&&!known&&this.unlocked().length===1?'已补满。点亮第二座灯台后可以传送。':'生命、共鸣与药瓶已补满。','beacon',2.52,'#b2efdc')
     }
     this.commit(!force)
   }
@@ -741,7 +743,7 @@ export class Game extends Effects {
     switch(o.kind){
       case 'friend':return o.style==='oath'?'问绯去向':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
-      case 'rest':return this.s.flags[o.id]&&this.unlocked().length>1?'休息与传送':'点亮灯台'
+      case 'rest':return !this.s.flags[o.id]?'点亮灯台':this.unlocked().length>1?'休息与传送':'休息与记录'
       case 'save':return '歇息'
       case 'cache':return '打开宝箱'
       case 'npc':return o.value==='smith'?'交易与调律':o.value==='cat'?'摸摸它':'交谈'
@@ -782,6 +784,7 @@ export class Game extends Effects {
         min=d;focus=o
       }
     }
+    if(this.focus!==focus)this.focusAt=this.time
     this.focus=focus
     if(hint&&hint.id!==this.activeHint){
       s.seen['hint.'+hint.id]=true;this.activeHint=hint.id
