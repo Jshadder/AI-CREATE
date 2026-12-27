@@ -54,6 +54,8 @@ const layers:Record<string,Sound>={
   guard:[.88,['rasp',.26,1.11]],
   forge:[.86,['bronze',.46,.96],['clash',.28,.95]],
   parry:[.9,['clash',.59,.84],['rasp',.24,.93,.029]],
+  disarm:[.931,['clash',.44,1.57],['belt',.47,1.41,.173],['grate',.19,1.36,.25]],
+  unmask:[.87,['scuff',.53,.77],['glaze',.24,1.2,.094]],
   block:[.77,['clash',.4,.76]],
   casttide:[.8,['splash',.44,1.18],['whip',.25,1.3]],
   castpetal:[.92,['cut',.52,1.05],['cut',.21,1.29,.14],['scuff',.25,1.41,.18]],

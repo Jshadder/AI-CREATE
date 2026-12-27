@@ -1,3 +1,4 @@
+import {disarm,lowerBlade} from './truce.ts'
 import type {Game} from './game.ts'
 import type {Mob} from './model.ts'
 import {gravityGround,HERO_HEIGHT} from './physics.ts'
@@ -14,6 +15,7 @@ export function curtainCall(g:Game,m:Mob){
   m.state='fallen';m.dying=m.contact=m.glow=m.stun=m.poison=m.push=m.flash=0
   m.vx=m.vy=0
   const p=g.p
+  if(m.kind==='twin')disarm(m,p.x)
   p.vx=0;p.vy=Math.min(0,Math.max(-114,p.vy))
   p.dash=p.drink=p.parry=p.spell=p.counter=p.wings=0;p.hook=null
   p.swingBuffer=p.jumpBuffer=p.spellBuffer=p.hookBuffer=p.drinkBuffer=p.dashBuffer=p.parryBuffer=0
@@ -43,13 +45,14 @@ export function descend(g:Game,m:Mob,dt:number){
     const pose=!p.grounded?p.vy<5?'hang':'falling':p.land?'land':t<.84?'ready':'stand'
     p.age=pose===p.pose?p.age+dt:0;p.pose=pose
   }
+  if(m.kind==='twin'){lowerBlade(g,m,old);return}
   if(old<kneel&&t>=kneel){
     const weight=m.w>42?1:.55
     g.shake(weight*1.48)
     g.burst(m.x,FLOOR-2,col,12,114,'streak',-Math.PI/2,3.04,114,1.2,.295)
     g.dust(m.x,FLOOR,10,104)
     g.ring(m.x,FLOOR-2,col,m.w*.66+31,.329,2)
-    g.sound(m.kind==='twin'?'land':'heavy',m.x,.45,weight===1?.68:.78)
+    g.sound('heavy',m.x,.45,weight===1?.68:.78)
   }
   if(old<1.21&&t>=1.21){
     g.ring(m.x,FLOOR-8,col,74,.53,2)

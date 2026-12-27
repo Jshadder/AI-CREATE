@@ -77,6 +77,18 @@ export function lastGuard(s:Pick<Save,'flags'>):Line[]{
     fei('……我的剑，帮我捡一下。','broken','twoHands','two')
   ]
 }
+// Her first sword was a whole reed. Whichever way the reflection held
+// it, one of them had the point and the other had the roots.
+export function reed(s:Pick<Save,'flags'>):Line[]{return [
+  mio('接着。剑柄朝你。'),
+  fei('第一回递剑给我，你可没这么好心。','broken','reed'),
+  mio('那根芦苇？哪头算剑柄啊。','reed'),
+  fei('我抓的那头。还带着泥呢。','fei','reed'),
+  mio('后来我去看过。那片水里长了好大一丛。','reed'),
+  fei('是我种的。你说第二天还来。','fei','reed'),
+  mio('绯。','reed'),
+  fei(s.flags.answered?'嗯。还照刚才那样。我先出剑，你接第二下。':'在西边等我吧。这次可别过十年才来。','fei','reed','two')
+]}
 export function homeward(s:Pick<Save,'flags'>):Line[]{return [
   mio('十一、十二……最后一个孩子上岸了。','quayside'),
   fei('我在水底住了那么久，头一回听见他们笑。','watch','quayside'),

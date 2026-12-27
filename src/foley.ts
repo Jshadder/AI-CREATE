@@ -128,6 +128,15 @@ export function makeWave(name:string) {
     case 'swing':case 'swing2':case 'slash':rush(1,name==='swing'?1.08:name==='swing2'?1.29:.94);tone(1784,.194,.028,.055);break
     case 'heavy':case 'bossSlash':rush(1.36,.671);wind(2660,360,.246,.4,.031,.061);tone(697,.287,.063,.055);rumble(.261,.33,.049);break
     case 'hit':clang(.95,849);break
+    case 'disarm':
+      metal(954,.91);tone(847,.614,.077)
+      metal(1513,.46,.173);metal(1434,.31,.256)
+      wind(1407,224,.38,.154,.032,.119,1.45)
+      break
+    case 'unmask':
+      wind(747,4184,.124,.155,0,.014)
+      wind(2817,437,.312,.17,.041,.036);tone(2911,.26,.037,.089,.002)
+      break
     case 'block':metal(833,1.08);wind(679,300,.071,.45);break
     case 'guard':metal(1582,.56);rush(.41);break
     case 'critical':case 'crush':case 'parry':

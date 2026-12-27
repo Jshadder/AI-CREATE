@@ -1,3 +1,4 @@
+import {truce} from './trucepaint.ts'
 import type {Mob} from './model.ts'
 import type {Ctx} from './draw.ts'
 import {figure,ring,ln,glow,star,sprite,diamond,clipRect,gradient,rect} from './draw.ts'
@@ -44,10 +45,10 @@ export function secondWind(c:Ctx,m:Mob,x:number,y:number,col:string){
 // The close and release are tied to the landed silhouette. Cut only the
 // exact outgoing texels, leaving other characters and particles untouched.
 export function farewell(c:Ctx,m:Mob,key:string,x:number,y:number,d:number,col:string,flash:number) {
+  if(m.kind==='twin'){truce(c,m);return}
   const t=m.dying
   const mat=surface[m.kind],light=sparks[mat][2]
-  const together=m.kind==='twin'
-  const u=smooth((t-(together?1.2:.824))/(together?.57:.947))
+  const u=smooth((t-.824)/.947)
   const z=sat((t-kneel)/.974)
   const closed=t>=kneel
   const q=bossFrames[key]
@@ -70,7 +71,7 @@ export function farewell(c:Ctx,m:Mob,key:string,x:number,y:number,d:number,col:s
   }
   c.save()
   if(u>0){
-    const cutoff=together?.086:.205
+    const cutoff=.205
     c.globalAlpha=1-u*cutoff
     clipRect(c,x-137,y-159,274,159+tip-y)
   }
@@ -83,7 +84,7 @@ export function farewell(c:Ctx,m:Mob,key:string,x:number,y:number,d:number,col:s
   }
   c.restore()
   if(t>kneel){
-    const n=together?23:44
+    const n=44
     for(let i=0;i<n;i++){
       const a=11.386*i
       const age=(t-kneel-.622*mod(i*.32,1))/.91

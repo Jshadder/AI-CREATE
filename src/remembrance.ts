@@ -1,6 +1,6 @@
 import type {Flags,Line,Save} from './model.ts'
 import type {Movement} from './movements.ts'
-import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier} from './vows.ts'
+import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier,reed} from './vows.ts'
 
 // Store only the choices that determine different lines, never dialogue text
 // or commands. Do not infer a conversation from a room visit or boss kill.
@@ -17,6 +17,7 @@ const chapters={
   shore:{title:'别再往西走',room:'潮声剧场',art:'lifeboat',movement:'friendship',lines:()=>separation},
   duel:{title:'门里听见几下',room:'无影舞台',art:'rivalry',movement:'rival',lines:theDuel},
   palm:{title:'半寸',room:'无影舞台',art:'twoHands',movement:'window',lines:lastGuard},
+  reed:{title:'芦苇剑',room:'无影舞台',art:'reed',movement:'window',lines:reed},
   crown:{title:'指针又走了',room:'天衡之座',art:'watch',movement:'window',lines:theCrown},
   twelve:{title:'十一，十二',room:'停舟渡',art:'quayside',movement:'window',lines:homeward},
   question:{title:'站在哪边',room:'停舟渡',art:'quayside',movement:'window',lines:()=>byThePier}

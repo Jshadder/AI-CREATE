@@ -1,3 +1,4 @@
+import {hilt,mask,promiseSword} from './trucepaint.ts'
 import type {Game} from './game.ts'
 import {beat} from './companion.ts'
 import {has} from './catalog.ts'
@@ -41,6 +42,14 @@ export function paintPartner(c:Ctx,g:Game,t:number){
   else{
     sprite(c,k,x,y,d,1,undefined,.74)
     sprite(c,k,x,y,d,1,'#bcf7ff',.23)
+  }
+  if(a.cel===47)promiseSword(c,x,y,d,t)
+  else if(a.mode==='oath'&&g.s.flags.returnedSword){
+    if(a.returned!==undefined&&a.returned<.117){
+      const lift=smooth(a.returned/.117)
+      hilt(c,x+d*(20-6*lift),y-2.42-lift*17.78,d,.046*(1-lift),.37)
+    }
+    if(!g.s.flags.holdEast&&!g.s.flags.towerOpened)mask(c,x,y,d)
   }
   if(a.cel===2||a.cel===3){
     const z=a.cel===3?11:7,tip=a.cel===3?40:51

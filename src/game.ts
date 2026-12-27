@@ -24,7 +24,8 @@ import { spawnMob, simulateMobs, state } from './foes.ts'
 import { hurtHero, simulateShots } from './combat.ts'
 import {recordCoda} from './finals.ts'
 import {keep} from './remembrance.ts'
-import {homeward,meal,waterline,byThePier} from './vows.ts'
+import {leaveSword} from './truce.ts'
+import {homeward,meal,waterline,byThePier,reed} from './vows.ts'
 import { hints, talk, line, beforeFight, afterFight, memories, endings, opening } from './story.ts'
 
 export interface Crossing {
@@ -547,7 +548,8 @@ export class Game extends Effects {
     this.shots.length=this.zones.length=0
     this.p.inv=3;this.p.swing=null;this.p.hurt=0;this.p.dive=0
     this.freeze(.173);this.flash('#fff7d2',.42,.56);this.shake(5.6);this.vibrate(.86,221)
-    this.sound('victory',m.x)
+    if(k==='twin')this.sound('guard',m.x,.73,.79)
+    else this.sound('victory',m.x)
     this.grantVictory(k)
   }
   grantVictory(k:BossKind){
@@ -576,9 +578,11 @@ export class Game extends Effects {
     const reward=bossReward[k]
     this.p.inv=.63;this.victory=0;this.boss=null
     this.mobs=this.mobs.filter(q=>q!==m)
-    this.partner=companion(this)
-    this.burst(m.x,m.y-m.h*.53,'#fff1b0',44,148,'glint',0,TAU,-96,2.4,.91)
-    this.ring(m.x,m.y-m.h*.53,'#ffdfb3',102,.61)
+    this.partner=companion(this,k==='twin'?m:undefined)
+    if(k!=='twin'){
+      this.burst(m.x,m.y-m.h*.53,'#fff1b0',44,148,'glint',0,TAU,-96,2.4,.91)
+      this.ring(m.x,m.y-m.h*.53,'#ffdfb3',102,.61)
+    }
     this.queue({type:'dialogue',lines:afterFight(k,this.s),then:reward?'award.'+reward:k==='eclipse'?'duetChoice':''})
     this.requestSave(.22)
   }
@@ -693,6 +697,17 @@ export class Game extends Effects {
     switch(o.kind){
       case 'friend':{
         if(o.style==='meal'){this.turnOn('meal');keep(s,'lunch');this.queue({type:'dialogue',lines:meal})}
+        else if(o.style==='oath'&&this.partner?.mode==='oath'&&leaveSword(s)){
+          const a=this.partner
+          this.turnOn('returnedSword')
+          keep(s,'reed')
+          a.returned=0
+          if(a.hilt)a.hilt.x=a.x
+          p.face=sign(a.x-p.x)
+          this.sound('guard',o.x,.44,1.18)
+          this.commit()
+          this.queue({type:'dialogue',lines:reed(s)})
+        }
         else if(o.style==='oath')this.queue({type:'dialogue',lines:[{who:'绯',face:'broken',text:'从遗物室向西走。月蚀怀表在你手里，能把隔着半条街的两下剑声，合成同一拍。'}]})
         else if(o.style==='camp'){keep(s,'question');this.requestSave();this.queue({type:'dialogue',lines:byThePier})}
         return
@@ -741,7 +756,7 @@ export class Game extends Effects {
   prompt(o:ObjectDef|undefined|null=this.focus){
     if(!o)return ''
     switch(o.kind){
-      case 'friend':return o.style==='oath'?'问绯去向':'和绯吃饭'
+      case 'friend':return o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
       case 'rest':return !this.s.flags[o.id]?'点亮灯台':this.unlocked().length>1?'休息与传送':'休息与记录'
       case 'save':return '歇息'
@@ -761,8 +776,9 @@ export class Game extends Effects {
   objectStep(f:Frame){
     const p=this.p,s=this.s
     let min=Infinity,focus:ObjectDef|null=null,hint: ObjectDef|null=null,hd=99999
-    for(const o of this.room.objects){
-      if(!this.visible(o))continue
+    for(const object of this.room.objects){
+      if(!this.visible(object))continue
+      const o=object.style==='oath'&&this.partner?.hilt||object
       const dx=Math.abs(o.x-p.x),dy=Math.abs(o.y-p.y)
       if(o.kind==='hint'){
         if(!this.settings.hint||this.fight||this.time<.18||dy>73||dx>=(o.amount||92)||dx>hd)continue

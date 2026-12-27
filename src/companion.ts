@@ -1,5 +1,6 @@
 import type {Game} from './game.ts'
-import type {Mob} from './model.ts'
+import {leaveSword} from './truce.ts'
+import type {Mob,ObjectDef} from './model.ts'
 import {atk,has,mpMax} from './catalog.ts'
 import {approach,clamp,sign,smooth,lerp,TAU} from './math.ts'
 import {floorAt} from './physics.ts'
@@ -16,12 +17,13 @@ export interface Partner {
   mode:'shore'|'meal'|'ferry'|'oath'|'charm'|'camp'
   x:number;y:number;d:number;cel:number
   pace:number;age:number;cool:number;land:number;ground:boolean
+  hilt?:ObjectDef;returned?:number
   feet:Foot[];strike:Answer|null;echo:boolean
 }
 
 export const beat=.246
 const early=['breakwater','masts','docks','customs']
-export function companion(g:Game):Partner|null{
+export function companion(g:Game,disarmed?:Mob):Partner|null{
   const f=g.s.flags,r=g.room.id,p=g.p
   let x=p.x,y=p.y,d=p.face,cel=0
   let mode:Partner['mode']
@@ -34,13 +36,18 @@ export function companion(g:Game):Partner|null{
   }else if(r==='haven'&&!f.twin&&!f.parted){
     mode='ferry';x=281;y=222;d=-1;cel=3
   }else if(r==='mirror'&&f.twin&&!f.safeHarbor){
-    mode='oath';x=161;y=222;d=-1;cel=2
+    mode='oath'
+    x=disarmed?.x??161;y=222;d=disarmed?.face??sign(p.x-x)
+    cel=leaveSword(g.s)?47:2
   }else if(r==='quayside'&&f.safeHarbor){
     mode='camp';x=153;y=200;d=1;cel=7
   }else if(f.safeHarbor&&r!=='mirror'&&has(g.s,'moon')){
     mode='charm'
   }else return null
-  return {x,y,d,cel,mode,feet:[],strike:null,cool:0,pace:0,age:0,land:0,ground:true,echo:false}
+  // A unique interaction belongs to this visit. Do not move the shared
+  // world definition when a duel happens to finish at the other end.
+  const hilt=mode==='oath'?{...g.room.objects.find(o=>o.kind==='friend')!,x:x+(cel===47?20*d:0)}:undefined
+  return {x,y,d,cel,mode,hilt,feet:[],strike:null,cool:0,pace:0,age:0,land:0,ground:true,echo:false}
 }
 
 export function answer(g:Game,m:Mob|undefined,cause:'sword'|'parry'|'dodge'){
@@ -157,5 +164,19 @@ export function companionStep(g:Game,dt:number){
   a.age+=dt;a.cool=Math.max(0,a.cool-dt)
   if(a.mode==='shore')walk(g,a,dt)
   if(a.strike)reply(g,a,dt)
-  else if(a.mode==='oath'||a.mode==='ferry')a.d=g.p.x>a.x?1:-1
+  else if(a.mode==='oath'){
+    if(a.returned!==undefined){
+      a.returned+=dt
+      const t=a.returned
+      a.cel=t<.117?48:t<.229?49:t<.348?50:t<.444?51:t<.526?52:t<.806?53:t<1.126?54:55
+      if(t>=.526&&t-dt<.526){
+        g.sound('guard',a.x,.32,1.51)
+        g.particle('glint',a.x+a.d*6,a.y-40,'#ffd596',4.35,.26)
+      }
+      if(t>=1.343){a.returned=undefined;a.cel=0}
+    }else if(a.cel!==47){
+      a.d=g.p.x>a.x?1:-1
+      a.cel=Math.floor(a.age*1.89)%2
+    }
+  }else if(a.mode==='ferry')a.d=g.p.x>a.x?1:-1
 }
