@@ -1,5 +1,7 @@
 import {clamp, rgb, sat, TAU, tint} from './math.ts'
-import {frames} from './frames.ts'
+import {frames as mainFrames} from './frames.ts'
+import {gestures} from './gestures.ts'
+const frames={...mainFrames,...gestures}
 import {pieces,type Engraving} from './engraving.ts'
 import {entry} from './catalog.ts'
 export type Ctx = CanvasRenderingContext2D
@@ -122,6 +124,7 @@ export function glow(c:Ctx,x:number,y:number,r:number,col:string,n=1){
 const lamps=new Map<string,HTMLCanvasElement>()
 export const images:Record<string,HTMLImageElement>={}
 let atlas:CanvasImageSource
+const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:atlas
 const masks:Record<string,HTMLCanvasElement>={}
 export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   atlas=a
@@ -173,7 +176,8 @@ function outlined(k:string,f:number[],rim:number){
   if(stamp)return stamp
   const [sx,sy,w,h]=f
   const d=canvas(w+2*margin,h+2*margin),mask=canvas(w,h)
-  mask.drawImage(atlas,sx,sy,w,h,0,0,w,h)
+  const source=sheetOf(k)
+  mask.drawImage(source,sx,sy,w,h,0,0,w,h)
   mask.globalCompositeOperation='source-in'
   rect(mask,0,0,w,h,'#090818')
   const edge=Math.max(1,Math.floor(f[6]*.6))
@@ -181,7 +185,7 @@ function outlined(k:string,f:number[],rim:number){
   d.globalAlpha=.79;d.drawImage(mask.canvas,margin+edge,margin)
   rect(mask,0,0,w,h,'#f8eacc')
   d.globalAlpha=rim;d.drawImage(mask.canvas,margin,margin-edge)
-  d.globalAlpha=1;d.drawImage(atlas,sx,sy,w,h,margin,margin,w,h)
+  d.globalAlpha=1;d.drawImage(source,sx,sy,w,h,margin,margin,w,h)
   while(castPixels>3_200_000&&cast.size){
     const key=cast.keys().next().value!,old=cast.get(key)!
     castPixels-=old.width*old.height;cast.delete(key)
@@ -207,12 +211,12 @@ export function figure(c:Ctx,k:string,x:number,y:number,face=1,scale=1,rim=.53){
 export function sprite(c:Ctx,k:string,x:number,y:number,face=1,scale=1,color?:string,alpha=1){
   const f=frames[k]
   if(!f||!atlas||alpha<=0)return
-  let a=atlas,sx=f[0],sy=f[1]
+  let a=sheetOf(k),sx=f[0],sy=f[1]
   if(color){
     const id=k+color
     if(!masks[id]){
       const d=canvas(f[2],f[3])
-      d.drawImage(atlas,sx,sy,f[2],f[3],0,0,f[2],f[3]);d.globalCompositeOperation='source-in'
+      d.drawImage(a,sx,sy,f[2],f[3],0,0,f[2],f[3]);d.globalCompositeOperation='source-in'
       rect(d,0,0,f[2],f[3],color)
       masks[id]=d.canvas
     }
@@ -234,7 +238,7 @@ export function tile(c:Ctx,k:string,x:number,y:number,w:number,h:number,face=1,a
   if(!f||!atlas)return
   c.save();c.globalAlpha*=sat(alpha)
   if(face<0){c.translate(x+w,y);c.scale(-1,1);x=0;y=0}
-  c.drawImage(atlas,f[0],f[1],f[2],f[3],R(x),R(y),R(w),R(h))
+  c.drawImage(sheetOf(k),f[0],f[1],f[2],f[3],R(x),R(y),R(w),R(h))
   c.restore()
 }
 export function icon(c:Ctx,id:string|number,x:number,y:number,size:number,alpha=1){

@@ -1,0 +1,64 @@
+// Render contact sheets by playing controls, not by assigning animation ids.
+// The strip captures both native canvases centred on the physical foot pivot.
+const run=require('./study.cjs')
+const fs=require('node:fs')
+const cases=[
+  ['jump',[1,8,14,22,29,40,46,54,58,69,76,84,92,100,111]],
+  ['run',[4,8,13,19,25,31,36,42,48,54,61,67,74,81,92]],
+  ['guard',[1,3,6,9,11,14,17,20,22,26]],
+  ['dash',[1,3,5,7,9,11,14,16,18,21]],
+  ['heal',[1,6,12,18,24,30,35,42,51,57]],
+  ['cast',[1,4,7,9,13,17,20,24,29,34]],
+  ['sword',[1,5,9,14,21,32,39,47,54,61,71,78,83,92,99]],
+  ['low',[1,5,11,15,21,29,35,41,49,61]],
+  ['great',[1,8,13,21,29,38,46,55,67,73,80,93,106,121,134]]
+]
+const keys=process.argv.slice(2)
+run(async({at,dir,width})=>{
+  const state={}
+  for(const [mode,frames] of cases){
+    if(keys.length&&!keys.includes(mode))continue
+    const out=await at(([mode,frames])=>{
+      const {Key}=__dv
+      begin('breakwater',123,222,mode==='heal'?28:100,{flags:{drift:true,wing:true,chime:true,thread:true,opened:true}})
+      if(mode==='great'){g.s.weapon='dirge';g.s.inventory.push('dirge')}
+      advance(26)
+      const pixels=document.createElement('canvas')
+      const cols=5,w=248,h=216
+      pixels.width=w*cols;pixels.height=h*Math.ceil(frames.length/cols)
+      const brush=pixels.getContext('2d',{alpha:false})
+      const log=[]
+      const draw=()=>{
+        const col=log.length%cols,row=Math.floor(log.length/cols)
+        const x=col*w,y=row*h
+        const l=p.x-g.camera.x-w/6,t=p.y-g.camera.y-58
+        for(const plane of [u.world.canvas,u.canvas]){
+          const density=plane.width/480
+          brush.drawImage(plane,Math.round(l*density),Math.round(t*density),w/3*density,h/3*density,x,y,w,h)
+        }
+        brush.fillStyle='#102036c7';brush.fillRect(x,y+h-22,w,22)
+        brush.fillStyle='#d3e7ff';brush.font='14px monospace';brush.fillText((frames[log.length]/120).toFixed(3)+'  '+p.pose,x+6,y+h-6)
+        brush.fillStyle='#ff925e';brush.fillRect(x+w/2,y+175,1,8)
+        log.push([p.pose,p.age,p.x,p.y,p.hp,p.mp])
+      }
+      for(let i=1;i<=frames[frames.length-1];i++){
+        const bits=mode==='run'?(i<68?Key.right:Key.left):
+          mode==='jump'?Key.jump:
+          mode==='dash'?i<7?Key.dash:0:
+          mode==='guard'?i<7?Key.parry:0:
+          mode==='heal'?i<7?Key.heal:0:
+          mode==='cast'?i<7?Key.art:0:
+          mode==='low'?Key.down|(i>6?Key.attack:0):Key.attack
+        u.pad.touch(bits)
+        a.advance(1/120,frames.includes(i)||i%4===0)
+        if(frames.includes(i))draw()
+      }
+      u.pad.touch(0)
+      return {log,file:pixels.toDataURL('image/png').split(',')[1]}
+    },[mode,frames])
+    state[mode]=out.log
+    fs.writeFileSync(dir+'/'+mode+'.png',Buffer.from(out.file,'base64'))
+    console.log(mode,[...new Set(out.log.map(line=>line[0]))])
+  }
+  fs.writeFileSync(dir+'/states.json',JSON.stringify(state,null,2))
+})

@@ -2,7 +2,7 @@ import {bladePoints} from './cels.ts'
 import {weapons} from './catalog.ts'
 import type {Game} from './game.ts'
 import type {Ctx} from './draw.ts'
-import {R,rect,line,diamond,glow,star,dot,ln,polygon} from './draw.ts'
+import {R,snap,rect,line,diamond,glow,star,dot,ln,polygon} from './draw.ts'
 import {lerp,clamp,mod,TAU,sat} from './math.ts'
 
 // The sword uses local along-edge and cross-edge coordinates. This lets the
@@ -15,7 +15,7 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
   const col=weapons[w].color
   const a=c.globalAlpha,drawn=n>=38&&n<=43
   const length=Math.hypot(ex-sx,ey-sy)
-  const fast=n>=22&&n<=29||n===19
+  const fast=n>=22&&n<=29||n===19||n>=76&&n<=79
   const atRest=n===0||n>=30&&n<35||n===38
   const active=!!p.swing
   const expand=atRest||active||n===14?1:.5
@@ -23,9 +23,9 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
   const ox=x+sx*d,oy=y+sy
   const ax=(ex-sx)/length,ay=(ey-sy)/length
   const end=length+extend
-  const px=(u:number,v=0)=>R(ox+(ax*u-ay*v)*d),py=(u:number,v=0)=>R(oy+ay*u+ax*v)
+  const px=(u:number,v=0)=>snap(ox+(ax*u-ay*v)*d),py=(u:number,v=0)=>snap(oy+ay*u+ax*v)
   function edge(u:number,v:number,u2:number,v2:number,color:string){
-    line(c,px(u,v),py(u,v),px(u2,v2),py(u2,v2),color)
+    ln(c,px(u,v),py(u,v),px(u2,v2),py(u2,v2),color,drawn?.53:w==='fork'?.56:.74)
   }
   const X=px(end),Y=py(end)
   if(!drawn){
@@ -68,7 +68,10 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
       diamond(c,X,Y,1.8,'#ed7dc0','#fff0bc')
     }else{
       edge(0,0,end,0,col)
-      if(w==='fork'&&active)edge(end*.53,.36,end,1.62,'#ffe7ad')
+      if(w==='fork'){
+        edge(end*.51,.38,end,1.21,'#ffe7ad')
+        if(active)edge(1,-.56,end,-.38,'#ffffff')
+      }
       if(w==='needle')edge(0,0,end*.5,0,'#77bcff')
     }
   }else{

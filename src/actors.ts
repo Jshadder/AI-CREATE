@@ -5,9 +5,9 @@ import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign,smooth } from './math.ts'
 import { zones, entry, weapons, monsters, has, mpMax, hpMax } from './catalog.ts'
 import { floorAt } from './physics.ts'
 import type { Game } from './game.ts'
-import { frames } from './frames.ts'
+import {ribbons} from './ribbon.ts'
 
-import {heroFrame,scarfAnchors} from './cels.ts'
+import {heroFrame} from './cels.ts'
 import {gleamBlade} from './blade.ts'
 export {heroFrame} from './cels.ts'
 
@@ -46,37 +46,10 @@ function shadow(c:Ctx,g:Game,x:number,y:number,w:number) {
   ellipse(c,x,floor.y+.4,w*.71*(.49+d*.56),2.2,'#000414')
   c.restore()
 }
-function ribbons(c:Ctx,g:Game,x:number,y:number,n:number,t:number,dir:number){
-  if(n===16&&g.p.hp<=0||n>=44&&n<=49)return
-  const [ax,ay]=scarfAnchors[n]||scarfAnchors[0],p=g.p
-  const speed=Math.abs(p.vx), air=clamp(p.vy/246,-.81,1.37)
-  const fast=n===19||n>=22&&n<=29||n===36||n===51, falling=n===20||n===3&&air>0
-  const length=fast?40:n===18?19:falling?22:24
-  const step=length/9
-  const X=R(x+ax*dir),Y=R(y-ay)
-  const stream=t*(fast?17:7)
-  for(let k=1;k>=0;k--){
-    const nodes:number[]=[]
-    const end:number[]=[]
-    for(let i=0;i<10;i++){
-      const u=i/9
-      const dx=(step*i)*(k?.77:1)
-      const curve=(fast?1.4:3.15)*Math.sin(stream-i*.68+k*1.84)*u
-      const drift=falling?-u*16:(fast?-3*u:Math.pow(u,1.45)*7)-clamp(air,-.53,1)*u*9
-      const xx=R(X-dx*dir),yy=R(Y+drift+curve+(k?u*4.25-1:0)-1)
-      const size=u===1?0:Math.max(1,Math.round((1-.49*u)*(k?2:3)))
-      nodes.push(xx,yy);end.unshift(xx,yy+size)
-    }
-    polygon(c,[...nodes,...end],k?'#991e38':'#e32c39','#4e152d',.66)
-    for(let i=0;i<nodes.length-2;i+=2){
-      line(c,nodes[i],nodes[i+1],nodes[i+2],nodes[i+3],k?'#e1373e':i<8?'#ff5b46':'#ff6349')
-    }
-  }
-}
 export function avatar(c:Ctx,g:Game,time:number) {
   const p=g.p,dir=p.face
   let x=snap(p.x),y=snap(p.y)
-  const n=heroFrame(p.pose,p.age,p.run,g.s.weapon,p.swing?!p.swing.ground:!p.grounded)
+  const n=p.pose==='guard'&&p.counter>.42?74:heroFrame(p.pose,p.age,p.run,g.s.weapon,p.swing?!p.swing.ground:!p.grounded)
   const key='hero'+n
   shadow(c,g,x,y,20)
   if(g.respawnTimer>0)return

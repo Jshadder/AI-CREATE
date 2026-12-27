@@ -1,3 +1,4 @@
+import {sip} from './timing.ts'
 import {onTime,harmonise} from './cadence.ts'
 import {swimStep,dry} from './tide.ts'
 import {liftWind} from './weave.ts'
@@ -216,7 +217,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
   if(p.regen>.86)p.mp=Math.min(mpMax(s),p.mp+dt*(has(s,'brine')?9.8:4.9))
   if(p.grounded){p.jumpGrace=COYOTE;p.wings=0;p.dashAir=false;p.dodge=0;p.lastHook='';p.air=0}
   else p.air+=dt
-  if(p.drink>0&&!p.healed&&p.drink<=.195){
+  if(p.drink>0&&!p.healed&&p.drink<=sip.end-sip.swallow){
     p.healed=true
     g.useFlask()
   }
@@ -306,7 +307,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
       if(p.drinkBuffer>0&&p.drinkCD<=0){
         p.drinkBuffer=0
         if(p.hp<hpMax(s)&&p.vials>0){
-          p.drink=.464;p.drinkCD=.84;p.healed=false;p.swingBuffer=0
+          p.drink=sip.end;p.drinkCD=.84;p.healed=false;p.swingBuffer=0
           g.sound('drink',p.x)
         } else{g.sound('empty',p.x,.45);g.pop(p.x,p.y-41,p.vials?'生命已满':'药瓶已空','#f2cea2',8)}
       } else if(p.spellBuffer>0&&p.spellCD<=0){

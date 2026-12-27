@@ -2,14 +2,16 @@
 // throat. Their position follows the player, unlike a world-space pickup.
 import type {Game} from './game.ts'
 import type {Ctx} from './draw.ts'
-import {R,gradient,glow,ln,ring,star,ellipse,polygon} from './draw.ts'
+import {sip} from './timing.ts'
+import {snap,gradient,glow,ln,ring,star,ellipse,polygon} from './draw.ts'
 import {sat,smooth,lerp,TAU} from './math.ts'
 export function renewal(c:Ctx,g:Game,under:boolean){
-  const p=g.p, x=R(p.x),y=R(p.y),a=g.animTime-g.remedyAt
+  const p=g.p, x=snap(p.x),y=snap(p.y),a=g.animTime-g.remedyAt
   const flash=g.settings.flash
   if(p.drink>0&&!p.healed&&!under){
-    const u=sat((.464-p.drink)/.269)
-    const xx=x+p.face*6, yy=y-34-3*u
+    const age=sip.end-p.drink,u=sat(age/sip.swallow)
+    const xx=x+p.face*(age<sip.draw?5:age<sip.tip?7:5.7)
+    const yy=y-(age<sip.draw?25.4:age<sip.tip?35.8:41.3)
     glow(c,xx,yy,10,'#fb5743',.51*u)
     star(c,xx,yy,Math.sin(u*Math.PI)*3.7,'#ffecb2',.18)
   }
