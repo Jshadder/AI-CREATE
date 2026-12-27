@@ -13,6 +13,7 @@ import {startStudio,prefetch,prepStats} from './prepare.ts'
 import {hud} from './hud.ts'
 import {recital,recap,interval,counter} from './recital-paint.ts'
 import {RecitalGame} from './recital.ts'
+import {studyScreen} from './studypaint.ts'
 import {training} from './mirrorpaint.ts'
 import {Touchpad} from './touch.ts'
 import {score} from './audio.ts'
@@ -27,7 +28,7 @@ import {fresh,defaults} from './save.ts'
 
 declare const __DEV__:boolean
 const paint:Record<View,(ui:Stage)=>void>={
-  training,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
+  training,etude:studyScreen,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
   story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
   settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
   pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
@@ -69,7 +70,7 @@ function chooseMusic(ui:Stage){
   }
 }
 const playBackdrop=new Set<View>(['play','dialogue','pause','interval','get','death'])
-const animated=new Set<View>(['play','training','title','recap','music','bind','dialogue','story','credits','get','death'])
+const animated=new Set<View>(['play','training','etude','title','recap','music','bind','dialogue','story','credits','get','death'])
 function performanceError(e:unknown){
   console.error(e)
   const el=document.getElementById('start')!
@@ -127,7 +128,7 @@ export class App {
     input.poll()
     if(!ui.inField)this.touch.clear()
     if(input.edges&Key.full){ui.fullScreen();input.edges&=~Key.full}
-    const drill=ui.top.rehearsal
+    const drill=ui.top.rehearsal||ui.top.etude
     if(drill){
       this.accumulator+=dt*ui.settings.slow*(drill.slow?.5:1)
       this.steps=0
@@ -190,7 +191,10 @@ export class App {
       text(c,'点亮航灯    '+Math.floor(100*q)+'%',240,242,7.6,C.gold,'center')
       return
     }
-    if(ui.game&&playBackdrop.has(v)){
+    if(v==='etude'&&ui.top.etude){
+      const stage=ui.top.etude
+      paintLevel(ui.world,stage.g,density,c)
+    }else if(ui.game&&playBackdrop.has(v)){
       offset=paintLevel(ui.world,ui.game,density,density<ui.sz||ui.g.room.w===W&&ui.g.room.h===H?c:undefined)
     }
     c.save()
@@ -200,7 +204,7 @@ export class App {
       this.touch.paint()
     }else {
       paint[v](ui)
-      if(v==='training')this.touch.paint()
+      if(v==='training'||v==='etude')this.touch.paint()
     }
     c.restore()
     if(ui.messageTime>0&&ui.message){

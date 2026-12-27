@@ -35,6 +35,14 @@ export class Touchpad {
     this.stick={x:51,y:212,dx:0,dy:0}
     this.stage.pad.touch(0)
   }
+  visible({key}:Button){
+    const ui=this.stage,drill=ui.top.rehearsal||ui.top.etude,s=drill?.g.s??ui.s
+    if(key==='swap')return s.reserve.length>0
+    if(key==='trace')return !!s.flags.trace
+    if(key==='hook')return !!s.flags.thread
+    if(key==='use')return !drill&&!!ui.g.focus
+    return true
+  }
   pointer(id:number,x:number,y:number,down:boolean,start:boolean){
     const ui=this.stage
     let item=this.touches.get(id)
@@ -59,7 +67,7 @@ export class Touchpad {
         const v=dy<-9?Key.up:dy>10?Key.down:0
         item.bits=h|v
       }else{
-        const hit=buttons.find(b=>Math.hypot(x-b.x,y-b.y)<b.r+4)
+        const hit=buttons.find(b=>Math.hypot(x-b.x,y-b.y)<b.r+4&&this.visible(b))
         if(!hit&&start)return false
         item.bits=hit?Key[hit.key]:0
       }
@@ -76,17 +84,14 @@ export class Touchpad {
     if(!ui.mobile||ui.pad.device==='pad')return
     c.save()
     for(const b of buttons){
-      if(b.key==='swap'&&!ui.s.reserve.length)continue
-      if(b.key==='trace'&&!ui.s.flags.trace)continue
-      if(b.key==='hook'&&!ui.s.flags.thread)continue
-      const study=ui.top.rehearsal
-      if(b.key==='use'&&(study||!ui.g.focus))continue
+      const etude=ui.top.etude,study=ui.top.rehearsal||etude
+      if(!this.visible(b))continue
       const h=ui.pad.touchBits&Key[b.key]
       c.globalAlpha=h?.86:b.r<11?.61:.485
       dot(c,b.x,b.y,b.r,h?'#795030':'#060e24')
       ring(c,b.x,b.y,b.r-.45,h?C.gold:C.silver,.87)
       ring(c,b.x,b.y,b.r-2,C.edge,.43)
-      text(c,study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?study.slow?'快':'慢':b.label):b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
+      text(c,study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?etude?'演':study.slow?'快':'慢':b.label):b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
     }
     c.globalAlpha=.49
     const x=a.x,y=a.y

@@ -147,48 +147,7 @@ export function dialogue(ui:Stage) {
   }
   reader(ui,skip,false,illustrated)
 }
-export function relic(ui:Stage){
-  const {view:c,top:p}=ui,k=p.key,r=entry(k),power=k in powers,wear=k in gear
-  const color=r.color
-  const f=p.age
-  const y=82+Math.sin(f*2.51)*1.46
-  darken(c,0,0,W,H,.76)
-  rect(c,0,13,W,205,radial(c,240,91,162,color+'28',color+'0c',color+'00'))
-  for(let j=0;j<28;j++){
-    const a=j*TAU/28+f*.075
-    const len=j%2?65:83
-    const x=240+Math.cos(a)*len,yy=y+Math.sin(a)*len
-    const n=(.08+.05*Math.cos(f+j))
-    c.save();c.globalAlpha=n
-    polygon(c,[240+Math.cos(a-.068)*21,y+Math.sin(a-.068)*21,x,yy,240+Math.cos(a+.068)*21,y+Math.sin(a+.068)*21],color)
-    c.restore()
-  }
-  for(let i=0;i<3;i++){
-    const radius=(28+i*4)*ease(f*4.6)
-    ring(c,240,y,radius,color+'bd',i?.26:.51)
-    for(let j=0;j<4;j++){
-      let a=j*TAU/4+f*(i?.39:-.56)+i*.41
-      diamond(c,240+Math.cos(a)*radius,y+Math.sin(a)*radius,1.43,color)
-    }
-  }
-  glow(c,240,y,51,color,.54)
-  icon(c,k,240,y,42*ease(f*4.88))
-  const name=power?'能力觉醒':wear?['获得武器','习得奏术','获得佩饰'][['weapon','art','charm'].indexOf(kindOf(k as Gear))]:'获得物品'
-  caps(c,name,240,30,9.25,C.vellum,'center',1.64)
-  text(c,r.name,240,138,15.8,color,'center',268,1.55)
-  rule(c,133,152,214,C.gold,true)
-  paragraph(c,r.detail,240,168,301,9.24,C.white,13.7,2,'center')
-  if(r.effect)keyText(c,r.effect,ui.pad,240,195,8.32,C.vellum,'center',335)
-  const finish=()=>ui.finish()
-  ui.onAccept=ui.onBack=ui.onMenu=finish
-  const act=()=>{
-    finish()
-    if(wear)ui.putOn(k as Gear)
-  }
-  if(wear)ui.onMore=act
-  keyText(c,wear?'{more} 立即装备      {ok} 收下':'{ok} 继续',ui.pad,240,234,8.8,C.gold,'center')
-  if(wear)ui.hit(146,217,104,35,act)
-}
+export {relic} from './awaken.ts'
 export function death(ui:Stage){
   const {g,view:c,s,top:p,t}=ui
   const fall=g.lastStrike

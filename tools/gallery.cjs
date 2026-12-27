@@ -48,7 +48,8 @@ run(async({at,advance,shot,dir})=>{
     replace:['replace',{key:'eye',index:1}],forge:['shop',{tab:1,index:2}],market:['shop',{index:1}],sold:['shop',{tab:0,index:0}],maxed:['shop',{tab:1,index:1}],
     codex:['codex',{index:1}],bosses:['codex',{tab:1,index:2}],journal:['journal'],friend:['journal',{index:55}],note:['journal',{tab:1,index:2}],names:['journal',{tab:3}],replay:['journal',{tab:4,index:5}],report:['journal',{tab:2}],
     guide:['manual'],tech:['manual',{tab:1}],keyboard:['bind'],pad:['bind',{tab:1}],video:['settings',{tab:1}],audio:['settings',{tab:2}],
-    options:['settings'],system:['system'],music:['music',{index:3}],get:['get',{key:'drift'}],recital:['recital'],
+    options:['settings'],system:['system'],music:['music',{index:3}],get:['get',{key:'drift'}],
+    ...Object.fromEntries(["drift","wing","plunge","thread","trace","carp","chime","moon","squall","needle","tutor","familiar"].map(key=>['pick'+key,['get',{key},60]])),recital:['recital'],
     death:['death'],map:['map',{x:10,y:6}],travel:['travel'],confirm:['confirm',{key:'还是回去？',then:'稍后仍然可以从灯台再次启程。'}],
     intro:['story',{key:'intro',step:0},135],prose:['story',{key:'intro',step:1},56],page:['dialogue',{lines:[{text:'一人站在高台，一人守在低处。西闸比东闸高一层，回剑时记得抬腕。',who:'双闸值班簿',face:'paper'}],full:true}],outro:['final',{key:'bellChoice'}],credits:['credits',{key:'duet'}]
   }))await snap(k,...v)

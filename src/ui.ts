@@ -17,8 +17,9 @@ import {C,current,header,footer,keyText,keyWidth,panel,text,measure} from './let
 import {wearing} from './loadout.ts'
 import {equip,hpMax} from './catalog.ts'
 
+import type {Etude} from './etude.ts'
 import type {Rehearsal} from './rehearsal.ts'
-export type View='training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
+export type View='etude'|'training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
 export class Page {
   view:View
   age=0
@@ -31,6 +32,7 @@ export class Page {
   lines:Line[]=[]
   memory?:Memory
   rehearsal?:Rehearsal
+  etude?:Etude
   full=false
   then=''
   slot=0
@@ -144,7 +146,7 @@ export class Stage {
   get top(){return this.stack[this.stack.length-1]}
   get s(){return this.g.s}
   get playing(){return this.top.view==='play'}
-  get inField(){return this.playing||this.top.view==='training'}
+  get inField(){return this.playing||this.top.view==='training'||this.top.view==='etude'}
   get instantInput(){return this.pad.device==='touch'}
   setInk(target:number){
     if(this.sz===target&&this.canvas.width===target*W&&this.canvas.height===target*H)return
@@ -382,7 +384,7 @@ export class Stage {
     this.clear('title')
   }
   protect(){
-    if(this.top.view==='training'){this.pop();return}
+    if(this.top.view==='training'||this.top.view==='etude'){this.pop();return}
     if(this.playing&&this.game&&!this.g.dead&&this.g.victory<=0&&!this.g.commands.length)this.pause()
   }
   pause(){

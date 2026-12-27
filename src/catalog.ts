@@ -19,7 +19,7 @@ export type Entry = {name:string, detail:string, icon:number, color:string, effe
 export const powers:Record<Ability,Entry> = {
   drift:{name:'绯潮步',detail:'绯带浸入潮声，能穿过红色的潮幕。',effect:'按 {dash} 突进。空中可用一次，落地刷新。',icon:8,color:'#fa6979'},
   wing:{name:'盐羽',detail:'像花瓣借风，再踏一次看不见的台阶。',effect:'空中再按 {jump} 跳跃。踩中敌人可以重获盐羽。',icon:9,color:'#ffc7d9'},
-  plunge:{name:'坠钟',detail:'借一整座熔炉的重量，敲碎有金色裂纹的地板。',effect:'空中按住 ↓ 并按 {attack} 猛坠，落地激起震波。',icon:10,color:'#ffae56'},
+  plunge:{name:'坠钟',detail:'借一整座熔炉的重量，敲碎有金色裂纹的地板。',effect:'空中按住 {down} 并按 {attack} 猛坠，落地激起震波。',icon:10,color:'#ffae56'},
   thread:{name:'牵星索',detail:'鲸须与铜丝绞成的钩索，能牵住金色星环。',effect:'星环亮起时按 {hook} 飞向它，再跳跃或冲刺。',icon:11,color:'#6ce5ed'},
   trace:{name:'留影针',detail:'把影子缝在脚下。影子能踩住蝶纹踏板，离开房间就会消散。',effect:'在实地按 {trace} 留影。再按回到原位，沿途斩击。',icon:64,color:'#febaf4'},
   carp:{name:'赤鲤衣',detail:'跃进发光的釉水，化作瓷上红鲤。能穿过狭缝，离水后恢复原身。',effect:'方向控制游动。按 {dash} 冲破鱼纹闸。向上游出水面可跃起。',icon:68,color:'#ff9b69'},

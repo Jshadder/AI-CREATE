@@ -1,5 +1,6 @@
 import type {Stage} from './ui.ts'
-import type {Art,Weapon,Gear,Charm,Save,Reward} from './model.ts'
+import {openStudy} from './studypaint.ts'
+import type {Ability,Art,Weapon,Gear,Charm,Save,Reward} from './model.ts'
 import {C,keyText,rule,current,header,screenBase,text,brush,panel,paragraph} from './letter.ts'
 import {rect,ln,star,gradient,icon,glow,diamond} from './draw.ts'
 import {clamp} from './math.ts'
@@ -162,8 +163,9 @@ export function inventory(ui:Stage){
   }
   ui.onMenu=()=>ui.escape()
   let shortcut=''
+  if(x===3&&opt)ui.onAccept=()=>openStudy(ui,items[p.index].key as Ability)
   const action=x===2&&opt?.ok?'取下':x===2&&s.charms.length>=slots(s)?'替换':'装备'
-  const suffix=(canWear?'{ok} '+action+'     ':'')+'{back} 返回'
+  const suffix=(canWear?'{ok} '+action+'     ':x===3&&opt?'{ok} 观看与练习     ':'')+'{back} 返回'
   if(x<2&&opt&&!opt.ok){
     const k=opt.key as Gear
     const note=opt.spare?'移出备用':'设为备用'
