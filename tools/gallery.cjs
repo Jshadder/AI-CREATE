@@ -46,7 +46,7 @@ run(async({at,advance,shot,dir})=>{
     gear:['inventory',{index:2}],arcana:['inventory',{tab:1,index:2}],equipped:['inventory',{tab:2,index:2}],
     charm:['inventory',{tab:2,index:5}],power:['inventory',{tab:3,index:4}],pack:['inventory',{tab:4,index:6}],
     replace:['replace',{key:'eye',index:1}],forge:['shop',{tab:1,index:2}],market:['shop',{index:1}],sold:['shop',{tab:0,index:0}],maxed:['shop',{tab:1,index:1}],
-    codex:['codex',{index:1}],bosses:['codex',{tab:1,index:2}],journal:['journal'],friend:['journal',{index:55}],note:['journal',{tab:1,index:2}],names:['journal',{tab:3}],replay:['journal',{tab:4,index:5}],report:['journal',{tab:2}],
+    codex:['codex',{index:1}],bosses:['codex',{tab:1,index:2}],journal:['journal'],friend:['journal',{index:55}],note:['journal',{tab:1,index:2}],names:['journal',{tab:3}],replay:['journal',{tab:4,index:5}],report:['journal',{tab:2}],regions:['journal',{tab:2,index:12}],foes:['journal',{tab:2,index:1}],tales:['journal',{index:1}],
     guide:['manual'],tech:['manual',{tab:1}],keyboard:['bind'],pad:['bind',{tab:1}],video:['settings',{tab:1}],audio:['settings',{tab:2}],
     options:['settings'],system:['system'],music:['music',{index:3}],get:['get',{key:'drift'}],
     ...Object.fromEntries(["drift","wing","plunge","thread","trace","carp","chime","moon","squall","needle","tutor","familiar"].map(key=>['pick'+key,['get',{key},60]])),recital:['recital'],

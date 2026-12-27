@@ -1,3 +1,5 @@
+import {requestPage,almanac} from './logpaint.ts'
+import {emblems} from './logbook.ts'
 import {readWatch} from './nightwatch.ts'
 import type {Stage} from './ui.ts'
 export {pause} from './intermission.ts'
@@ -7,11 +9,10 @@ import {endingsSeen,type Print} from './finals.ts'
 import {leaf,pageTitle,reveal} from './pages.ts'
 import {stamp} from './regalia.ts'
 import {jewel,corners,fillet,rosette} from './bookwork.ts'
-import {C,brush,key,keyText,rule,current,header,screenBase,text,measure,panel,paragraph,portrait} from './letter.ts'
+import {C,brush,key,keyText,rule,current,header,screenBase,text,measure,panel,paragraph} from './letter.ts'
 import {rect,ln,diamond,star,glow,polygon,gradient,backdrop,icon,darken} from './draw.ts'
 import {mod,clamp,pad} from './math.ts'
-import {rooms,memories as tokens,treasures,warpRooms} from './world.ts'
-import {overview} from './game.ts'
+import {rooms,memories as tokens} from './world.ts'
 import {zones,monsters,foes,bosses,isBoss} from './catalog.ts'
 import {blocking,sample} from './acting.ts'
 import {differentPhases} from './boss.ts'
@@ -88,7 +89,7 @@ function showcase(ui:Stage,prints:Print[]){
 }
 function notebook(ui:Stage){
   const {s,view:c,top:p}=ui
-  const known=s.records.filter(v=>memories[v])
+  const known=s.records.filter(v=>Object.hasOwn(memories,v))
   const items:Item[]=known.map(k=>({key:'verse',name:memories[k][0]}))
   const selected=inventoryList(ui,items)
   leaf(c,211,72,252,164)
@@ -128,19 +129,10 @@ export function journal(ui:Stage){
     const list=journalEntries(s,g.room.id,ui.settings.guide)
     const tracked=ui.settings.guide?activeQuest(s,g.room.id):undefined
     const pinned=(q:typeof list[number])=>q[2]!=='hero'&&tracked&&questID(q)===questID(tracked)
-    inventoryList(ui,list.map(q=>({key:'',name:q[0],meta:q[4]?'完成':pinned(q)?'★ 追踪':q[3],ok:!!q[4]||!!pinned(q)})))
-    const [name,desc,w,meta,end]=list[p.index]
-    panel(c,210,72,254,165,C.edge,.84)
-    const face=w!=='twin'?w:s.flags.safeHarbor?'fei':s.flags.twin?'broken':s.flags.parted?'mask':s.flags.sawBoat?'watch':'fei'
-    portrait(c,face,220,82,58,58,true)
-    text(c,name,288,101,11.82,C.gold,'left',157)
-    text(c,meta+(end?'  ·  已完成':''),288,122,8.52,C.mint)
-    rule(c,221,150,229,C.edge)
-    const selected=list[p.index],pin=pinned(selected)
-    const detail=end||pin&&questClue(s,selected).desc||desc
-    paragraph(c,detail,224,166,222,9.28,C.silver,14.05,4)
+    inventoryList(ui,list.map(q=>({key:emblems[questID(q)]||'fork',name:q[0],meta:q[4]?'完成':pinned(q)?'★ 追踪':q[3],ok:!!q[4]||!!pinned(q)})))
+    const selected=list[p.index],pin=!!pinned(selected),end=selected[4]
     const verb=end||!ui.settings.guide?'查看潮汐图':p.index?(pin?'取消追踪':'追踪这条线索'):tracked?'回到主线':'查看潮汐图'
-    keyText(c,'{ok} '+verb,ui.pad,225,222,7.55,C.gold)
+    requestPage(ui,selected,pin,verb)
     ui.onAccept=()=>{
       if(ui.settings.guide&&!end){
         selectQuest(s,selected)
@@ -189,23 +181,7 @@ export function journal(ui:Stage){
       }
     }
     text(c,'铭牌  '+s.names+' / 6',449,220,7.73,C.mint,'right')
-  }else {
-    const o=overview(s)
-    panel(c,16,75,213,157,C.edge,.8)
-    const columns:[string,string][]=[
-      ['探索度',o.percent.toFixed(1)+' %'],['已踏足',o.cells+' / '+o.total],['宝藏',o.loot+' / '+o.treasures],
-      ['点亮灯台',g.unlocked().length+' / '+warpRooms.length],['已达成结局',s.endings.length+' / 3'],['击破',String(s.kills)],['陨落',String(s.deaths)],['格返',String(s.parries)],['合鸣',String(s.duets)],['最高连击',String(s.bestChain)]
-    ]
-    for(let i=0;i<columns.length;i++)place(ui,...columns[i],31,88+i*14.61,183)
-    panel(c,239,75,225,157,C.edge,.8)
-    text(c,'守门人',252,90,9.88,C.gold)
-    text(c,'交战时间',450,90,8.1,C.gold,'right')
-    const entries=Object.keys(bosses) as BossKind[]
-    for(let i=0;i<entries.length;i++){
-      const k=entries[i],v=s.defeatTimes[k]
-      place(ui,s.known[k]||v?bosses[k].name:'？？？',v?v.toFixed(1)+' 秒':'—',252,106+i*Math.min(15.36,116/(entries.length-1)),197)
-    }
-  }
+  }else almanac(ui)
   if(s.flags.twin){
     ui.onMore=()=>{ui.push('tickets',{index:readWatch(s).start});ui.click('page')}
     ui.hit(87,243,131,27,ui.onMore)
