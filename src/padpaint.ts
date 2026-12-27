@@ -1,3 +1,4 @@
+import {support} from './haptics.ts'
 import {type Stage} from './ui.ts'
 import {layout,padName} from './controls.ts'
 import {controllerProfile} from './padcheck.ts'
@@ -118,10 +119,10 @@ export function checkScreen(ui:Stage){
       if(s.accept>0)fillMeter(c,px+91,149,60,2,s.accept,C.amber,C.vellum,C.sub)
       ui.hit(px-5,139,w+12,21,()=>s.measure(ui))
     }
-    const rumble=pad.vibrationActuator?.playEffect!==undefined
+    const rumble=support(pad)
     rule(c,px-1,165,w+2,C.edge)
     keyText(c,'{more}  试震',input,px,180,8.58,C.gold,'left',w)
-    text(c,s.rumble||(!a.vibration?'震动已关闭':rumble?'支持双马达':'未提供震动'),px+w,180,7.68,C.sub,'right',93)
+    text(c,s.rumble||(!a.vibration?'震动已关闭':rumble==='dual'?'支持双马达':rumble==='pulse'?'支持单路震动':'未提供震动'),px+w,180,7.68,C.sub,'right',93)
     ui.hit(px-5,169,w+12,21,()=>s.rumbleTest(ui))
     keyText(c,'{map}  '+(s.center&&a.dead===s.original?'清除测量':'恢复进入时的死区'),input,px,209,8.29,C.silver,'left',w)
     ui.hit(px-5,197,w+12,26,()=>s.reset(ui))

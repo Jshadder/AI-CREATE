@@ -78,7 +78,11 @@ export function options(ui:Stage){
     item('手柄试调','按键与回中','试按组合键，检查扳机与摇杆。松开左杆可以测出适合这只手柄的死区。',()=>checkDevice(ui))
     cycle('手柄图标','glyphs','自动识别设备。这里改变提示上的图标，按键仍按物理位置映射。',{auto:'自动',xbox:'Xbox',ps:'PlayStation',switch:'Switch'})
     bar('摇杆死区','dead','轻推摇杆无反应的范围。出现方向漂移时可调高。图中实时显示左右摇杆。',.08,.54,.02)
-    toggle('手柄震动','vibration','支持时，在命中、格返和受击时发出不同强度的震动。')
+    rows.push({name:'手柄震动',label:!a.vibration?'关':a.softRumble?'轻柔':'标准',hint:'轻剑和格返偏向短促的振动，受击和重落地更沉。轻柔会减弱两侧马达。',adjust:d=>{
+      const i=mod((a.vibration?a.softRumble?1:2:0)+d,3)
+      a.vibration=i!==0;a.softRumble=i===1
+      if(!i)input.silence()
+    }})
     toggle('按住连斩','auto','按住挥剑即可连击。关闭后可以逐次输入，在剑尖闪光时衔接强化斩。')
     toggle('奏术辅助瞄准','aim','未主动指定方向时，向附近目标微调逐浪的发射角度。')
     cycle('触屏按键','touch','触屏设备会自动显示方向和动作区。建议横屏游玩。',{auto:'自动',on:'总是显示',off:'关闭'})
@@ -90,7 +94,7 @@ export function options(ui:Stage){
     cycle('场景精度','quality','自动模式遇到持续掉帧会先调低远景，再降低战斗画面精度。精绘保留三倍场景，流畅固定两倍。',{auto:'自动',high:'精绘',smooth:'流畅'})
     bar('远景明度','brightness','改变远景亮度，帮助区分角色、平台和建筑。',.7,1.35)
     bar('镜头震动','shake','调整受击、踏地、重剑与首领招式带来的镜头晃动。',0,1,.1)
-    bar('打击闪光','flash','调低受击与击破时的闪光强度。各类攻击提示会保留。',0,1,.1)
+    bar('打击闪光','flash','调低打击和传送时的闪光。各类攻击提示会保留。',0,1,.1)
     bar('环境粒子','particles','减少飘雪、花瓣、尘土和火花。性能不稳定时可调低。',0,1,.1)
     toggle('轻量绘制','light','远景一倍，角色两倍，减少灯火和飘尘。保留出招提示和全部动作。')
     toggle('帧率显示','fps','左下角显示帧率、每帧耗时、场景和前景的绘制倍率。')

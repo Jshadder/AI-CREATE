@@ -60,7 +60,7 @@ function pull(g:Game,m:Mob){
   m.face=sign(g.p.x-m.x);m.aim.x=g.p.x;m.aim.y=g.p.y-17
 }
 function shock(g:Game,m:Mob,x=m.x){
-  g.shake(4.3);g.vibrate(.42,114);g.sound('slam',x,.92,.78)
+  g.shake(4.3);g.vibrate(.42,114,'thunder');g.sound('slam',x,.92,.78)
   g.particle('wave',x,F,monsters[m.kind].color,85,.43)
   g.dust(x,F,16,134);g.burst(x,F,'#ffbf73',16,147,'chip',-Math.PI/2,3.1,288,3,.5)
 }
@@ -71,7 +71,7 @@ function change(g:Game,m:Mob,b:BossKind,phase:number) {
   const c=monsters[b].color
   g.ring(m.x,m.y-m.h*.5,c,113,.74)
   g.burst(m.x,m.y-m.h*.5,c,29,197,'streak',0,TAU,0,2,.65)
-  g.flash(c,.22,.28);g.shake(3.7);g.freeze(.089);g.sound('phase2',m.x);g.vibrate(.54,168)
+  g.flash(c,.22,.28);g.shake(3.7);g.freeze(.089);g.sound('phase2',m.x);g.vibrate(.54,168,'thunder')
   const text:Record<BossKind,string>={
     warden:'连环钩',orchid:'百花落尽',anvil:'炉心过载',siren:'鲸群的回声',scribe:'禁书开卷',twin:'这次，换我先出剑',
     prima:'第二幕 · 无线之舞',alcyon:'百年逆风',chilong:'开片 · 釉水沸腾',
@@ -382,7 +382,7 @@ function launch(g:Game,m:Mob,b:BossKind){
       }else if(act===2||act===4){
         m.anim='raise';m.next=act===4?1.13:hard?.776:.625
         g.sound('slam',m.x,.88,.76);g.shake(3.7)
-        g.vibrate(.56,146)
+        g.vibrate(.56,146,'thunder')
       }else{
         m.anim='rush';m.next=.936
         g.sound('splash',m.x,.98,.62)
@@ -509,7 +509,7 @@ export function bossAI(g:Game,m:Mob,dt:number){
     m.stagger=0;m.stun=.765;recover(m,.195,'hurt')
     g.sound('break',m.x);g.ring(m.x,m.y-m.h*.5,'#fcedbd',54,.41)
     g.pop(m.x,m.y-m.h-13,'失衡','#ffdfa5',10);g.shake(2.41)
-    g.vibrate(.55,105);g.freeze(.066)
+    g.vibrate(.55,105,'thunder');g.freeze(.066)
     return
   }
   if(m.state==='idle')position(g,m,b,dt)

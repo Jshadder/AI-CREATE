@@ -286,7 +286,7 @@ export class Game extends Effects {
     this.p.inv=Math.max(.36,this.p.inv)
     if(!force) {
       this.castLights[o.id]=1.26
-      this.sound('save',o.x);this.flash('#b0fff4',.215,.72);this.vibrate(.34,86)
+      this.sound('save',o.x);this.flash('#b0fff4',.215,.72);this.vibrate(.34,86,'chime')
       this.burst(o.x,o.y-39,'#c7fff1',20,93,'glint',-Math.PI/2,TAU,-55,2,.72)
       this.ring(o.x,o.y-32,'#c5fff5',80,.812)
       if(known&&o.kind==='rest'&&this.unlocked().length>1){this.queue({type:'travel'})}
@@ -550,7 +550,7 @@ export class Game extends Effects {
     curtainCall(this,m)
     this.shots.length=this.zones.length=0
     this.p.inv=3;this.p.swing=null;this.p.hurt=0;this.p.dive=0
-    this.freeze(.173);this.flash('#fff7d2',.42,.56);this.shake(5.6);this.vibrate(.86,221)
+    this.freeze(.173);this.flash('#fff7d2',.42,.56);this.shake(5.6);this.vibrate(.86,221,'thunder')
     if(k==='twin')this.sound('guard',m.x,.73,.79)
     else this.sound('victory',m.x)
     this.grantVictory(k)
@@ -596,7 +596,7 @@ export class Game extends Effects {
     p.pose=p.swim?'koi':floorAt(this.list,p.x,p.y,3,p.w*.37)?'dead':'struck'
     p.age=0;p.swing=null;p.dash=p.counter=p.echo=p.drink=p.spell=p.parry=0;p.hook=null
     p.inv=p.streak=0;p.vx=0;p.vy=Math.max(p.vy,-68)
-    this.sound('death');this.flash('#8e1d39',.39,.38);this.vibrate(.69,236)
+    this.sound('death');this.flash('#8e1d39',.39,.38);this.vibrate(.69,236,'hurt')
     this.burst(this.p.x,this.p.y-25,'#ff6c83',37,111,'petal',-1.5,5,-16,3,.99)
     this.commit()
   }

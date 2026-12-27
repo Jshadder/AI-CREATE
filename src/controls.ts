@@ -1,3 +1,4 @@
+import {sendPulse,stopPulse,type Impact} from './haptics.ts'
 import {clamp, sign} from './math.ts'
 
 export const Key = {
@@ -22,10 +23,10 @@ export const finger:Partial<Record<Action,string>>={
 export const binds = Object.keys(labels) as Action[]
 export type Mapping = Partial<Record<Action,string>>
 export interface ControlPrefs {
-  keys: Mapping, buttons: Mapping, dead: number, vibration: boolean,
+  keys: Mapping, buttons: Mapping, dead: number, vibration: boolean, softRumble:boolean,
   glyphs: 'auto'|'xbox'|'ps'|'switch', touch:'auto'|'on'|'off'
 }
-export const defaultControls = ():ControlPrefs => ({keys:{},buttons:{},dead:0.21,vibration:true,glyphs:'auto',touch:'auto'})
+export const defaultControls = ():ControlPrefs => ({keys:{},buttons:{},dead:0.21,vibration:true,softRumble:false,glyphs:'auto',touch:'auto'})
 export const keys:Record<Action,string[]> = {
   left:['KeyA','ArrowLeft'], right:['KeyD','ArrowRight'], up:['KeyW','ArrowUp'], down:['KeyS','ArrowDown'],
   jump:['Space','KeyK','KeyZ'], attack:['KeyJ','KeyX'], dash:['ShiftLeft','ShiftRight','KeyL','KeyC'],
@@ -175,7 +176,7 @@ export class Input {
       this.onWake()
     },{capture:true})
     window.addEventListener('keyup',e=>{this.keysDown.delete(e.code);this.keyUpdate()},{capture:true})
-    const blur=()=>{this.inactive=true;this.reset();this.onBlur()}
+    const blur=()=>{this.inactive=true;this.silence();this.reset();this.onBlur()}
     const focus=()=>{if(!document.hidden)this.inactive=false}
     window.addEventListener('focus',focus)
     window.addEventListener('blur',blur)
@@ -227,6 +228,7 @@ export class Input {
     c?.done(code);this.reload();this.flush()
   }
   unplug(){
+    this.silence()
     const playing=this.device==='pad'
     this.index=-1;this.pad=null;this.raw=this.padBits=this.axis=0;this.padID='';this.collect();this.flush()
     if(playing){this.mode('key');this.onDisconnect()}
@@ -259,9 +261,9 @@ export class Input {
     const axis=keys&(Key.left|Key.right)? +!!(keys&Key.right)- +!!(keys&Key.left) : this.axis
     const f={held:this.held,press:this.edges,release:this.ends,axis};this.flush();return f
   }
-  rumble(strength:number,ms:number) {
-    if (this.device!=='pad'||!this.prefs.vibration||!this.pad) return
-    const act=this.pad.vibrationActuator
-    try {act?.playEffect?.('dual-rumble',{duration:ms,startDelay:0,weakMagnitude:clamp(strength,0,1),strongMagnitude:clamp(strength*.65,0,1)}).catch(()=>{})} catch {}
+  silence(){if(this.device==='pad')stopPulse(this.pad)}
+  rumble(strength:number,ms:number,impact:Impact='general'){
+    if(this.inactive||this.device!=='pad'||!this.prefs.vibration||!this.pad)return
+    void sendPulse(this.pad,{strength,ms,impact},this.prefs.softRumble)
   }
 }

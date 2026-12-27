@@ -34,7 +34,7 @@ function answered(g:Game,a:LockScore){
   a.x=p.x-13
   g.sound('parry',a.x,.92)
   g.sound('knock',p.x)
-  g.freeze(.064);g.vibrate(.42,95)
+  g.freeze(.064);g.vibrate(.42,95,'parry')
   p.parry=0;p.parryCD=.12
   g.s.parries++
   g.burst(a.x,a.y,'#fff4a8',14,132,'streak',0,TAU,98,1.18,.28)

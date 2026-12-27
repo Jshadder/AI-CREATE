@@ -1,3 +1,4 @@
+import {sendPulse,support} from './haptics.ts'
 import type {Stage} from './ui.ts'
 import {Key,binds,labels,samplePad,padName,layout,tapped,type Frame,type PadSample} from './controls.ts'
 import {clamp,sat} from './math.ts'
@@ -49,16 +50,14 @@ export class PadCheck {
     this.applied=false
   }
   rumbleTest(ui:Stage){
-    const h=ui.pad.pad?.vibrationActuator
+    const pad=ui.pad.pad
     if(!ui.settings.vibration){this.rumble='设置中已关闭震动';return}
-    if(!h||!h.playEffect){this.rumble='设备未提供震动';return}
+    if(support(pad)==='none'){this.rumble='设备未提供震动';return}
     const id=this.id
     this.rumble='已请求短震动'
-    try{
-      h.playEffect('dual-rumble',{duration:175,weakMagnitude:.68,strongMagnitude:.41,startDelay:0})
-        .then(result=>{if(this.id===id)this.rumble=result==='complete'?'震动指令已完成':'震动已中止'})
-        .catch(()=>{if(this.id===id)this.rumble='设备未能执行震动'})
-    }catch{this.rumble='设备未能执行震动'}
+    void sendPulse(pad,{strength:.68,ms:175,impact:'general'},ui.settings.softRumble).then(result=>{
+      if(this.id===id)this.rumble=result==='complete'?'震动指令已完成':result==='interrupted'?'震动已中止':'设备未能执行震动'
+    })
   }
   save(ui:Stage,n:number){
     ui.settings.dead=n

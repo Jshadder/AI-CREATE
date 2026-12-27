@@ -100,7 +100,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
       }
       if(melee){
         g.freeze(crit?.065:strong?.054:.027)
-        g.shake(crit?2.8:strong?2.2:.84);g.vibrate(strong||crit?.48:.28,strong?84:54)
+        g.shake(crit?2.8:strong?2.2:.84);g.vibrate(strong||crit?.48:.28,strong?84:54,strong?'heavy':'blade')
         g.sound((crit?'critical.':strong?'crush.':'hit.')+surface[m.kind],x,.82,1+(g.random()-.5)*.18)
         recohere(g,value,m,x,y,crit)
         if(s.weapon==='coral'){m.poison=3.1;m.dot=.49}
@@ -208,7 +208,7 @@ export function touchObjects(g:Game,r:Rect,taken:Set<string>,magic:boolean){
 }
 export function onSlam(g:Game){
   const p=g.p
-  g.shake(4.7);g.freeze(.052);g.vibrate(.68,119)
+  g.shake(4.7);g.freeze(.052);g.vibrate(.68,119,'heavy')
   g.sound('slam',p.x)
   g.burst(p.x,p.y,'#ffe696',15,194,'streak',-Math.PI/2,3.03,279,2.1,.31)
   g.burst(p.x,p.y,'#ebbc73',16,126,'chip',-Math.PI/2,3,360,2.5,.55)
@@ -225,7 +225,7 @@ export function cast(g:Game){
   const power=artPower(s)
   const x=p.x+p.face*17,y=p.y-23
   invocation(g,a,x,y,c.color)
-  g.sound('cast'+a,x);g.vibrate(.29,64)
+  g.sound('cast'+a,x);g.vibrate(.29,64,'chime')
   if(!p.grounded)p.vy=Math.min(47,p.vy)
   const nearest=g.nearest(x,y,265,p.face)
   if(a==='tide'){
@@ -293,7 +293,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
     for(let i=-1;i<=1;i++)fireShot(g,p.x,p.y-24,p.x+i*39,p.y-60,219,Math.round(atk(g.s)*.57),'fish',true,'#c1fffc',{homing:7.1,radius:5.51,life:1.26,delay:(i+1)*.04})
   }
   if(has(g.s,'seal'))g.mend(6)
-  g.sound('parry',p.x);g.vibrate(.72,108);g.freeze(.095)
+  g.sound('parry',p.x);g.vibrate(.72,108,'parry');g.freeze(.095)
   g.shake(2.8);g.flash('#ffedb8',.19,.138)
   g.slow=Math.max(g.slow,.184)
   const m=g.mobs.find(m=>m.id===from&&!m.dead)
@@ -343,7 +343,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
   p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.spellBuffer=p.formBuffer=0
   p.swingBuffer=0;p.dashBuffer=0;p.h=HERO_HEIGHT;p.crouch=false
   g.pop(p.x,p.y-43,'−'+lost,'#ff8682',11,sign(p.x-x)*14)
-  g.red=.43;g.vibrate(.58,138);g.freeze(.063);g.shake(3.4);g.sound('damage',p.x)
+  g.red=.43;g.vibrate(.58,138,'hurt');g.freeze(.063);g.shake(3.4);g.sound('damage',p.x)
   g.burst(p.x,p.y-18,'#ff595d',12,135,'chip',p.vx>0?-.56:Math.PI+.56,3.4,235,2,.473)
   if(p.hp<=0)g.die()
   return true

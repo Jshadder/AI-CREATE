@@ -103,7 +103,7 @@ function dash(g:Game,x:number){
   g.dust(p.x,p.y,8,110,-dir)
   g.burst(p.x,p.y-17,unlocked?'#ff6873':'#ffd495',7,125,'streak',dir>0?Math.PI:0,1.4,0,1,.26)
   g.sound(unlocked?'phase':'dodge',p.x,1)
-  g.vibrate(.22,53)
+  g.vibrate(.22,53,'step')
 }
 function parry(g:Game){
   const p=g.p
@@ -269,7 +269,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
       const col=weapons[s.weapon].color
       g.burst(p.x,p.y-18,col,7,66,'glint',-Math.PI*.6,3.4,110,1,.32)
       g.sound('sew',p.x,.55,1.37)
-      g.vibrate(.13,38)
+      g.vibrate(.13,38,'step')
     }
   }
   if(swimStep(g,f,dt))return

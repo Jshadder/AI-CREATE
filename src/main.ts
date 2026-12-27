@@ -167,7 +167,7 @@ export class App {
         this.accumulator-=DT;this.steps++
       }
       const g=drill.g,v=g.controller
-      if(v){input.rumble(v.strength,v.ms);g.controller=null}
+      if(v){input.rumble(v.strength,v.ms,v.impact);g.controller=null}
       ui.audio.flush(g.sounds)
     }else if(ui.playing){
       this.accumulator+=dt*ui.settings.slow
@@ -193,7 +193,7 @@ export class App {
       if(ui.playing)ui.vitals.update(g,dt)
       else if(ui.top.view==='pause')ui.vitals.updateHero(g,dt)
       const vibrate=g.controller
-      if(vibrate){input.rumble(vibrate.strength,vibrate.ms);g.controller=null}
+      if(vibrate){input.rumble(vibrate.strength,vibrate.ms,vibrate.impact);g.controller=null}
       ui.audio.flush(g.sounds)
       this.warm()
     }

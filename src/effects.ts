@@ -1,3 +1,4 @@
+import type {Pulse,Impact} from './haptics.ts'
 import type {Material} from './remains.ts'
 import type { Remains,Afterimage,AudioEvent,FxKind,Hero,Msg,Particle,Pop,Settings } from './model.ts'
 import { W,H,TAU,clamp,lerp,sat,sign,rnd,DT } from './math.ts'
@@ -24,7 +25,7 @@ export class Effects {
   sounds:AudioEvent[]=[]
   toasts:Msg[]=[]
   camera=new Camera()
-  controller:{strength:number,ms:number}|null=null
+  controller:Pulse|null=null
   screen={color:'#eebb99',t:0,duration:0,alpha:0}
   timeStop=0
   slow=0
@@ -43,9 +44,9 @@ export class Effects {
     this.timeStop=this.slow=this.screen.t=this.red=0
     this.camera.shock=0
   }
-  vibrate(strength:number,ms:number){
+  vibrate(strength:number,ms:number,impact:Impact='general'){
     if (!this.settings.vibration)return
-    if(!this.controller||this.controller.strength<strength)this.controller={strength,ms}
+    if(!this.controller||this.controller.strength<strength)this.controller={strength,ms,impact}
   }
   flash(color:string,alpha=.28,duration=.13) {
     if(this.screen.t>0&&this.screen.alpha*this.screen.t/this.screen.duration>alpha)return
