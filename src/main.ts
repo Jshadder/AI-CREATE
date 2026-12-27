@@ -6,7 +6,7 @@ import {type Movement,concert} from './movements.ts'
 import {Game,battleTheme} from './game.ts'
 import {C,measure,text,panel,rule,keyText,wrap} from './letter.ts'
 import type {Music} from './model.ts'
-import {loadImages,darken,rect,stroke,gradient} from './draw.ts'
+import {titleArt,worldArt,backdrop,diamond,star,ln,darken,rect,stroke,gradient} from './draw.ts'
 import {SceneQuality} from './quality.ts'
 import {paintLevel} from './render.ts'
 import {startStudio,prefetch,prepStats} from './prepare.ts'
@@ -93,9 +93,10 @@ export class App {
   unscaled=0
   pending:string[]=[]
   get g(){return this.ui.game}
+  get waiting(){return !this.ui.loaded&&!!this.g&&this.ui.top.view!=='story'}
   warm() {
     const g=this.g
-    if(!g)return
+    if(!g||!this.ui.loaded)return
     if(this.lastId!==g.room.id){
       this.pending=[]
       this.lastId=g.room.id
@@ -112,6 +113,11 @@ export class App {
     const ui=this.ui,input=ui.pad
     ui.t+=dt;ui.dt=dt
     this.unscaled+=dt
+    if(this.waiting){
+      input.poll();input.flush()
+      this.accumulator=0
+      return
+    }
     ui.pointerAge-=dt
     if(ui.pointerAge<0&&ui.playing)ui.frame.style.cursor='none'
     ui.messageTime=Math.max(0,ui.messageTime-dt)
@@ -153,6 +159,19 @@ export class App {
     ui.clearActions()
     c.setTransform(ui.sz,0,0,ui.sz,0,0)
     c.clearRect(0,0,W,H)
+    if(this.waiting){
+      const q=ui.progress,y=226
+      const name=this.g!.room.name
+      backdrop(c,'prologue',0,0,W,H)
+      rect(c,0,0,W,H,gradient(c,0,0,0,H,'#0105191f','#02071c2d','#020519f9'))
+      text(c,name,240,202,12.5,C.vellum,'center',232,1.38)
+      ln(c,161,y,319,y,'#525065',.63)
+      ln(c,161,y,161+158*q,y,'#ffd493',.82)
+      for(const x of [161,319])diamond(c,x,y,2.4,C.ink,C.rim,.54,1.45)
+      star(c,161+158*q,y,3+Math.cos(ui.t*6)*.72,'#fff7cc',ui.t*.89)
+      text(c,'点亮航灯    '+Math.floor(100*q)+'%',240,242,7.6,C.gold,'center')
+      return
+    }
     if(ui.game&&playBackdrop.has(v)){
       const density=this.scenery.density(ui.settings,ui.sz)
       offset=paintLevel(ui.world,ui.game,density,density<ui.sz||ui.g.room.w===W&&ui.g.room.h===H?c:undefined)
@@ -214,22 +233,36 @@ export class App {
     this.draw()
     this.ui.frame.focus({preventScroll:true})
     window.addEventListener('pagehide',()=>{if(this.g)this.g.commit()})
+    document.getElementById('start')!.hidden=true
+    requestAnimationFrame(this.raf)
+  }
+  ready(){
+    this.ui.loaded=true
+    this.ui.changed=true
+    this.last=0
+    this.ui.pad.flush()
+    document.documentElement.dataset.loaded='yes'
     if(__DEV__){
       const w=window as any
       w.__dv={app:this,prepStats,Game,world,rooms,fresh,defaults,kindOf,storeItems,Key}
     }
-    document.getElementById('start')!.hidden=true
-    requestAnimationFrame(this.raf)
   }
 }
 async function boot(){
   const bar=document.getElementById('meter')!
-  await loadImages((i,n)=>{bar.style.width=Math.round(i/n*100)+'%'})
-  void startStudio()
-  prefetch(world.breakwater)
-  prefetch(world.masts)
+  await titleArt((i,n)=>{bar.style.width=Math.round(i/n*100)+'%'})
   const app=new App()
   app.mount()
+  try{
+    await worldArt((i,n)=>{app.ui.progress=i/n})
+    void startStudio()
+    prefetch(app.g?.room||world.breakwater)
+    prefetch(world.masts)
+    app.ready()
+  }catch(e){
+    app.alive=false
+    performanceError(e)
+  }
 }
 boot().catch(performanceError)
 

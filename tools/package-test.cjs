@@ -33,7 +33,7 @@ const ready=new Promise((yes,no)=>{
    })
    await p.addInitScript(install)
    await p.goto(url,{waitUntil:'domcontentloaded'})
-   const start=async()=>{await p.waitForSelector('#start[hidden]',{state:'attached',timeout:30000});await p.waitForTimeout(250)}
+   const start=async()=>{await p.waitForSelector('#start[hidden]',{state:'attached',timeout:30000});await p.waitForFunction(()=>document.documentElement.dataset.loaded,null,{timeout:50000});await p.waitForTimeout(250)}
    await start()
    const tap=async (i,n=178)=>{
      await p.evaluate(i=>sensor.set(1<<i),i)

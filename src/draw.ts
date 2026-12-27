@@ -1,3 +1,4 @@
+import {arrived,atTitle,firstRooms} from './loading.ts'
 import {clamp, rgb, sat, TAU, tint} from './math.ts'
 import {frames as mainFrames} from './frames.ts'
 import {gestures} from './gestures.ts'
@@ -29,9 +30,6 @@ export function plate(w:number,h:number,alpha=true,density=TEXELS){
 }
 export function snap(a:number){return R(a*TEXELS)/TEXELS}
 
-declare global {
-  interface Window { __res?: Record<string,string>; __list?:string[] }
-}
 export function url(name:string){return 'assets/'+name}
 export function unpack(data:string):ArrayBuffer{
   const native=(Uint8Array as unknown as {fromBase64?:(src:string)=>Uint8Array<ArrayBuffer>}).fromBase64
@@ -134,27 +132,56 @@ export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   images.masonry=masonry as unknown as HTMLImageElement
   images.craft=craft as unknown as HTMLImageElement
 }
-export async function loadImages(on:(i:number,n:number)=>void){
-  const all=(window.__list||[]).filter(f=>/\.(png|webp|jpg)$/.test(f)), n=all.length+1
+type Progress=(i:number,n:number)=>void
+const pictures=()=>(window.__list||[]).filter(f=>/\.(png|webp|jpg)$/.test(f))
+async function imageFile(f:string){
+  await arrived(f)
+  const img=new Image()
+  const src=imageResource(f)
+  img.src=src
+  try{await img.decode()}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
+  const name=f.substring(f.lastIndexOf('/')+1,f.lastIndexOf('.'))
+  images[name]=img
+  if(name==='atlas')atlas=img
+}
+const fonts=[['Vesper','vesper']]
+async function addFace([name,file]:string[]){
+  const key='font/'+file+'.woff'
+  await arrived(key)
+  const src=imageResource(key)
+  try{
+    const face=await new FontFace(name,'url("'+src+'")').load()
+    document.fonts.add(face)
+  }catch{/* A missing font should fall through to the system CJK family. */}
+  finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
+}
+export async function titleArt(on:Progress){
+  const all=pictures().filter(atTitle)
   let i=0
-  const face=imageResource('font/vesper.woff')
-  const font=new FontFace('Vesper','url("'+face+'")')
-  const promise=font.load().then(f=>document.fonts.add(f)).catch(()=>{}).finally(()=>{
-    if(face.startsWith('blob:'))URL.revokeObjectURL(face)
-    on(++i,n)
-  })
-  await Promise.all(all.map(async f=>{
-    const img=new Image()
-    const src=imageResource(f)
-    img.src=src
-    try{await img.decode()}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
-    const name=f.substring(f.lastIndexOf('/')+1,f.lastIndexOf('.'))
-    images[name]=img
-    if(name==='atlas')atlas=img
-    on(++i,n)
-  }))
-  await promise
-  if(!atlas||!images.cover)throw Error('缺少画集或封面。')
+  const tick=()=>on(++i,all.length+fonts.length)
+  await Promise.all([...all.map(f=>imageFile(f).then(tick)),...fonts.map(pair=>addFace(pair).then(tick))])
+  if(!images.logotype||!images.cover)throw Error('缺少封面。')
+}
+export async function worldArt(on:Progress){
+  const later=pictures().filter(f=>!atTitle(f))
+  const all=firstRooms.filter(f=>later.includes(f)).concat(later.filter(f=>!firstRooms.includes(f)))
+  let i=0
+  // Bound the number of concurrent WebP decodes on smaller devices. The
+  // stream is in this same order, including terrain before the other rooms.
+  const limit=window.__res?5:7
+  let head=0
+  async function decode(){
+    while(head<all.length){
+      await imageFile(all[head++])
+      on(++i,all.length)
+    }
+  }
+  await Promise.all(Array.from({length:limit},decode))
+  if(!atlas)throw Error('缺少画集。')
+}
+export async function loadImages(on:Progress){
+  await titleArt(on)
+  await worldArt(on)
 }
 // One sheet of fixture and ledge art shared by live scenery and the
 // offline room painter. Keep the top of every platform on its collider.

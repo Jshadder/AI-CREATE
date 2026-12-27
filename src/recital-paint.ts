@@ -104,7 +104,7 @@ export function recital(ui:Stage){
   text(c,weapons[k.weapon].name+'  ·  '+arts[k.art].name+'    '+k.description,328,219,8.1,C.silver,'center',247)
   ui.hit(305,178,148,32,()=>switchKit(1))
   ui.foot('{prev} {next} 分组  {more} 难度  {ok} 开战  {back} 返回','{left} {right} 换装   '+difficulties[mode])
-  if(ready&&p.age>.14)prefetch(stageOf(first))
+  if(ui.loaded&&ready&&p.age>.14)prefetch(stageOf(first))
 }
 
 export function counter(ui:Stage) {

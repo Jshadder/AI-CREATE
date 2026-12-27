@@ -32,6 +32,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await page.waitForSelector('#start[hidden]',{state:'attached',timeout:24000})
   console.log('Ready in',Date.now()-t,'ms | extra requests',extra)
   await page.context().setOffline(true)
+  await page.waitForFunction(()=>document.documentElement.dataset.loaded,null,{timeout:50000})
   await page.waitForTimeout(390)
   const snap=name=>page.screenshot({path:out+'/'+name+'.png'})
   await snap('title')

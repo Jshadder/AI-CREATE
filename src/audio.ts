@@ -1,3 +1,4 @@
+import {arrived} from './loading.ts'
 import {Air} from './atmosphere.ts'
 import {type Movement,region,startAt,fadeTime,isBattle,joinLoop} from './movements.ts'
 import {url,unpack} from './draw.ts'
@@ -38,18 +39,7 @@ async function sheet(name:string):Promise<ArrayBuffer>{
     if(!r.ok)throw Error(name)
     return r.arrayBuffer()
   }
-  if(!bank[name]&&document.readyState==='loading'){
-    await new Promise<void>(done=>{
-      const ready=()=>{
-        if(!bank[name]&&document.readyState==='loading')return
-        window.removeEventListener('vespers:cue',ready)
-        document.removeEventListener('DOMContentLoaded',ready)
-        done()
-      }
-      window.addEventListener('vespers:cue',ready)
-      document.addEventListener('DOMContentLoaded',ready)
-    })
-  }
+  await arrived(name)
   const data=bank[name]
   if(!data)throw Error(name)
   return unpack(data.startsWith('data:')?data.slice(data.indexOf(',')+1):data)

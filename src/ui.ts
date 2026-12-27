@@ -87,6 +87,8 @@ export class Stage {
   onPage?:Fn
   idleCombat=false
   awake=false
+  loaded=false
+  progress=0
   changed=true
   rotate=false
   autoBind=false
@@ -163,6 +165,7 @@ export class Stage {
     }catch{this.say('当前浏览器不支持全屏。',2)}
   }
   pointer(e:PointerEvent,mode:string){
+    if(!this.loaded&&this.game&&this.top.view!=='story')return
     const isTouch=e.pointerType==='touch'
     if(mode==='down'&&isTouch&&!this.mobile&&this.settings.touch==='auto'){this.pad.mode('touch');this.onResize()}
     const r=this.frame.getBoundingClientRect()
@@ -340,7 +343,7 @@ export class Stage {
     const g=this.game=new RecitalGame(run,this.settings)
     this.vitals.init(g)
     this.clear('play')
-    warmRoom(g.room)
+    if(this.loaded)warmRoom(g.room)
     this.audio.anticipate(g.music())
     this.click('open')
   }
@@ -358,7 +361,7 @@ export class Stage {
     g.commit()
     this.clear('play')
     if(first)this.push('story',{key:'intro'})
-    warmRoom(g.room)
+    if(this.loaded)warmRoom(g.room)
     this.audio.position.clear()
     if(!this.book.writable)this.say('只能在本次游玩中记录。暂停后可导出存档。',4.3)
   }

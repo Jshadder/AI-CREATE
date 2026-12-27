@@ -154,6 +154,7 @@ export function portrait(c:Ctx,name:string,x:number,y:number,w:number,h=w,flip=f
   const b=portraitSets[4].includes(name)?4:portraitSets[3].includes(name)?3:portraitSets[2].includes(name)?2:portraitSets[1].includes(name)?1:0,i=portraitSets[b].indexOf(name)
   if(i<0)return false
   const a=images[b===4?'mirageFace':b===3?'porcelainFaces':b===2?'wings':b?'villains':'characters']
+  if(!a)return false
   const n=b>=2?2:3,q=a.width/n,z=b===3?a.height:a.height/n
   if(name==='prima'||name==='painter')flip=!flip
   let dw=q*(1-2*trim),dh=z*(1-2*trim)

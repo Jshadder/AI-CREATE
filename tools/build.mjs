@@ -1,3 +1,4 @@
+import {atTitle,firstRooms} from '../src/loading.ts'
 import {build} from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import { promises as fs } from 'node:fs'
@@ -23,21 +24,22 @@ export async function compile(dev=false,single=!dev){
  await fs.writeFile(resolve(dir,'index.html'),page)
  if(single){
    await fs.mkdir(dest,{recursive:true})
-   // Keep the score out of the JavaScript parser. The title can respond
-   // while the browser reads the rest of the file. The first three songs
-   // are physically at the front to keep the initial audio gesture useful.
-   const res={},music={}
+   // Release the parser after each image so the title and opening can
+   // accept input while the rest of the world arrives. Keep binary payloads
+   // in inert blocks, out of the JavaScript lexer.
+   const front={},data={}
    for(const x of files){
-     const t=types[extname(x)],data=(await fs.readFile(resolve(source,x))).toString('base64')
-     if(t==='audio/mpeg')music[x]=data
-     else res[x]='data:'+t+';base64,'+data
+     const t=types[extname(x)],body=(await fs.readFile(resolve(source,x))).toString('base64')
+     const content=t==='audio/mpeg'?body:'data:'+t+';base64,'+body
+     if(atTitle(x))front[x]=content
+     else data[x]=content
    }
-   const visuals='<script id="folio" type="application/json">'+JSON.stringify(res)+'</script>'+
+   const visuals='<script id="folio" type="application/json">'+JSON.stringify(front)+'</script>'+
       '<script>{const x=document.getElementById("folio");window.__res=JSON.parse(x.textContent);x.remove()}</script>'
-   const cue=(x)=>'<script type="audio/mpeg" id="'+x+'">'+music[x]+'</script>'+
+   const cue=x=>'<script type="'+types[extname(x)]+'" id="'+x+'">'+data[x]+'</script>'+
       '<script>{const x=document.currentScript.previousElementSibling;window.__res[x.id]=x.textContent;x.remove();dispatchEvent(new Event("vespers:cue"))}</script>'
-   const intro=['snd/overture.mp3','snd/promise.mp3','snd/quay.mp3']
-   const score=[...intro,...Object.keys(music).filter(x=>!intro.includes(x))].map(cue).join('\n')
+   const late=Object.keys(data).filter(x=>!firstRooms.includes(x))
+   const score=[...firstRooms.filter(x=>data[x]),...late.filter(x=>!x.endsWith('.mp3')),...late.filter(x=>x.endsWith('.mp3'))].map(cue).join('\n')
    const p=page.replace('<!-- @embed -->',()=>visuals).replace('<!-- @music -->',()=>score)
    const file=resolve(dest,'Drowned-Vespers.html')
    await fs.writeFile(file,p)
