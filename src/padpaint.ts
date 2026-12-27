@@ -36,7 +36,7 @@ function plate(ui:Stage){
       const h=Math.sqrt(r*r-limit*limit)
       ln(c,x+d*limit,y-h,x+d*limit,y+h,i?'#9c6d50':C.amber,.55)
     }
-    const active=!!(i?held&(1<<30):s.axis)
+    const active=!!(i?held&((1<<30)|(1<<29)):s.axis)
     if(active)ln(c,x,y,x+dx*r,y+dy*r,C.gold,1.3)
     const xx=x+dx*r,yy=y+dy*r
     const color=down?C.amber:active?C.mint:C.vellum
@@ -84,7 +84,7 @@ function plate(ui:Stage){
     text(c,s.last,x0,199,9.88,ringing?C.mint:C.sub,'center',122,.63)
   }else text(c,pad?'试试同时按下两键':'按手柄任意键激活',x0,199,8.44,C.vellum,'center',119)
   const percent=(n:number)=>Math.round(100*Math.abs(n))+' %'
-  text(c,'横移  '+percent(s.axis)+'      右杆  '+percent(pad?.axes[2]||0),x0,216,7,C.sub,'center',132)
+  text(c,'横移  '+percent(s.axis)+'     右杆  '+(held&(1<<29)?'上拨':held&(1<<30)?'横拨':percent(pad?.axes[2]||0)),x0,216,7,C.sub,'center',132)
 }
 export function checkScreen(ui:Stage){
   const {view:c,top:p,pad:input,settings:a}=ui

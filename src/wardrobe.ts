@@ -1,4 +1,6 @@
 import type {Stage} from './ui.ts'
+import {tryBlade} from './brasspaint.ts'
+import {forms} from './forms.ts'
 import {openStudy} from './studypaint.ts'
 import type {Ability,Art,Weapon,Gear,Charm,Save,Reward} from './model.ts'
 import {C,keyText,rule,current,header,screenBase,text,brush,panel,paragraph} from './letter.ts'
@@ -74,7 +76,10 @@ function plaque(ui:Stage,opt:Item,tag:string){
   brush(c,title,284,98,17.24,n.color,'left',159,1.05,1.13)
   const label=opt.ok?(x===3?'常驻':'已装备'):opt.spare?'备用':x<3?'可装备':'旅途收集'
   if(a)text(c,a.line,285,119,8.17,a.ok?C.mint:C.ruby,'left',166)
-  else if(!opt.ok&&x<2){
+  else if(x===0){
+    const f=forms[k as Weapon]
+    keyText(c,'{skill}  '+f.name+'   共鸣 '+f.mp,ui.pad,285,119,8.46,C.mint,'left',103,true,'field')
+  }else if(!opt.ok&&x<2){
     const now=x===0?s.weapon:s.art
     text(c,'对比',285,119,8.29,C.sub)
     icon(c,now,316,118.7,13.22)
@@ -82,20 +87,29 @@ function plaque(ui:Stage,opt:Item,tag:string){
   }else text(c,type+'  ·  '+label,285,119,8.58,opt.ok?C.mint:C.silver)
   if(x===0){
     const rank=s.rank[k]||0
+    const mark=ui.pad.device==='pad'?'{attack} 试剑':ui.pad.device==='touch'?'试剑台':'{parry} 试剑'
+    const open=()=>tryBlade(ui,k as Weapon)
+    panel(c,392,109.7,58,18.74,C.rim,.88)
+    keyText(c,mark,ui.pad,421,119,8.34,C.gold,'center',51,true,'menu')
+    ui.hit(390,106.4,62,25,open)
+    ui.onPage=open
     for(let i=0;i<3;i++)diamond(c,419+i*11,98,3.4,i<rank?C.gold:'#09121a',i<rank?C.white:C.edge,.59,1.33)
   }
   rule(c,211,137,243,C.edge)
-  paragraph(c,detail(s,k),215,147.5,235,8.48,C.white,11.72,2)
+  paragraph(c,detail(s,k),215,146.5,235,8.48,C.white,11.37,2)
 }
 function preview(ui:Stage,opt:Item){
   const {view:c,s,top:p,g}=ui,k=opt.key
   if(p.tab===0){
     const blade=k as Weapon
     const [name,power]=answer[blade]
-    text(c,'合鸣 · '+name,215,174.4,8.25,C.gold)
-    text(c,power,269,174.4,7.81,C.silver,'left',180)
-    rule(c,211,182,244,C.edge)
-    measureStats(c,bladeStats(s,blade),216,193,232,14.6)
+    const f=forms[blade]
+    text(c,'剑式 · '+f.name,215,171.58,8.17,C.mint)
+    text(c,f.effect,268,171.58,7.97,C.white,'left',182)
+    text(c,'合鸣 · '+name,215,184.31,8.17,C.gold)
+    text(c,power,268,184.31,7.93,C.silver,'left',182)
+    rule(c,211,191,244,C.edge)
+    measureStats(c,bladeStats(s,blade),216,199.5,232,12.96)
   }else if(p.tab===1){
     const song=k as Art
     keyText(c,'{art} 施放',ui.pad,215,175,7.87,C.gold)

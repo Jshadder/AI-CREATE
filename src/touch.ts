@@ -15,6 +15,7 @@ const buttons:Button[]=[
   {key:'trace',x:330,y:196,r:12},
   {key:'hook',x:326,y:231,r:13},
   {key:'use',x:451,y:127,r:12},
+  {key:'skill',x:373,y:150,r:13},
   {key:'swap',x:411,y:148,r:11},
   {key:'menu',x:454,y:58,r:10},
   {key:'map',x:422,y:58,r:10}
@@ -36,13 +37,15 @@ export class Touchpad {
     this.stage.pad.touch(0)
   }
   visible({key}:Button){
-    const ui=this.stage,drill=ui.top.reeds||ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    const ui=this.stage,drill=ui.top.brass||ui.top.reeds||ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    if(ui.top.brass&&(key==='hook'||key==='trace'))return false
     if(ui.top.reeds)return key==='map'||key==='menu'||key==='parry'||key==='attack'||key==='dash'||key==='jump'
     if(ui.top.watch){
       if(ui.top.watch.book)return false
       if(key==='use')return ui.top.watch.place==='reply'
       if(key==='art')return !ui.top.watch.frozen
     }
+    if(key==='skill')return !ui.top.watch&&!ui.top.etude&&!(drill?.g.p??ui.g.p).swim
     if(key==='swap')return s.reserve.length>0
     if(key==='trace')return !!s.flags.trace
     if(key==='hook')return !!s.flags.thread
@@ -91,7 +94,7 @@ export class Touchpad {
     if(!ui.mobile||ui.pad.device==='pad'||ui.top.watch?.book)return
     c.save()
     for(const b of buttons){
-      const etude=ui.top.etude,study=ui.top.rehearsal||etude
+      const etude=ui.top.etude||ui.top.brass,study=ui.top.rehearsal||etude
       if(!this.visible(b))continue
       const h=ui.pad.touchBits&Key[b.key]
       const label=finger[b.key]!
@@ -99,7 +102,7 @@ export class Touchpad {
       const expected=!!lesson&&lesson.state==='ready'&&['parry','dash','attack'][lesson.round]===b.key
       const due=expected&&lesson!.wait<.45
       const active=expected||h
-      const col=active?C.gold:b.key==='parry'?'#ffdd93':b.key==='dash'?'#ffae9a':b.key==='heal'?'#98eab7':b.key==='art'?'#89ddff':C.silver
+      const col=active?C.gold:b.key==='parry'?'#ffdd93':b.key==='dash'?'#ffae9a':b.key==='heal'?'#98eab7':b.key==='skill'?'#ffe8af':b.key==='art'?'#89ddff':C.silver
       const {x,y,r}=b
       c.globalAlpha=h?.91:due?.9:expected?.76:b.r<11?.67:.54
       dot(c,x,y,r,gradient(c,x,y-r,x,y+r,...(h?['#ba883d','#49202b','#9c5e2d']:['#38446c','#060a21','#151c32'])))

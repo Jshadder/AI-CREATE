@@ -80,6 +80,8 @@ export interface Room {
   boss?:BossKind; scheme?:string; vista?:string; dark?:number; tune?:Music; flavor?:string
 }
 export interface Attack {
+  skill?:Weapon
+  nourished?:boolean
   kind:'cut'|'rise'|'finish'|'dive'|'upper'|'low'|'fall'|'counter'
   t:number
   duration:number
@@ -102,6 +104,7 @@ export interface Hero extends Body {
   parryBuffer:number; hookBuffer:number; drinkBuffer:number
   parry:number; parryCD:number; counter:number; dodge:number
   spell:number; spellCD:number; spellBuffer:number
+  formBuffer:number; formCD:number
   drink:number; drinkCD:number; healed:boolean
   hurt:number; inv:number; knock:number
   swing: Attack|null; swingCount:number; chain:number; chainTime:number; swingBuffer:number; onBeat:boolean; lastHit:number
@@ -113,6 +116,7 @@ export interface Hero extends Body {
   swim:boolean; rush:number; rushCD:number; breach:number; swimAngle:number; swimAge:number; rammed:Set<string>
 }
 export interface Mob extends Body {
+  effigy?:boolean
   id:string; spawn:MobDef; kind:Species; boss:boolean
   hp:number; maxHP:number; pow:number; resist:number
   state:string; time:number; cycle:number; age:number; act:number; phase:number; next:number
@@ -123,6 +127,8 @@ export interface Mob extends Body {
 }
 export interface Technique {kind:Species;move:number;phase:number;cycle:number}
 export interface Shot extends Point {
+  catchBack?:boolean
+  prey?:string
   origin?:Technique
   id:string; owner:string; kind:string; fromHero:boolean; direct:boolean
   vx:number; vy:number; gravity:number; radius:number; life:number; age:number

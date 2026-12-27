@@ -4,6 +4,7 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {formMark} from './formpaint.ts'
 import {foil} from './fencing.ts'
 import {beat} from './companion.ts'
 import {waveBell,sing,kindle} from './songpaint.ts'
@@ -152,6 +153,7 @@ export function particles(c:Ctx,g:Game,under:boolean) {
   if(!under)struck(c,g)
 }
 function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
+  if(r.owner==='form'){formMark(c,r,t,fine);return}
   const k=r.kind.replace('!',''),{x,y,w,h,color:col}=r,xx=x+w*.5,yy=y+h*.5
   const u=sat((r.age-r.delay)/r.life),v=1-u
   const slash=k==='dancer'||k==='shade'||k==='slash'||k==='hookslash'||k==='axe'||k==='duel'||k==='arc'
@@ -349,7 +351,7 @@ export function castArea(c:Ctx,g:Game,t:number,behind:boolean) {
     // Broad curtains of fire and ink lie behind the protagonist even while
     // live. Their bright borders still show through the space around her.
     const k=r.kind.endsWith('!')?r.kind.slice(0,-1):r.kind
-    const backdrop=k==='hymn'||k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
+    const backdrop=k==='kiln'||k==='fork'||k==='hymn'||k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
     if(r.life>0&&(backdrop||r.age<r.delay)===behind)zone(c,r,t,!g.settings.light)
   }
   if(!behind)for(const q of g.shots)if(q.life>0)missile(c,q,t,!g.settings.light&&g.settings.particles>.34)

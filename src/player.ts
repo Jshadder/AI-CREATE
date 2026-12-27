@@ -1,3 +1,4 @@
+import {forms} from './forms.ts'
 import {groundPose,stride} from './gait.ts'
 import {footing} from './acoustics.ts'
 import {sip,beatStart} from './timing.ts'
@@ -5,7 +6,7 @@ import {onTime,harmonise} from './cadence.ts'
 import {swimStep,dry} from './tide.ts'
 import {liftWind} from './weave.ts'
 import type { Game } from './game.ts'
-import type { Hero, ObjectDef, Save, Attack, Platform } from './model.ts'
+import type { Hero, ObjectDef, Save, Attack, Platform, Weapon } from './model.ts'
 import { RUN, floorAt, makeBody, JUMP, move, COYOTE, BUFFER, HERO_HEIGHT, HERO_WIDTH, LOW, ceiling, stopAtVeil, forgivingFloor, applyGravity, hull, touchesHazard, MAX_FALL } from './physics.ts'
 import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import type { Frame } from './controls.ts'
@@ -19,7 +20,7 @@ export function hero(x:number,y:number,s:Save):Hero{
     hp:s.savedHP,mp:s.savedMP,vials:s.savedVials,pose:'stand',age:0,run:0,air:0,land:0,tilt:0,
     jumpGrace:0,jumpBuffer:0,cutJump:false,wings:0,dashBuffer:0,dashCooldown:0,dash:0,dashAir:false,dashFace:1,wasVeil:false,
     parryBuffer:0,hookBuffer:0,drinkBuffer:0,
-    parry:0,parryCD:0,counter:0,dodge:0,spell:0,spellCD:0,spellBuffer:0,drink:0,drinkCD:0,healed:false,
+    parry:0,parryCD:0,counter:0,dodge:0,spell:0,spellCD:0,spellBuffer:0,formCD:0,formBuffer:0,drink:0,drinkCD:0,healed:false,
     hurt:0,inv:.28,knock:0,swing:null,swingCount:0,chain:0,chainTime:0,swingBuffer:0,onBeat:false,lastHit:0,
     dropThrough:0,crouch:false,foot:0,dive:0,hook:null,lastHook:'',hookCD:0,attackCD:0,regen:0,idle:0,respawn:0,turning:0,
     groundSafe:{x,y},streak:0,noteTime:0,echo:0,echoCD:0,aimY:0,idleLook:0,swim:false,rush:0,rushCD:0,breach:0,swimAngle:0,swimAge:0,rammed:new Set()}
@@ -30,7 +31,7 @@ export function settle(p:Hero,x:number,y:number){
   p.floor=null;p.grounded=false;p.dash=0;p.dive=0;p.crouch=false;p.h=HERO_HEIGHT;p.wasVeil=false
   p.swing=null;p.spell=0;p.hook=null;p.lastHook='';p.parry=p.chain=p.drink=0;p.wings=0;p.dashAir=false
   p.jumpGrace=p.jumpBuffer=p.dashBuffer=p.swingBuffer=p.dropThrough=p.spellBuffer=p.attackCD=p.dashCooldown=0
-  p.parryBuffer=p.hookBuffer=p.drinkBuffer=0
+  p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.formCD=p.formBuffer=0
   p.dodge=p.idle=p.idleLook=p.streak=p.noteTime=p.echo=p.hookCD=p.counter=p.chainTime=p.lastHit=0
   p.parryCD=p.spellCD=p.drinkCD=p.respawn=p.foot=0;p.cutJump=p.onBeat=p.healed=false
   p.air=p.land=p.age=p.run=0;p.groundSafe={x,y};p.inv=Math.max(p.inv,.24)
@@ -66,6 +67,7 @@ export function bindInput(g:Game,f:Frame){
     p.hookBuffer=p.hook ? .223 : .143
     p.dashBuffer=p.parryBuffer=0
   }
+  if (tapped(f,'skill')&&!p.swim)p.formBuffer=.172
   if (tapped(f,'art'))p.spellBuffer=.131
   if((f.release&Key.jump)&&p.vy<0)p.cutJump=true
 }
@@ -112,13 +114,14 @@ function parry(g:Game){
   g.sound('guard',p.x)
   g.particle('glint',p.x+14*p.face,p.y-32,'#ffe4a8',11,.21,0,1,0,0,0,3)
 }
-function beginSwing(g:Game,f:Frame){
+function beginSwing(g:Game,f:Frame,skill?:Weapon){
   const p=g.p
   const weapon=weapons[g.s.weapon]
   const air=!p.grounded
   const low=holding(f,'down')
   let kind:Attack['kind']=p.chainTime>0?(['cut','rise','finish'] as const)[p.chain%3]:'cut'
-  if(low&&air&&p.dropThrough<=0)kind=g.s.flags.plunge?'dive':'fall'
+  if(skill)kind=forms[skill].cut
+  else if(low&&air&&p.dropThrough<=0)kind=g.s.flags.plunge?'dive':'fall'
   else if(low&&p.grounded)kind='low'
   else if(holding(f,'up'))kind='upper'
   else if(p.counter>0)kind='counter'
@@ -127,10 +130,10 @@ function beginSwing(g:Game,f:Frame){
   let length=kind==='finish'?.384:kind==='upper'?.315:kind==='counter'?.29:kind==='fall'?.308:.249
   if(kind==='rise')length=.261
   if(kind==='dive')length=.59
-  const duration=kind==='dive'||kind==='counter'?length:length/weapon.speed
-  p.swing={kind,t:0,duration,serial:++p.swingCount,accent:p.onBeat,hits:new Set(),fired:false,dir:p.face,ground:p.grounded}
+  const duration=skill?forms[skill].duration:kind==='dive'||kind==='counter'?length:length/weapon.speed
+  p.swing={kind,skill,t:0,duration,serial:++p.swingCount,accent:p.onBeat,hits:new Set(),fired:false,dir:p.face,ground:p.grounded}
   p.chainTime=duration+.24
-  p.chain=kind==='cut'?1:kind==='rise'?2:0
+  p.chain=skill?0:kind==='cut'?1:kind==='rise'?2:0
   p.swingBuffer=0;p.onBeat=false
   p.lastHit=0
   if(kind==='dive'){p.vy=Math.max(230,p.vy);p.dive=1.2;p.vx*=.45}
@@ -206,6 +209,8 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
   p.drink=Math.max(0,p.drink-dt);p.drinkCD=Math.max(0,p.drinkCD-dt)
   p.spell=Math.max(0,p.spell-dt);p.spellCD=Math.max(0,p.spellCD-dt)
   p.spellBuffer=Math.max(0,p.spellBuffer-dt)
+  p.formBuffer=Math.max(0,p.formBuffer-dt)
+  p.formCD=Math.max(0,p.formCD-dt)
   p.swingBuffer=Math.max(0,p.swingBuffer-dt);p.chainTime=Math.max(0,p.chainTime-dt)
   p.dropThrough=Math.max(0,p.dropThrough-dt)
   p.hookCD=Math.max(0,p.hookCD-dt)
@@ -328,6 +333,23 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
           p.drink=sip.end;p.drinkCD=.84;p.healed=false;p.swingBuffer=0
           g.sound('drink',p.x)
         } else{g.sound('empty',p.x,.45);g.pop(p.x,p.y-41,p.vials?'生命已满':'药瓶已空','#f2cea2',8)}
+      } else if(p.formBuffer>0&&p.formCD<=0&&p.attackCD<=0&&fullHead){
+        p.formBuffer=0
+        const skill=s.weapon,form=forms[skill]
+        if(p.mp<form.mp){
+          g.sound('empty',p.x,.49);g.pop(p.x,p.y-46,'共鸣不足  '+form.mp,'#96d9ff',8)
+        }else{
+          p.crouch=false;p.h=HERO_HEIGHT
+          if(skill==='tutor'){
+            if(axis)p.face=sign(axis)
+            parry(g)
+            p.parry=.5;p.parryCD=.74;p.swingBuffer=0
+            s.seen.form=true
+            p.mp-=form.mp;p.formCD=form.cd;p.regen=0
+            g.ring(p.x,p.y-19,'#fff2a3',30,.5)
+            g.sound('knock',p.x,.56,1.4)
+          }else beginSwing(g,f,skill)
+        }
       } else if(p.spellBuffer>0&&p.spellCD<=0){
         p.spellBuffer=0
         if(p.mp>=cost(s))cast(g)

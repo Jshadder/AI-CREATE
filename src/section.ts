@@ -9,7 +9,7 @@ import {has,zones} from './catalog.ts'
 import {crest} from './landmarks.ts'
 import {sideLock} from './paths.ts'
 import {W,H,mod,clamp} from './math.ts'
-import {clipRect,rect,stroke,ln,diamond,star,ring,dot,glow,polygon,backdrop,gradient} from './draw.ts'
+import {icon,clipRect,rect,stroke,ln,diamond,star,ring,dot,glow,polygon,backdrop,gradient} from './draw.ts'
 import {C,keyText,text,header,panel,rule,current,screenBase} from './letter.ts'
 
 type Port={to:string,cell:string,target:string,x:number,y:number,open:boolean,dir:string,known:boolean}
@@ -105,6 +105,12 @@ export function section(ui:Stage,r:Room,exit:()=>void){
   for(const o of r.objects){
     if(o.hidden&&!owns(s,o.hidden)||!s.map[end(r,o.x,o.y)])continue
     const x=xx(o.x),y=yy(o.y)
+    if(o.kind==='friend'&&o.style==='reed'&&s.flags.safeHarbor){
+      const ink=s.flags.reedMatch?'#9cf9c1':'#ffda91'
+      glow(c,x,y-10,9,ink,.32)
+      diamond(c,x,y-10,7.53,C.ink,ink,.7,1.08)
+      icon(c,73,x,y-10,9.15)
+    }
     if(o.kind==='star')star(c,x,y,3.55,'#ffdf8d',.18,.27)
     if(o.kind==='save'||o.kind==='rest'){
       diamond(c,x,y-4.2,3.45,s.flags[o.id]?C.mint:C.sub,C.night,.86,1.36)

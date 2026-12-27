@@ -1,3 +1,5 @@
+import {perform,flourish,answerForm,follow,formHit,returnEdge} from './bladecraft.ts'
+import {forms} from './forms.ts'
 import {meterLine} from './letterspace.ts'
 import {chordHit,invocation} from './aria.ts'
 import {breakable,scatter} from './splinters.ts'
@@ -27,9 +29,10 @@ export function strikeBox(p:Hero,a:Attack,reach:number) {
 }
 export function meleePower(g:Game,a:Attack) {
   let base=atk(g.s)
-  if(a.kind==='finish')base*=1.55
+  if(a.skill)base*=forms[a.skill].power
+  else if(a.kind==='finish')base*=1.55
   if(a.kind==='counter')base*=g.s.weapon==='tutor'?3.57:2.45
-  if(a.kind==='upper')base*=1.06
+  if(a.kind==='upper'&&!a.skill)base*=1.06
   if(a.kind==='dive')base*=1.35
   if(a.accent)base*=1.22
   if(!a.ground&&has(g.s,'lark'))base*=1.35
@@ -128,16 +131,17 @@ export function doSwing(g:Game,a:Attack){
   const p=g.p,s=g.s
   const u=a.t/a.duration
   const low=a.kind==='fall'||a.kind==='dive'
-  const strong=a.kind==='finish'||a.kind==='counter'||a.kind==='dive'
+  const strong=a.skill==='sabre'||a.skill==='dirge'||a.kind==='finish'||a.kind==='counter'||a.kind==='dive'
   if(!low&&(u<strikeStart(a.kind)||u>strikeEnd))return
   const blade=weapons[s.weapon]
   const r=strikeBox(p,a,blade.reach)
   if(!a.fired){
     a.fired=true
-    if(a.kind==='finish'&&s.weapon==='dirge'){
+    if(a.skill)perform(g,a,a.skill)
+    if(!a.skill&&a.kind==='finish'&&s.weapon==='dirge'){
       fireShot(g,p.x+p.face*12,p.y-10,p.x+p.face*120,p.y-10,238,Math.round(atk(s)*.74),'flame',true,'#ff9b57',{radius:13,pierce:5,life:.61})
     }
-    if(a.kind==='finish'&&s.weapon==='baton'&&g.trace){
+    if(!a.skill&&a.kind==='finish'&&s.weapon==='baton'&&g.trace){
       const b=g.trace
       g.ring(b.x,b.y-21,'#ffafe6',61,.28,2)
       g.sound('unsew',b.x,.66,1.24)
@@ -146,14 +150,14 @@ export function doSwing(g:Game,a:Attack){
         hurtMob(g,m,atk(s)*.86,sign(m.x-b.x),'thread',true)
       }
     }
-    if(a.kind==='finish'&&s.weapon==='bluefin'){
+    if(!a.skill&&a.kind==='finish'&&s.weapon==='bluefin'){
       g.sound('fish',p.x,.61,.91)
       for(const i of [-1,1])fireShot(g,p.x+p.face*10,p.y-21,p.x+p.face*40,p.y-61+i*22,225,Math.round(atk(s)*.53),'fish',true,i>0?'#ff9865':'#a3f2ff',{homing:6.67,radius:6,life:1.25})
     }
     if((a.kind==='finish'||a.kind==='counter')&&s.weapon==='reed'){
       danger(g,a.dir>0?p.x-6:p.x-65,p.y-38,71,36,Math.round(atk(s)*.85),'reed','hero',beat,.19,blade.color,false,true,a.dir)
     }
-    if(a.kind==='finish'&&s.weapon==='glass'&&p.hp>hpMax(s)/2){
+    if(!a.skill&&a.kind==='finish'&&s.weapon==='glass'&&p.hp>hpMax(s)/2){
       fireShot(g,p.x+p.face*14,p.y-21,p.x+p.face*120,p.y-21,365,Math.round(atk(s)*.79),'echo',true,'#d8ffff',{radius:14,pierce:5,life:1.05})
     }
   }
@@ -162,9 +166,11 @@ export function doSwing(g:Game,a:Attack){
     if(m.dead||m.hp<=0||a.hits.has(m.id)||!hit(r,hull(m)))continue
     a.hits.add(m.id)
     const crit=g.random()*100<critRate(s)
+    const poisoned=m.poison>0
     const ok=hurtMob(g,m,meleePower(g,a),a.dir,a.kind==='counter'?'counter':'sword',strong,crit,
       clamp(p.x+a.dir*blade.reach*.7,m.x-m.w*.38,m.x+m.w*.38),
       clamp(p.y-(low?-6:a.kind==='upper'?39:18),m.y-m.h+4,m.y-3))
+    if(ok&&a.skill)flourish(g,a,m,poisoned)
     if(ok){noteHit(g);answer(g,m,'sword')}
     if(ok&&low&&has(s,'cumulus'))p.mp=Math.min(mpMax(s),p.mp+10)
     if(ok&&low&&a.kind!=='dive'){
@@ -334,7 +340,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
   g.timely=false;g.rhythmEnd=0
   p.swing=null;p.dive=0;p.parry=0;p.spell=0;p.drink=0;p.hook=null;p.dash=0
   p.streak=p.noteTime=0;p.chain=0;p.cutJump=true;p.floor=null;p.grounded=false
-  p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.spellBuffer=0
+  p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.spellBuffer=p.formBuffer=0
   p.swingBuffer=0;p.dashBuffer=0;p.h=HERO_HEIGHT;p.crouch=false
   g.pop(p.x,p.y-43,'−'+lost,'#ff8682',11,sign(p.x-x)*14)
   g.red=.43;g.vibrate(.58,138);g.freeze(.063);g.shake(3.4);g.sound('damage',p.x)
@@ -343,7 +349,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
   return true
 }
 function aimShot(g:Game,q:Shot,dt:number){
-  const target=q.fromHero?g.nearest(q.x,q.y,267):g.p
+  const target=q.fromHero?(q.prey&&g.mobs.find(m=>m.id===q.prey&&!m.dead)||g.nearest(q.x,q.y,267)):g.p
   if(!target)return
   const v=Math.hypot(q.vx,q.vy)
   const theta=Math.atan2(q.vy,q.vx),t=Math.atan2(target.y-target.h*.5-q.y,target.x-q.x)
@@ -374,6 +380,7 @@ export function simulateShots(g:Game,dt:number){
         q.vx=Math.cos(t)*243;q.vy=Math.sin(t)*243
       }
     }
+    if(q.catchBack){returnEdge(g,q);if(q.life<=0)continue}
     if(q.homing&&q.age>.028&&(q.fromHero||q.age<1.24))aimShot(g,q,dt)
     q.vy+=q.gravity*dt
     q.x+=q.vx*dt;q.y+=(q.vy+Math.cos(q.age*7)*q.wave)*dt
@@ -394,7 +401,7 @@ export function simulateShots(g:Game,dt:number){
         if(g.list.some(a=>a.active&&!a.oneWay&&q.x>=a.x&&q.x<=a.x+a.w&&q.y>=a.y&&q.y<=a.y+a.h)){
           scatter(g,q,'wall');continue
         }
-      }else touchObjects(g,b,q.hit,true)
+      }else if(q.owner!=='form')touchObjects(g,b,q.hit,true)
       for(const m of g.mobs){
         if(m.dead||q.hit.has(m.id)||!hit(hull(m),b))continue
         q.hit.add(m.id)
@@ -422,6 +429,7 @@ export function simulateShots(g:Game,dt:number){
     if(r.life<=0||r.age>r.life+r.delay){g.zones.splice(i,1);continue}
     const start=r.age
     r.age+=dt
+    if(r.kind==='oath'&&!r.triggered)follow(g,r)
     if(r.kind==='shade'&&r.origin?.kind==='twin'&&r.line){
       const answerAt=r.delay-beat
       if(start<answerAt&&r.age>=answerAt){
@@ -444,11 +452,13 @@ export function simulateShots(g:Game,dt:number){
       }
       if(r.kind==='hymn')g.burst(r.x+r.w*.5,r.y+r.h*.5,r.color,4,124,'note',-1.57,TAU,-16,1.92,.38,true)
       if(r.player){
-        for(const m of g.mobs)if(!m.dead&&hit(hull(m),r)){
-          const ok=hurtMob(g,m,r.dmg,sign(m.x-p.x),'art')
+        const form=r.owner==='form'
+        if(form)answerForm(g,r)
+        for(const m of g.mobs)if(!m.dead&&formHit(m,r)){
+          const ok=hurtMob(g,m,r.dmg,form?r.dir:sign(m.x-p.x),'art')
           if(ok&&r.kind==='hymn')g.mend(2)
         }
-        touchObjects(g,r,new Set(),true)
+        if(!form)touchObjects(g,r,new Set(),true)
         r.triggered=true
       }
     }

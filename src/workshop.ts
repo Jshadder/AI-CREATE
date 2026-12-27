@@ -61,7 +61,7 @@ function playback(ui:Stage,episodes:Memory[]){
   const row=episodes[p.index]||episodes[0]
   const start=()=>ui.push('dialogue',{lines:row.lines,memory:row})
   const x=209,y=73,w=255,h=163
-  inventoryList(ui,episodes.map((a,i)=>({key:'moon',icon:a.id==='lunch'?71:a.id==='boat'?43:a.id==='duel'?0:35,name:a.title,meta:pad(i+1)})),start)
+  inventoryList(ui,episodes.map((a,i)=>({key:'moon',icon:a.id==='reed'?72:a.id==='letters'?73:a.id==='lunch'?71:a.id==='boat'?43:a.id==='duel'?0:35,name:a.title,meta:pad(i+1)})),start)
   backdrop(c,row.art,x,y,w,h)
   rect(c,x,y,w,h,gradient(c,x,138,x,230,'#01041700','#060b21b3','#03071bee'))
   fillet(c,x,y,w,h,C.rim);corners(c,'quill',x,y,w,h,18.33)
@@ -277,6 +277,7 @@ const manualPages:[string,string,string][][]=[
    ['下刺','{down} ＋ {attack}','从空中下刺，命中后弹起。获得坠钟后改为猛坠。'],
    ['闪避','{dash}','短暂无敌。可中断剑招收势，也可穿过敌人。'],
    ['格返','{parry}','近身看金环收拢，远程等弹丸贴身。格返后接剑追斩。'],
+   ['剑式','{skill}','各把剑都有独门招式。选中武器可进试剑台练习。'],
    ['奏术','{art}','消耗共鸣。剑击命中后回充，失去目标时可自由瞄准。'],
    ['药液','{heal}','恢复约一半生命。饮用需要时间，灯台会补满药瓶。']],
   [['黄光与红光','','金光可以格返。红色交叉标志要用闪避或跳跃避开。'],
@@ -308,11 +309,11 @@ export function manual(ui:Stage){
   const lines=manualPages[p.tab]
   panel(c,16,74,448,160,C.edge,.78)
   for(let i=0;i<lines.length;i++){
-    const [a,b,s]=lines[i],y=90+i*(lines.length===7?21.17:25)
+    const [a,b,s]=lines[i],step=148/lines.length,y=80+(i+.5)*step
     text(c,a,30,y,8.92,C.gold)
     if(b)keyText(c,b,input,110,y,7.79,C.white,'center',75,true,'field')
     text(c,s,b?158:114,y,8.84,C.silver,'left',b?295:337)
-    if(i<lines.length-1)rule(c,24,y+11,431,'#29394e')
+    if(i<lines.length-1)rule(c,24,y+step*.5,431,'#29394e')
   }
   ui.onAccept=()=>ui.push('bind',{tab:input.device==='pad'?1:0})
   ui.foot('{ok} 按键设置    {back} 返回','{prev} {next} 切换分类')

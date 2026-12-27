@@ -101,7 +101,7 @@ export function swimStep(g:Game,f:Frame,dt:number){
   p.swimAge+=dt
   p.rush=Math.max(0,p.rush-dt)
   p.jumpGrace=p.air=p.land=p.dodge=p.idleLook=0
-  p.parry=p.dropThrough=p.hookBuffer=p.parryBuffer=0
+  p.parry=p.dropThrough=p.hookBuffer=p.parryBuffer=p.formBuffer=0
   // A jump in the water is an upward kick. A dash follows the active
   // vector even when it points straight down. Both break the painted gates.
   const jump=p.jumpBuffer>0

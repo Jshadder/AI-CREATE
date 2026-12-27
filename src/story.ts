@@ -52,6 +52,7 @@ export const hints:Record<string,string>={
   move:'{left} {right} 移动      {jump} 跳跃',
   leap:'轻按 {jump} 小跳，按住跃得更远',
   swing:'{attack} 挥剑  ·  按住可连斩',
+  skill:'{skill} 发动剑式   ·   在装备页选中武器可试剑',
   drop:'薄台上按 ↓ ＋ {jump} 穿下',
   rest:'靠近灯台，按 {use} 休息并记录',
   parry:'敌人出招时按 {parry} 格返，或按 {dash} 闪避',

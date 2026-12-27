@@ -3,7 +3,7 @@ import {clamp, sign} from './math.ts'
 export const Key = {
   left:1, right:2, up:4, down:8, jump:16, attack:32, dash:64, art:128,
   parry:256, heal:512, hook:1024, use:2048, menu:4096, map:8192,
-  ok:16384, back:32768, prev:65536, next:131072, more:262144, full:524288, trace:1048576,swap:2097152,
+  ok:16384, back:32768, prev:65536, next:131072, more:262144, full:524288, trace:1048576,swap:2097152,skill:4194304,
 } as const
 export type Action = keyof typeof Key
 export const actions = Object.keys(Key) as Action[]
@@ -12,12 +12,12 @@ export const empty:Frame = Object.freeze({held:0,press:0,release:0,axis:0})
 export const tapped = (f:Frame,k:Action) => (f.press & Key[k]) !== 0
 export const holding = (f:Frame,k:Action) => (f.held & Key[k]) !== 0
 export const labels:Partial<Record<Action,string>> = {
-  left:'左移',right:'右移',up:'向上',down:'下蹲',jump:'跳跃',attack:'挥剑',dash:'闪避',art:'奏术',parry:'格返',heal:'饮药',hook:'牵星',use:'互动',menu:'暂停',map:'地图',trace:'留影',swap:'换装'
+  left:'左移',right:'右移',up:'向上',down:'下蹲',jump:'跳跃',attack:'挥剑',dash:'闪避',art:'奏术',parry:'格返',heal:'饮药',hook:'牵星',use:'互动',menu:'暂停',map:'地图',trace:'留影',swap:'换装',skill:'剑式'
 }
 // A field prompt must name the actual circle under the player's thumb.
 export const finger:Partial<Record<Action,string>>={
   left:'←',right:'→',up:'↑',down:'↓',jump:'跃',attack:'剑',dash:'闪',art:'术',parry:'返',heal:'药',
-  hook:'索',use:'查',menu:'停',map:'图',trace:'影',swap:'换'
+  hook:'索',use:'查',menu:'停',map:'图',trace:'影',swap:'换',skill:'式'
 }
 export const binds = Object.keys(labels) as Action[]
 export type Mapping = Partial<Record<Action,string>>
@@ -31,12 +31,12 @@ export const keys:Record<Action,string[]> = {
   jump:['Space','KeyK','KeyZ'], attack:['KeyJ','KeyX'], dash:['ShiftLeft','ShiftRight','KeyL','KeyC'],
   art:['KeyU','KeyV'], parry:['KeyI','KeyF'], heal:['KeyQ'], hook:['KeyO','KeyR'], use:['KeyE'],
   menu:['Escape','KeyP'], map:['Tab','KeyM'], ok:['Enter','Space','KeyJ','KeyZ','NumpadEnter'],
-  back:['Escape','Backspace','KeyK','KeyX'], prev:['KeyQ','PageUp'], next:['KeyE','PageDown'], more:['KeyY','KeyU'],full:['F11'],trace:['KeyH','KeyT'],swap:['KeyG']
+  back:['Escape','Backspace','KeyK','KeyX'], prev:['KeyQ','PageUp'], next:['KeyE','PageDown'], more:['KeyY','KeyU'],full:['F11'],trace:['KeyH','KeyT'],swap:['KeyG'],skill:['KeyB','KeyN']
 }
 // Standard mapping is positional. Face buttons remain in the same physical place across profiles.
 export const padBindings:Record<Action,number[]> = {
   left:[14],right:[15],up:[12],down:[13],jump:[0],attack:[2],dash:[1,7],art:[3],parry:[5],
-  heal:[4],hook:[6],use:[11],menu:[9],map:[8],ok:[0],back:[1],prev:[4],next:[5],more:[3],full:[],trace:[10],swap:[30]
+  heal:[4],hook:[6],use:[11],menu:[9],map:[8],ok:[0],back:[1],prev:[4],next:[5],more:[3],full:[],trace:[10],swap:[30],skill:[29]
 }
 export function keyName(code:string) {
   return (({ArrowLeft:'←',ArrowUp:'↑',ArrowRight:'→',ArrowDown:'↓',Escape:'Esc',Space:'空格',Backspace:'退格',ShiftLeft:'Shift',ShiftRight:'右 Shift',ControlLeft:'Ctrl',ControlRight:'右 Ctrl',AltLeft:'Alt',AltRight:'右 Alt'} as Record<string,string>)[code])||code.replace(/^Key|^Digit/,'')
@@ -54,6 +54,7 @@ export function layout(id:string, pref:ControlPrefs['glyphs']){
   return /dualshock|dualsense|playstation|054c|sony|wireless controller/i.test(id)?'ps':'xbox'
 }
 export function padName(id:string,pref:ControlPrefs['glyphs'],index:number){
+  if(index===29)return '右杆上拨'
   if(index===30)return '右杆横拨'
   return glyphs[layout(id,pref)][index]||('按键 '+index)
 }
@@ -113,11 +114,14 @@ export function samplePad(pad:PadSample, table:number[], dead:number, last:numbe
     const b=pad.buttons[i]
     if (b && (b.pressed||b.value>.5)){ bits|=table[i]||0;raw|=1<<i }
   }
-  // A flick, not a stick-click. The virtual button can be exchanged for
-  // a shoulder trigger via the normal remapping screen.
-  const rx=Math.abs(pad.axes[2]||0),ry=Math.abs(pad.axes[3]||0)
-  if(rx>((last&table[30])?.34:.74)&&rx>ry*.83){
-    bits|=table[30]||0;raw|=1<<30
+  // Latch a single gesture until the right stick recentres. An arc
+  // back through the diagonal must not also spend the player's MP or
+  // change their loadout. A central dead wedge allows imperfect aim.
+  const rx=Math.abs(pad.axes[2]||0),ry=-(pad.axes[3]||0)
+  if(Math.max(rx,Math.abs(ry))>.34){
+    const n=last&table[29]?29:last&table[30]?30:
+      ry>.74&&ry>rx*1.09?29:rx>.74&&rx>Math.abs(ry)*1.09?30:0
+    if(n){bits|=table[n]||0;raw|=1<<n}
   }
   const horizontal = Math.abs(x) > (last&(Key.left|Key.right)? d*.75:d)
   const vertical = Math.abs(y)>Math.max(d, last&(Key.up|Key.down)?.45:.57)

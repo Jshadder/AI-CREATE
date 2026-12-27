@@ -47,13 +47,13 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,s
   const a=images[vista]||images[r.zone],rng=rnd(seed(r.id))
   const long=r.w>W||r.h>H
   const boss=!!r.boss
-  const factor=r.id==='rushes'?1.036:r.id==='breakwater'?1.092:boss?1.015:long?1.162+rng()*.057:1.075
-  const scaleX=r.id==='rushes'?.5:r.id==='breakwater'?.975:r.id==='atrium'?.5:.28+rng()*.46
+  const factor=r.id==='oriole'?1.018:r.id==='rushes'?1.036:r.id==='breakwater'?1.092:boss?1.015:long?1.162+rng()*.057:1.075
+  const scaleX=r.id==='oriole'||r.id==='rushes'?.5:r.id==='breakwater'?.975:r.id==='atrium'?.5:.28+rng()*.46
   const width=R(W*factor),height=R(H*factor)
   const px=snap((W-width)*(r.w>W?cx/(r.w-W)*.89+.05:scaleX))
   const py=snap((H-height)*(r.h>H?cy/(r.h-H):.225+rng()*.48))
   if(a){
-    const flip=r.id!=='rushes'&&r.id!=='breakwater'&&r.id!=='atrium'&&!boss&&rng()<.405
+    const flip=r.id!=='oriole'&&r.id!=='rushes'&&r.id!=='breakwater'&&r.id!=='atrium'&&!boss&&rng()<.405
     const light=r.id==='breakwater'?.11:r.zone==='garden'?.26:r.zone==='tower'?.28:r.zone==='foundry'?.19:r.zone==='nave'?.19:.18
     const shade=clamp(light+(r.dark||0)+(1-g.settings.brightness)*.57,.01,.62)
     // A single opaque blit performs the mural, tint, edge shading and
@@ -143,7 +143,7 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,s
 }
 export function weather(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,near=false){
   const zone=r.zone, fx=g.settings.particles*(g.settings.light?(near?0:.18):1)
-  if(fx<=0)return
+  if(fx<=0||r.id==='rushes')return
   c.save()
   const n=R((near?16:zone==='quay'?91:zone==='garden'?41:53)*fx)
   const sp=near?1.13:.54

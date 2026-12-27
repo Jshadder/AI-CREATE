@@ -300,6 +300,12 @@ export function simulateMobs(g:Game,dt:number){
         if(m.dead)continue
       }
     }
+    if(m.effigy){
+      m.anim=m.stun>0?'hurt':'idle'
+      if(!m.stun){m.state='idle';m.face=sign(p.x-m.x)}
+      m.contact=m.push=m.vx=m.vy=0
+      continue
+    }
     if(m.stun<=0){
       // Wind-up circles and world-space warnings must arrive on the same tick.
       m.time+=dt*(g.s.mode==='abyss'&&m.boss&&m.state==='idle'?1.095:1)

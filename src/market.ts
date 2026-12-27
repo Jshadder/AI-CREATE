@@ -1,6 +1,7 @@
 import type {Stage} from './ui.ts'
 import type {Reward,Weapon} from './model.ts'
-import {C,rule,current,header,text,brush,panel,paragraph} from './letter.ts'
+import {tryBlade} from './brasspaint.ts'
+import {C,keyText,rule,current,header,text,brush,panel,paragraph} from './letter.ts'
 import {rect,ln,icon,glow,gradient,backdrop,star,diamond} from './draw.ts'
 import {clamp,sat} from './math.ts'
 import {entry,storeItems,weapons,atk,hpMax,mpMax,flaskMax} from './catalog.ts'
@@ -80,7 +81,16 @@ function display(ui:Stage,id:Reward,subtitle:string){
   brush(c,nameTag(s,id),367,97,13.12,entry(id).color,'left',88,.58,1)
   text(c,subtitle,368,115,8.08,C.gold,'left',87,.61)
   rule(c,306,131,151,C.edge)
-  paragraph(c,detail(s,id),311,141,142,8.25,C.silver,11,4)
+  paragraph(c,detail(s,id),311,140,142,id in weapons?7.69:8.25,C.silver,id in weapons?10.6:11,id in weapons?2:4)
+  if(id in weapons){
+    const k=id as Weapon,open=()=>tryBlade(ui,k)
+    ui.onPage=open
+    const msg=ui.pad.device==='touch'?'进入试剑台':ui.pad.device==='pad'?'{attack} 试剑':'{parry} 试剑'
+    const x=id==='tutor'?411:383
+    panel(c,x-33,163,66,16,C.rim,.93,1)
+    keyText(c,msg,ui.pad,x,171,8.05,C.gold,'center',60,true,'menu')
+    ui.hit(x-36,161,72,19,open)
+  }
   rule(c,308,181,147,C.edge)
 }
 function trade(ui:Stage){

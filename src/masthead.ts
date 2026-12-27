@@ -1,5 +1,6 @@
 import type { Stage } from './ui.ts'
 import type { Ctx } from './draw.ts'
+import {forms,formReady} from './forms.ts'
 import { R,Inset,small,seal,type Plate,rect,ln,stroke,star,dot,polygon,diamond,gradient,ring,glow,ellipse,icon,clipRect } from './draw.ts'
 import { W,H,clamp,sat,TAU,lerp,mod,smooth,ease } from './math.ts'
 import { weapons,arts,has,hpMax,mpMax,cost,flaskMax } from './catalog.ts'
@@ -31,12 +32,12 @@ export function heroBar(ui:Stage) {
   const {view:c,g,s,sz,vitals:v}=ui,p=g.p,a=hpMax(s),b=mpMax(s)
   const low=p.hp>0&&p.hp<a*.25
   const count=flaskMax(s),f=s.flags
-  const moving=low||p.spellCD>0||g.needleCool>0||g.swapTimer>0||g.trace||p.drink>0||v.life.active||v.resonance.active||v.bottleAge<.56||v.experience.active||v.levelAge<1
+  const moving=low||p.formCD>0||p.spellCD>0||g.needleCool>0||g.swapTimer>0||g.trace||p.drink>0||v.life.active||v.resonance.active||v.bottleAge<.56||v.experience.active||v.levelAge<1
   if(moving)gauges(ui,c,a,b,low)
   else{
     const key=[R(p.hp*10),a,R(p.mp*10),b,s.level,s.xp,count,p.vials,s.art,cost(s),s.weapon,s.reserve.length,
       f.drift,p.dashCooldown>0||p.dashAir&&!p.grounded&&!has(s,'lark'),f.wing,p.wings,f.thread,p.hookCD>0,
-      f.trace,f.carp&&!!g.room.pools,p.swim&&p.rushCD>0].join(',')
+      p.swim,formReady(s.weapon,p.mp,p.formCD),f.trace,f.carp&&!!g.room.pools,p.swim&&p.rushCD>0].join(',')
     let entry=cache.get(ui)
     if(!entry||entry.c.canvas.width!==202*sz){
       entry=new Inset(202,50,sz)
@@ -156,10 +157,12 @@ function gauges(ui:Stage,c:Ctx,a:number,b:number,low:boolean){
     if(g.needleCool>0)ring(c,nx,ny,5.3,'#ffe2fa',.91,start,start+TAU*(1-sat(g.needleCool/1.29)))
     else if(g.trace)diamond(c,nx,ny+6,1.65,'#ffb9df')
   }
-  if(s.reserve.length){
-    const yy=ny+2.61
-    diamond(c,28,yy,6.17,'#0a1328',weapons[s.weapon].color,.44)
-    icon(c,s.weapon,28,yy,9.83)
+  {
+    const yy=ny+2.61,ready=!p.swim&&formReady(s.weapon,p.mp,p.formCD),ink=weapons[s.weapon].color
+    diamond(c,28,yy,6.55,'#0a1328',ready?ink:C.dusk,.64)
+    icon(c,s.weapon,28,yy,10.13,ready?1:.49)
+    if(p.formCD>0)ring(c,28,yy,5.68,ink,.94,start,start+TAU*(1-sat(p.formCD/forms[s.weapon].cd)))
+    if(ready)star(c,32.8,yy-3.8,1.93,ink)
     if(g.swapTimer>0){
       c.save();c.globalAlpha*=sat(g.swapTimer*4)
       const title=weapons[s.weapon].name+'  ·  '+art.name

@@ -86,7 +86,8 @@ export class Game extends Effects {
   hintComplete(k?:string){
     const f=this.s.flags
     switch(k){
-      case 'move':case 'leap':case 'swing':return f.drift||f.twin
+      case 'skill':return this.s.seen.form||f.drift||f.twin||f.safeHarbor
+      case 'move':case 'leap':case 'swing':return f.drift||f.twin||f.safeHarbor
       case 'reply':return f.holdEast
       case 'highReply':return f.holdWest
       case 'plunge':return f.castFloor
