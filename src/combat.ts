@@ -307,6 +307,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
     return false
   }
   const lost=Math.max(1,Math.round(dmg*physicalMod(s)*(has(s,'shellguard')?.8:1)*(1+Math.min(4,s.plus)*.22)))
+  g.onInjury?.(parryable)
   g.hitsTaken++
   p.hp=Math.max(0,p.hp-lost)
   p.hurt=environment?.137:.186

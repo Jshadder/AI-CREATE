@@ -124,7 +124,7 @@ export function avatar(c:Ctx,g:Game,time:number) {
     star(c,xx+dir*5,yy-1,2,'#fff1bc')
   }
 }
-export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
+export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true){
   fallen(c,g,cx,cy)
   for(const m of g.mobs){
     if(m.dead&&!m.boss||m.x<cx-90||m.x>cx+W+90||m.y<cy-23||m.y>cy+H+112)continue
@@ -160,7 +160,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
       }
     }
     if(m.kind==='wisp'||m.kind==='jelly'||m.kind==='chorus')glow(c,x,y-m.h*.53,m.h*1.3,def.color,.26)
-    if(m.state==='wind'&&m.glow>0)attackPath(c,g,m,x,y,t)
+    if(telegraph&&m.state==='wind'&&m.glow>0)attackPath(c,g,m,x,y,t)
     figure(c,k,x,y,d,scale,m.boss?.39:.264)
     if(m.flash>0){
       const a=sat(m.flash*18)
@@ -173,7 +173,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
       }
     }
     if(m.spawn.veteran)icon(c,7,x,y-m.h-14,12)
-    if(m.state==='wind'&&m.glow>0)parrySign(c,m,x,y)
+    if(telegraph&&m.state==='wind'&&m.glow>0)parrySign(c,m,x,y)
     if(m.stun>.15) {
       for(let j=0;j<3;j++){
         const a=t*10+j*TAU/3

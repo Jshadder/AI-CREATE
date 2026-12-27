@@ -278,6 +278,24 @@ export function icon(c:Ctx,id:string|number,x:number,y:number,size:number,alpha=
   const factor=size/Math.max(f[2],f[3])
   tile(c,'icon'+n,x-f[2]*factor*.5,y-f[3]*factor*.5,f[2]*factor,f[3]*factor,1,alpha)
 }
+// Fit an entire set of poses with a single world scale. The stance stays
+// planted in the bestiary even when a weapon extends past the shoulders.
+const runs=new Map<string,{w:number;h:number;x:number;y:number}>()
+export function specimen(c:Ctx,k:string,cel:number,x:number,y:number,w:number,h:number,face=1){
+  let run=runs.get(k)
+  if(!run){
+    let l=0,t=0,r=0,b=0
+    for(let n=0;n<=9;n++){
+      const f=frames[k+n];if(!f)continue
+      l=Math.min(l,-f[4]/f[6]);t=Math.min(t,-f[5]/f[6])
+      r=Math.max(r,(f[2]-f[4])/f[6]);b=Math.max(b,(f[3]-f[5])/f[6])
+    }
+    run={w:r-l,h:b-t,x:(r+l)/2,y:(b+t)/2}
+    runs.set(k,run)
+  }
+  const scale=Math.min(w/run.w,h/run.h,3)
+  figure(c,k+cel,x-face*scale*run.x,y-scale*run.y,face,scale)
+}
 export function iconSprite(c:Ctx,name:string,x:number,y:number,size:number,face=1,alpha=1){
   const f=frames[name];if(!f)return
   const sc=size/Math.max(f[2],f[3])

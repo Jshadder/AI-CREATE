@@ -13,6 +13,7 @@ import {startStudio,prefetch,prepStats} from './prepare.ts'
 import {hud} from './hud.ts'
 import {recital,recap,interval,counter} from './recital-paint.ts'
 import {RecitalGame} from './recital.ts'
+import {training} from './mirrorpaint.ts'
 import {Touchpad} from './touch.ts'
 import {score} from './audio.ts'
 import {world,rooms} from './world.ts'
@@ -26,7 +27,7 @@ import {fresh,defaults} from './save.ts'
 
 declare const __DEV__:boolean
 const paint:Record<View,(ui:Stage)=>void>={
-  title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
+  training,title:titleScreen,slots:slotsScreen,new:newScreen,file:fileScreen,confirm:confirmScreen,music:musicScreen,play:()=>{},
   story:cinema,dialogue,get:relic,final:finalChoice,death,credits,
   settings:options,bind:controls,controls,map:mapScreen,travel:warpScreen,
   pause,system,inventory,replace,shop,journal,codex,manual,recital,recap,interval
@@ -68,7 +69,7 @@ function chooseMusic(ui:Stage){
   }
 }
 const playBackdrop=new Set<View>(['play','dialogue','pause','interval','get','death'])
-const animated=new Set<View>(['play','title','recap','music','bind','dialogue','story','credits','get','death'])
+const animated=new Set<View>(['play','training','title','recap','music','bind','dialogue','story','credits','get','death'])
 function performanceError(e:unknown){
   console.error(e)
   const el=document.getElementById('start')!
@@ -124,9 +125,22 @@ export class App {
     ui.messageTime=Math.max(0,ui.messageTime-dt)
     ui.top.age+=dt
     input.poll()
-    if(!ui.playing)this.touch.clear()
+    if(!ui.inField)this.touch.clear()
     if(input.edges&Key.full){ui.fullScreen();input.edges&=~Key.full}
-    if(ui.playing){
+    const drill=ui.top.rehearsal
+    if(drill){
+      this.accumulator+=dt*ui.settings.slow*(drill.slow?.5:1)
+      this.steps=0
+      while(this.accumulator+1e-10>=DT&&this.steps<13){
+        const frame=input.frame()
+        if(tapped(frame,'menu')){ui.back();this.accumulator=0;break}
+        drill.step(frame)
+        this.accumulator-=DT;this.steps++
+      }
+      const g=drill.g,v=g.controller
+      if(v){input.rumble(v.strength,v.ms);g.controller=null}
+      ui.audio.flush(g.sounds)
+    }else if(ui.playing){
       this.accumulator+=dt*ui.settings.slow
       this.steps=0
       while(this.accumulator+1e-10>=DT&&ui.playing){
@@ -183,7 +197,10 @@ export class App {
       hud(ui,offset.cx,offset.cy)
       if(ui.game instanceof RecitalGame)counter(ui)
       this.touch.paint()
-    }else paint[v](ui)
+    }else {
+      paint[v](ui)
+      if(v==='training')this.touch.paint()
+    }
     c.restore()
     if(ui.messageTime>0&&ui.message){
       const w=clamp(measure(c,ui.message,8.6)+23,95,437)

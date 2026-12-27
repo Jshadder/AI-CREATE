@@ -44,7 +44,7 @@ export class Touchpad {
       this.touches.delete(id)
     }else{
       if(!item){
-        if(!start||!ui.playing)return false
+        if(!start||!ui.inField)return false
         if(x<163&&y>106){
           item={bits:0,joy:true}
           this.stick.x=clamp(x,34,113);this.stick.y=clamp(y,164,233)
@@ -79,13 +79,14 @@ export class Touchpad {
       if(b.key==='swap'&&!ui.s.reserve.length)continue
       if(b.key==='trace'&&!ui.s.flags.trace)continue
       if(b.key==='hook'&&!ui.s.flags.thread)continue
-      if(b.key==='use'&&!ui.g.focus)continue
+      const study=ui.top.rehearsal
+      if(b.key==='use'&&(study||!ui.g.focus))continue
       const h=ui.pad.touchBits&Key[b.key]
       c.globalAlpha=h?.86:b.r<11?.61:.485
       dot(c,b.x,b.y,b.r,h?'#795030':'#060e24')
       ring(c,b.x,b.y,b.r-.45,h?C.gold:C.silver,.87)
       ring(c,b.x,b.y,b.r-2,C.edge,.43)
-      text(c,b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
+      text(c,study?(b.key==='heal'?'重':b.key==='menu'?'退':b.key==='map'?study.slow?'快':'慢':b.label):b.label,b.x,b.y,b.r>15?11:8.1,C.white,'center')
     }
     c.globalAlpha=.49
     const x=a.x,y=a.y

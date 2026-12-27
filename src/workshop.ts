@@ -10,7 +10,12 @@ import { R,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,b
 import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
 import {world,rooms,memories as tokens,treasures,warpRooms} from './world.ts'
 import {overview} from './game.ts'
-import {zones,monsters,foes,bosses} from './catalog.ts'
+import {zones,monsters,foes,bosses,isBoss} from './catalog.ts'
+import {blocking,sample} from './acting.ts'
+import {differentPhases} from './boss.ts'
+import {Rehearsal,moveTitles} from './rehearsal.ts'
+import {specimen} from './draw.ts'
+import {bestiary as newFoes} from './bestiary.ts'
 import {memories} from './story.ts'
 import {names,inscription} from './names.ts'
 import {activeQuest,journalEntries,questID,questClue,selectQuest} from './quest.ts'
@@ -209,35 +214,81 @@ export function journal(ui:Stage){
   }
   ui.foot((p.tab===1&&s.records.length?'{ok} 展开    ':'')+'{back} 返回','{prev} {next} 切换分类')
 }
+function rotatePose(k:Species,move:number,time:number){
+  const t=mod(time,3.55)
+  if(isBoss(k)){
+    const seq=blocking[k]
+    if(t<1.08)return sample(seq.rest,t/1.08)
+    if(t<2.12)return sample(seq.wind[move],(t-1.08)/1.04)
+    if(t<2.87)return sample(seq.release[move],(t-2.12)/.75)
+    return sample(seq.rest,(t-2.87)/.68)
+  }
+  const advanced=!!newFoes[k+4]
+  if(k==='blade')return Math.floor(time*10)%4
+  if(t<1.08||t>=2.87)return monsters[k].fly?sample([0,1,2,1,0,1,2,1],t%1):Math.floor(t*2)%2
+  if(t<2.12)return t<1.5&&advanced?4:2
+  return t<2.48||!advanced?3:5
+}
 export function codex(ui:Stage){
   const {view:c,s,top:p}=ui
-  screenBase(c,'library',.86)
+  screenBase(c,'library',.865)
   const list=Object.keys(p.tab?bosses:foes) as Species[]
   const seen=list.filter(k=>s.known[k]||s.bestiary[k])
   header(c,'异兽图鉴','BESTIARY',seen.length+' / '+list.length)
   tabs(ui,['城中生灵','守门人'])
-  const selected=inventoryList(ui,list.map((k,i)=>({key:'',name:seen.includes(k)?monsters[k].name:'？？？',meta:pad(i+1),ok:!!s.bestiary[k]})))
+  inventoryList(ui,list.map((k,i)=>({key:'',name:seen.includes(k)?monsters[k].name:'？？？',meta:pad(i+1),ok:!!s.bestiary[k]})))
   const k=list[p.index],m=monsters[k]
   panel(c,210,72,254,165,C.edge,.86)
-  if(seen.includes(k)){
-    const room=rooms.find(r=>r.spawns.some(q=>q.kind===k))!
-    backdrop(c,room.vista||room.zone,218,81,96,86)
-    darken(c,218,81,96,86,.46)
-    const f=Math.floor(ui.t*2)%2
-    iconSprite(c,k+f,265,124,p.tab?78:62)
-    stroke(c,218,81,96,86,C.edge,.54)
-    text(c,m.name,324,93,10.76,m.color,'left',128)
-    text(c,zones[room.zone].name,324,111,8.04,C.silver)
-    place(ui,'基础生命',String(m.hp),324,130,126)
-    place(ui,'击破次数',String(s.bestiary[k]||0),324,145,126)
-    place(ui,'经验',String(m.xp),324,160,126)
-    rule(c,222,178,226,C.edge,true)
-    paragraph(c,m.tip,224,192,225,8.92,C.white,13,3)
-  }else{
-    text(c,'尚未相遇',337,140,11.41,C.sub,'center')
-    text(c,'遇见它，便能写下第一笔。',337,166,8.01,C.dusk,'center')
+  if(!seen.includes(k)){
+    jewel(c,'waxing',337,115,51,0,.44)
+    brush(c,'尚未相遇',337,161,13.4,C.silver,'center')
+    text(c,'遇见它，便能写下第一笔。',337,181,8.46,C.sub,'center')
+    ui.foot('{up} {down} 翻阅     {back} 返回','{prev} {next} 切换分类')
+    return
   }
-  ui.foot('{up} {down} 翻阅     {back} 返回','{prev} {next} 切换分类')
+  const titles=moveTitles(k),choice=p.cache[k]||0
+  const phase=isBoss(k)&&differentPhases(k,choice),late=phase&&!!p.cache[k+choice]
+  const room=rooms.find(r=>r.spawns.some(q=>q.kind===k))!
+  backdrop(c,room.vista||room.zone,217,80,98,82)
+  darken(c,217,80,98,82,.56)
+  rosette(c,266,122,36,ui.t,.39)
+  glow(c,266,119,46,m.color,.22)
+  specimen(c,k,rotatePose(k,choice,p.age),266,121+(m.fly?Math.sin(ui.t*3)*2:0),87,71)
+  fillet(c,217,80,98,82);corners(c,'sea',217,80,98,82,14)
+  brush(c,m.name,323,90,12.98,m.color,'left',130,.23)
+  text(c,zones[room.zone].name,324,108,8.12,C.silver)
+  rule(c,323,117,127,C.edge)
+  place(ui,'基础生命',String(m.hp),324,126,126)
+  place(ui,'击破次数',String(s.bestiary[k]||0),324,141,126)
+  place(ui,'经验',String(m.xp),324,156,126)
+  paragraph(c,m.tip,220,174,232,8.76,C.white,11.7,3)
+  rule(c,218,205,236,C.edge)
+  const swap=(d:number)=>{
+    p.cache[k]=mod(choice+d,titles.length);p.age=0
+    ui.click('cursor');ui.changed=true
+  }
+  if(titles.length>1){
+    ui.onX=swap
+    ui.hit(214,207,24,29,()=>swap(-1))
+    ui.hit(297,207,24,29,()=>swap(1))
+    for(const d of [-1,1])polygon(c,[266+42*d,220,266+37*d,217,266+37*d,223],C.gold)
+    for(let i=0;i<titles.length;i++)diamond(c,266+(i-(titles.length-1)*.5)*6.1,229,1.45,i===choice?C.gold:C.slate,C.rim,.42)
+  }
+  text(c,titles[choice],266,titles.length>1?217:221,9.52,C.vellum,'center',65)
+  if(phase){
+    ui.onMore=()=>{p.cache[k+choice]=+!late;p.age=0;ui.click('cursor')}
+    ui.hit(315,206,56,29,ui.onMore)
+    keyText(c,'{more} '+(late?'末幕':'初幕'),ui.pad,342,220,7.7,late?'#ffac96':C.mint,'center',49)
+  }
+  ui.onAccept=()=>{
+    const rehearsal=new Rehearsal(s,ui.settings,{kind:k,move:choice,late})
+    ui.push('training',{rehearsal})
+  }
+  rect(c,374,211,79,18,gradient(c,374,211,374,229,'#9c364a','#4d152e'))
+  fillet(c,374,211,79,18)
+  keyText(c,'{ok} 水镜演武',ui.pad,413.5,220,8.4,C.vellum,'center',69)
+  ui.hit(373,207,86,28,()=>ui.accept())
+  ui.foot((titles.length>1?'{left} {right} 选招    ':'')+'{ok} 练习    {back} 返回','{prev} {next} 切换分类')
 }
 const manualPages:[string,string,string][][]=[
   [['移动','{left} {right}','方向键或摇杆移动。站定后按住上、下可观察竖井。'],

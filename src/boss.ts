@@ -79,6 +79,19 @@ function change(g:Game,m:Mob,b:BossKind,phase:number) {
   }
   g.callout={text:text[b],time:1.85}
 }
+// Use an actual turn from the encounter's rotation, including its phase,
+// offsets and secondary hazards. No parallel timings live in the bestiary.
+export function differentPhases(b:BossKind,index:number){
+  return decks[b].filter(row=>row.includes(index)).length>1
+}
+export function rehearse(g:Game,m:Mob,b:BossKind,index:number,late:boolean){
+  const list=decks[b]
+  const phase=late?list.length-1-list.slice().reverse().findIndex(row=>row.includes(index)):list.findIndex(row=>row.includes(index))
+  m.phase=1+phase
+  m.cycle=list[phase].indexOf(index)
+  m.hp=m.maxHP*(phase===0?.99:phase===2?.15:list.length===3?.48:.31)
+  ready(g,m,b)
+}
 function ready(g:Game,m:Mob,b:BossKind) {
   const phase=m.phase,p=g.p
   const deck=decks[b][phase-1]

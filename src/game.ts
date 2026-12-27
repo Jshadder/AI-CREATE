@@ -127,6 +127,7 @@ export class Game extends Effects {
   shear=0
   shearSign=1
   onStep?: (g:Game)=>void
+  onInjury?:(parryable:boolean)=>void
   constructor(save:Save=fresh(),settings:Settings=defaults()){
     super(settings)
     this.s=save;this.room=world[save.current]||world.breakwater

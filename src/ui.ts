@@ -17,7 +17,8 @@ import {C,current,header,footer,keyText,keyWidth,panel,text,measure} from './let
 import {wearing} from './loadout.ts'
 import {equip,hpMax} from './catalog.ts'
 
-export type View='title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
+import type {Rehearsal} from './rehearsal.ts'
+export type View='training'|'title'|'play'|'slots'|'file'|'new'|'settings'|'controls'|'bind'|'pause'|'map'|'journal'|'codex'|'manual'|'inventory'|'shop'|'travel'|'story'|'dialogue'|'get'|'death'|'final'|'confirm'|'credits'|'music'|'system'|'replace'|'recital'|'recap'|'interval'
 export class Page {
   view:View
   age=0
@@ -29,6 +30,7 @@ export class Page {
   key=''
   lines:Line[]=[]
   memory?:Memory
+  rehearsal?:Rehearsal
   full=false
   then=''
   slot=0
@@ -141,6 +143,7 @@ export class Stage {
   get top(){return this.stack[this.stack.length-1]}
   get s(){return this.g.s}
   get playing(){return this.top.view==='play'}
+  get inField(){return this.playing||this.top.view==='training'}
   get instantInput(){return this.pad.device==='touch'}
   onResize(){
     const w=window.innerWidth,h=window.innerHeight,p=this.settings
@@ -175,7 +178,7 @@ export class Stage {
     const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H
     if(mode==='down')this.mouseHeld=true
     if(mode==='up'||mode==='cancel')this.mouseHeld=false
-    if(isTouch&&this.mobile&&(this.playing||mode==='up'||mode==='cancel')){
+    if(isTouch&&this.mobile&&(this.inField||mode==='up'||mode==='cancel')){
       if(this.onTouch?.(e.pointerId,x,y,mode==='down'||mode==='move',mode==='down')){
         e.preventDefault();return
       }
@@ -219,11 +222,11 @@ export class Stage {
     this.changed=true
     this.messageTime=0
     this.clearActions()
-    this.pad.context(this.playing)
+    this.pad.context(this.inField)
     this.pad.flush()
     this.cool.fill(0)
     this.blockKeys=0
-    if(this.playing){
+    if(this.inField){
       this.frame.style.cursor='none'
       this.pad.touch(0)
     }
@@ -374,6 +377,7 @@ export class Stage {
     this.clear('title')
   }
   protect(){
+    if(this.top.view==='training'){this.pop();return}
     if(this.playing&&this.game&&!this.g.dead&&this.g.victory<=0&&!this.g.commands.length)this.pause()
   }
   pause(){
