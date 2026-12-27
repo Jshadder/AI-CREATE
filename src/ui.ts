@@ -59,6 +59,7 @@ export class Stage {
   world:Ctx
   frame:HTMLElement
   sz=3
+  nativeSize=3
   scaleType=''
   t=0
   dt=0
@@ -145,6 +146,12 @@ export class Stage {
   get playing(){return this.top.view==='play'}
   get inField(){return this.playing||this.top.view==='training'}
   get instantInput(){return this.pad.device==='touch'}
+  setInk(target:number){
+    if(this.sz===target&&this.canvas.width===target*W&&this.canvas.height===target*H)return
+    this.sz=target;this.canvas.width=W*target;this.canvas.height=H*target
+    this.view.setTransform(target,0,0,target,0,0)
+    this.view.imageSmoothingEnabled=true
+  }
   onResize(){
     const w=window.innerWidth,h=window.innerHeight,p=this.settings
     const m=Math.min(w/W,h/H)
@@ -153,11 +160,9 @@ export class Stage {
     const ww=Math.round(fit?W*s:w),hh=Math.round(fit?H*s:h)
     this.frame.style.width=ww+'px';this.frame.style.height=hh+'px'
     this.frame.style.left=Math.floor((w-ww)*.5)+'px';this.frame.style.top=Math.floor((h-hh)*.5)+'px'
-    const target=clamp(Math.ceil(ww/W*(window.devicePixelRatio||1)),2,4)
-    if(this.sz!==target||this.canvas.width!==target*W){
-      this.sz=target;this.canvas.width=W*target;this.canvas.height=H*target
-    }
-    this.view.setTransform(target,0,0,target,0,0)
+    this.nativeSize=clamp(Math.ceil(ww/W*(window.devicePixelRatio||1)),2,4)
+    this.setInk(this.nativeSize)
+    this.view.setTransform(this.sz,0,0,this.sz,0,0)
     this.view.imageSmoothingEnabled=true
     this.mobile=p.touch==='on'||p.touch==='auto'&&(window.matchMedia?.('(pointer:coarse)').matches||this.pad.device==='touch')
     this.rotate=w<h

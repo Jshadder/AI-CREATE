@@ -173,6 +173,8 @@ export class App {
     const ui=this.ui,c=ui.view,v=ui.top.view
     let offset={cx:0,cy:0}
     ui.clearActions()
+    const density=this.scenery.density(ui.settings,ui.nativeSize)
+    ui.setInk(this.scenery.foreground(ui.settings,ui.nativeSize,ui.inField&&!this.waiting))
     c.setTransform(ui.sz,0,0,ui.sz,0,0)
     c.clearRect(0,0,W,H)
     if(this.waiting){
@@ -189,7 +191,6 @@ export class App {
       return
     }
     if(ui.game&&playBackdrop.has(v)){
-      const density=this.scenery.density(ui.settings,ui.sz)
       offset=paintLevel(ui.world,ui.game,density,density<ui.sz||ui.g.room.w===W&&ui.g.room.h===H?c:undefined)
     }
     c.save()
@@ -238,10 +239,10 @@ export class App {
       const f=this.fps
       const cost=performance.now()-t0
       const u=this.ui
-      this.scenery.measure(dt,cost,u.playing&&!u.settings.light&&u.settings.quality==='auto'&&!u.g.travel&&u.g.time>.75,u.sz)
+      this.scenery.measure(dt,cost,u.playing&&!u.settings.light&&u.settings.quality==='auto'&&!u.g.travel&&u.g.time>.75,u.nativeSize)
       f.frames++;f.seconds+=dt;f.spent+=cost
       if(f.seconds>=.61){
-        this.ui.fps=Math.round(f.frames/f.seconds)+' FPS   '+(f.spent/f.frames).toFixed(1)+' ms  '+(this.ui.world.canvas.width/W)+'×'
+        this.ui.fps=Math.round(f.frames/f.seconds)+' FPS   '+(f.spent/f.frames).toFixed(1)+' ms  '+(u.world.canvas.width/W)+'× / '+u.sz+'×'
         this.fps={frames:0,seconds:0,spent:0}
       }
       requestAnimationFrame(this.raf)

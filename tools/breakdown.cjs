@@ -61,7 +61,7 @@ fs.mkdirSync(out,{recursive:true})
   },process.argv[3]||'heart')
   if(process.env.INK)await page.evaluate(n=>{
     const ui=__dv.app.ui
-    ui.sz=n
+    ui.nativeSize=ui.sz=n
     ui.canvas.width=480*n;ui.canvas.height=270*n
     ui.view.setTransform(n,0,0,n,0,0)
   },Number(process.env.INK))
@@ -78,7 +78,7 @@ fs.mkdirSync(out,{recursive:true})
       window.testScale=+phases[1]||3
       if(+phases[2]&&+phases[2]!==app.ui.sz){
         const u=app.ui,n=+phases[2]
-        u.sz=n;u.canvas.width=480*n;u.canvas.height=270*n;u.view.setTransform(n,0,0,n,0,0)
+        u.nativeSize=u.sz=n;u.canvas.width=480*n;u.canvas.height=270*n;u.view.setTransform(n,0,0,n,0,0)
       }
       if(app.scenery)app.scenery.density=()=>window.testScale
       let n=-12,last=0,frames=[],u=app.ui

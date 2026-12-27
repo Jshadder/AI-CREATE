@@ -60,7 +60,7 @@ for(const k of series){
   for(const id of rooms){
     const info=await page.evaluate(([id,length,sz,density])=>new Promise(resolve=>{
       const {app:a,Key}=__dv,u=a.ui
-      if(sz){u.sz=sz;u.canvas.width=480*sz;u.canvas.height=270*sz}
+      if(sz){u.nativeSize=u.sz=sz;u.canvas.width=480*sz;u.canvas.height=270*sz}
       if(density)a.scenery.density=()=>density
       setup(id)
       let i=-15,last=-1,frames=[]
