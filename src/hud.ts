@@ -1,3 +1,5 @@
+import {frames as spritePage} from './frames.ts'
+import {bestiary} from './bestiary.ts'
 import {combatNumber} from './figures.ts'
 import type { Stage } from './ui.ts'
 import type { Ctx } from './draw.ts'
@@ -193,24 +195,51 @@ function bossBar(ui:Stage){
   }
   c.restore()
 }
+// Use the maximum of the active poses. A long spear or a rising wing must
+// not cross the gauge or make it bob as the cel changes.
+const gaugeHeights=new Map<string,number>()
+function clearance(kind:string){
+  const previous=gaugeHeights.get(kind)
+  if(previous)return previous
+  let top=0
+  for(let i=0;i<6;i++){
+    const f=spritePage[kind+i]||bestiary[kind+i]
+    if(f)top=Math.max(top,f[5]/f[6])
+  }
+  gaugeHeights.set(kind,top)
+  return top
+}
 function bloodMarks(ui:Stage,cx:number,cy:number){
   const g=ui.g,c=ui.view
   if(!ui.settings.bar||g.travel)return
   for(const m of g.mobs){
     if(m.boss||m.hp>=m.maxHP||m.dead||m.hp<=0)continue
     const meter=ui.vitals.enemies.get(m)
-    const x=R(m.x-cx),y=R(m.y-cy)-m.h-(monsters[m.kind].fly?14:8)-(m.spawn.veteran?9:0)
+    const vet=m.spawn.veteran
+    const head=clearance(m.kind)*(vet?1.14:1)
+    const x=R(m.x-cx),y=R(m.y-cy-Math.max(head+6.54,m.h+(vet?24:9)))
     if(!meter||x<0||x>W||y<3||y>H-3)continue
-    const w=Math.min(42,Math.max(22,m.w+2)),l=x-w/2
-    const amount=w*meter.ratio
-    c.save();c.globalAlpha=(m.state==='wind'?.67:.93)
-    c.fillStyle='#140c1e';c.fillRect(l-1.15,y-1.12,w+2.28,4.34)
-    c.fillStyle='#45233a';c.fillRect(l,y,w,2.12)
-    c.fillStyle='#ffdaa1';c.fillRect(l,y,w*meter.echo/meter.limit,2.12)
-    c.fillStyle=gradient(c,x,y,x,y+2.16,'#ffac6a','#e34b4a','#8f1936')
+    const w=clamp(m.w*.899+4,21,39),l=x-w/2,r=l+w
+    const amount=Math.max(.74,w*meter.ratio)
+    const gold=vet?'#ffdb75':'#d5ad72'
+    const gap=sat(meter.echo/meter.limit)
+    c.save();c.globalAlpha*=m.state==='wind'?.74:.94
+    polygon(c,[l-3.5,y+1,l-.63,y-.98,r+.63,y-.98,r+3.5,y+1,r+.63,y+3,l-.63,y+3],
+      '#140f21','#06061ab9',.65)
+    c.fillStyle='#3a182e';c.fillRect(l,y,w,1.99)
+    if(gap>meter.ratio){
+      c.fillStyle='#ffe39e';c.fillRect(l,y,w*gap,1.98)
+    }
+    c.fillStyle=gradient(c,x,y,x,y+2.12,'#ffbe7b','#ef534a','#8c1236')
     c.fillRect(l,y,amount,2.12)
-    ln(c,l-.4,y+2.77,l+w+.4,y+2.77,'#e1af6491',.33)
-    if(m.poison>0)diamond(c,l-1.45,y+1,1.75,'#b1e458',C.ink,.48,1.37)
+    ln(c,l-.2,y-.55,r+.2,y-.55,vet?'#dfab47':'#b8986f',.41)
+    ln(c,l-.2,y+2.52,r+.2,y+2.52,'#c091568f',.43)
+    ln(c,l+amount-.26,y,l+amount-.26,y+1.96,'#ffe6a9',.42)
+    for(const xx of [l-1.31,r+1.31]){
+      diamond(c,xx,y+1.02,1.27,'#6c3726',gold,.38,1.37)
+      diamond(c,xx,y+.94,.63,vet?'#ff494a':'#ffe9bd')
+    }
+    if(m.poison>0)diamond(c,l-1.36,y+1,1.75,'#b1e458',C.ink,.48,1.37)
     c.restore()
   }
 }

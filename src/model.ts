@@ -114,7 +114,7 @@ export interface Mob extends Body {
   id:string; spawn:MobDef; kind:Species; boss:boolean
   hp:number; maxHP:number; pow:number; resist:number
   state:string; time:number; cycle:number; age:number; act:number; phase:number; next:number
-  anim:string; flash:number; stun:number; freeze:number; push:number; cooldown:number; contact:number; blink:number
+  anim:string; stride:number; flash:number; stun:number; freeze:number; push:number; cooldown:number; contact:number; blink:number
   home:Point; aim:Point; origin:Point; tx:number; ty:number; num:number; fired:number; seen:boolean
   dead:boolean; dying:number; armor:number; glow:number; safe:number
   lastParry:number; hitCount:number; stagger:number; curse:number; poison:number; dot:number
@@ -160,6 +160,10 @@ export interface Particle extends Point {
   size:number; color:string; angle:number; spin:number; variant:number; under:boolean
 }
 export interface Pop extends Point {text:string; color:string; size:number; age:number; life:number; vx:number; vy:number; icon?:string}
+export interface Remains extends Point {
+  kind:Species;age:number;life:number;direction:number;scale:number;seed:number
+  floor:number;dx:number;fly:boolean;dropTime:number;burnTime:number
+}
 export interface Afterimage extends Point {pose:string; frame:number; face:number; life:number; age:number; color:string; hold:number}
 export interface Dialogue { who:string; text:string; face?:string; side?:number }
 export interface Line extends Dialogue {on?:string}

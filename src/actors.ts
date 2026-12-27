@@ -5,6 +5,9 @@ import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign,smooth } from './math.ts'
 import { zones, entry, weapons, monsters, has, mpMax, hpMax } from './catalog.ts'
 import { floorAt } from './physics.ts'
 import type { Game } from './game.ts'
+import {valuables} from './loot.ts'
+import {fallen} from './afterfall.ts'
+import {bestiary} from './bestiary.ts'
 import {ribbons} from './ribbon.ts'
 
 import {heroFrame} from './cels.ts'
@@ -27,6 +30,33 @@ export function mobFrame(m:Mob){
     if(a==='attack')return m.kind==='siren'?3:m.kind==='scribe'?4:3
     if(a==='rush')return m.kind==='keeper'||m.kind==='twin'||m.kind==='orchid'||m.kind==='siren'||m.kind==='scribe'||m.kind==='alcyon'||m.kind==='eclipse'?4:3
     if(a==='raise')return m.kind==='orchid'?1:m.kind==='scribe'||m.kind==='siren'?3:m.kind==='eclipse'?4:4
+    return 0
+  }
+  if(bestiary[m.kind+4]){
+    if(m.stun>0||a==='hurt')return 6
+    if(m.kind==='blade')return m.state==='attack'?[4,3,5,2][Math.floor(m.age*26)%4]:Math.floor(m.age*17)%4
+    const progress=sat(m.time/Math.max(m.next,.001))
+    if(a==='wind'){
+      if(m.kind==='moth'||m.kind==='harpy'||m.kind==='raptor')return progress<.35?0:progress<.63?4:2
+      if(m.kind==='wisp'||m.kind==='jelly'||m.kind==='pod'||m.kind==='coil')return progress<.28?4:progress<.54?1:2
+      return progress<.23?1:2
+    }
+    if(a==='attack'){
+      if(m.kind==='shell'||m.kind==='wisp'||m.kind==='gunner')return progress>.48?5:3
+      if(m.kind==='crab'||m.kind==='mimic'||m.kind==='hound')return m.vy<0?3:5
+      if(m.kind==='moth'||m.kind==='harpy'||m.kind==='eel'||m.kind==='raptor')return m.vy>67?5:3
+      return progress<.31||progress>.83?3:5
+    }
+    if(a==='recover'&&m.time<.094)return 2
+    if(a==='fly'||monsters[m.kind].fly&&m.state==='recover'){
+      const cycle=m.age*(m.kind==='moth'?24:m.kind==='jelly'?8:15)
+      return [0,1,2,1,0,4][Math.floor(cycle)%6]
+    }
+    if(a==='walk'){
+      return [1,0,4,0][Math.floor(m.stride)]
+    }
+    if(m.kind==='pod')return [0,1,4,1][Math.floor(m.age*2.3)%4]
+    if(m.kind==='crab')return [0,1,0,4][Math.floor(m.age*1.8)%4]
     return 0
   }
   if(m.kind==='blade')return Math.floor(m.age*15)%4
@@ -153,6 +183,7 @@ function windTell(c:Ctx,g:Game,m:Mob,x:number,y:number,t:number){
   }
 }
 export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
+  fallen(c,g,cx,cy)
   for(const m of g.mobs){
     if(m.dead&&!m.boss||m.x<cx-90||m.x>cx+W+90||m.y<cy-23||m.y>cy+H+112)continue
     const def=monsters[m.kind]
@@ -195,7 +226,7 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
     figure(c,k,x,y,d,scale,m.boss?.39:.264)
     if(m.flash>0||m.dying>0){
       const a=m.dying>0?.45+.45*Math.sin(t*36):sat(m.flash*18)
-      sprite(c,k,x,y,d,scale,'#fff4e3',a*(g.settings.flash*.7+.28))
+      sprite(c,k,x,y,d,scale,'#fff4e3',a*(g.settings.flash*.55+.099))
     }
     if(m.poison>0) {
       for(let j=0;j<3;j++){
@@ -213,14 +244,6 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number){
     }
     c.restore()
   }
-  for(const d of g.drops){
-    const col=d.kind==='coin'?'#ffca50':d.kind==='hp'?'#81ffb1':'#8acbff'
-    glow(c,d.x,d.y,11,col,.47)
-    if(d.kind==='coin'){
-      ellipse(c,d.x,d.y,Math.abs(Math.sin(t*11)) *2.7+.3,3.7,'#ffcd61');rect(c,d.x-1,d.y-2,1,3,'#fff5c6')
-    }else {
-      diamond(c,d.x,d.y,3.8,col,'#202039',1,1.24);star(c,d.x,d.y,2.5,'#ffffff')
-    }
-  }
+  valuables(c,g,t)
 }
 

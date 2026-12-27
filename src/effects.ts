@@ -1,11 +1,20 @@
-import type { Afterimage,AudioEvent,FxKind,Hero,Msg,Particle,Pop,Settings } from './model.ts'
+import type {Material} from './remains.ts'
+import type { Remains,Afterimage,AudioEvent,FxKind,Hero,Msg,Particle,Pop,Settings } from './model.ts'
 import { W,H,TAU,clamp,lerp,sat,sign,rnd,DT } from './math.ts'
 import { Camera } from './physics.ts'
+
+export type TouchKind='hit'|'counter'|'block'|'critical'|'magic'|'parry'|'duet'
+export interface Contact{
+  x:number;y:number;dir:number;age:number;life:number;type:TouchKind
+  material:Material;color:string;strong:boolean
+}
 
 const rand=Math.random
 export class Effects {
   fx:Particle[]=[]
   trail:Afterimage[]=[]
+  remains:Remains[]=[]
+  contacts:Contact[]=[]
   pops:Pop[]=[]
   sounds:AudioEvent[]=[]
   toasts:Msg[]=[]
@@ -22,6 +31,8 @@ export class Effects {
   clearEffects(){
     this.pops.length=0
     this.trail.length=0
+    this.remains.length=0
+    this.contacts.length=0
     this.fx.length=0
     this.timeStop=this.slow=this.screen.t=this.red=0
     this.camera.shock=0
@@ -100,13 +111,13 @@ export class Effects {
   ghost(p:Hero,color:string,life=.17) {
     this.trail.push({x:p.x,y:p.y,pose:p.pose,frame:p.age,face:p.face,life,age:0,color,hold:p.run})
   }
-  impact(x:number,y:number,dir:number,color:string,strong=false){
-    const a=dir>0?-.18:Math.PI+.18
-    this.particle('flash',x,y,'#fffceb',strong?22:12,strong?.15:.092,0,0,0,0,-.46,0,strong?2:1)
-    this.burst(x,y,color,strong?13:7,strong?203:145,'streak',a,2.1,120,strong?2:1,.175)
-    this.burst(x,y,'#fff8dc',strong?8:4,86,'glint',a,5,128,1.5,.27)
-    this.burst(x,y,color,strong?8:3,85,'chip',a,3.5,277,1.6,.33)
-    if(strong)this.ring(x,y,color,27,.21)
+  impact(x:number,y:number,dir:number,color:string,strong=false,material:Material='iron',type:TouchKind='hit'){
+    if(this.contacts.length>=22)this.contacts.shift()
+    const life=type==='parry'?.282:type==='block'?.24:strong?.22:.168
+    this.contacts.push({x,y,dir,color,strong,material,type,life,age:0})
+    const a=dir>0?-.39:Math.PI+.39
+    this.burst(x,y,color,strong?6:3,strong?169:137,'streak',a,1.9,173,1.05,.178)
+    this.burst(x,y,'#fff6c8',strong?4:2,81,'glint',a,4.31,143,1.19,.296)
   }
   updateFx(dt:number){
     this.screen.t=Math.max(0,this.screen.t-dt)
@@ -130,6 +141,8 @@ export class Effects {
       if(p.drag){const f=1-p.drag*dt;p.vx*=f;p.vy*=f}
       p.vy+=p.g*dt
     }
+    for(let i=this.contacts.length-1;i>=0;i--)if((this.contacts[i].age+=dt)>=this.contacts[i].life)this.contacts.splice(i,1)
+    for(let i=this.remains.length-1;i>=0;i--)if((this.remains[i].age+=dt)>=this.remains[i].life)this.remains.splice(i,1)
     for(let i=this.trail.length-1;i>=0;i--)if((this.trail[i].age+=dt)>=this.trail[i].life)this.trail.splice(i,1)
     for(let i=this.toasts.length-1;i>=0;i--)if((this.toasts[i].age+=dt)>=this.toasts[i].life)this.toasts.splice(i,1)
   }

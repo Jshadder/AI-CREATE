@@ -71,7 +71,7 @@ export const rewards:Record<Reward,Entry> = {
   health:{name:'心珀',detail:'生命上限永久提高 15 点，生命回满。',icon:40,color:'#f87e82'},
   soul:{name:'潮晶',detail:'共鸣上限永久提高 12 点，共鸣回满。',icon:41,color:'#70caff'},
   vial:{name:'水银药瓶',detail:'可携带的药液增加一份。在灯台休息时装满。',icon:42,color:'#abf4bc'},
-  coin:{name:'银铢',detail:'铸有旧王印的银币，在灯市交换补给和装备。',icon:43,color:'#ffdc82'},
+  coin:{name:'银铢',detail:'刻有帆船的鎏金银币，在灯市交换补给和装备。',icon:43,color:'#ffdc82'},
   sigil:{name:'潮汐刻盘',detail:'黄铜星盘的一部分。集齐三片，能开启失落的观测室。',icon:44,color:'#ffe0a3'},
   scale:{name:'鲸鳞',detail:'鲸骨间拾得的虹色薄片。有人一直寻找它。',icon:45,color:'#68e8fd'},
   name:{name:'无名铭牌',detail:'被海水冲走的名字。找齐六枚，送回守灯人的手中。',icon:46,color:'#ffedc0'},

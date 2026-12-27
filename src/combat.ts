@@ -1,3 +1,4 @@
+import {leaveRemains,surface} from './remains.ts'
 import {strikeStart,strikeEnd} from './timing.ts'
 import {noteHit,hitGong,lessonDeflect,practiceMiss} from './cadence.ts'
 import type { Game } from './game.ts'
@@ -65,10 +66,13 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
   m.hitCount++
   const blade=weapons[s.weapon]
   const color=crit?'#fff090':kind==='poison'?'#99e780':melee?blade.color:'#91e6ff'
-  if(g.settings.damage)g.pop(m.x+g.random()*15-7,m.y-m.h-5,(crit?'◆ ':'')+value,crit?'#ffdf76':kind==='poison'?'#c8ff91':strong?'#fff1bc':'#fff9f0',crit?13:strong?11:9,dir*(7+g.random()*10),.57)
+  // Preserve the campaign seed whether or not floating numbers are enabled.
+  const numberX=m.x+g.random()*15-7,numberSpeed=dir*(7+g.random()*10)
+  if(g.settings.damage)g.pop(numberX,m.y-m.h-5,(crit?'◆ ':'')+value,crit?'#ffdf76':kind==='poison'?'#c8ff91':strong?'#fff1bc':'#fff9f0',crit?13:strong?11:9,numberSpeed,.57)
   if(kind!=='poison'){
     m.flash=Math.max(m.flash,strong?.112:.069)
-    g.impact(x,y,dir,color,strong||crit)
+    g.impact(x,y,dir,color,strong||crit,surface[m.kind],
+      block?'block':kind==='counter'?'counter':crit?'critical':melee?'hit':'magic')
     if(!block){
       const guard=m.boss?m.phase+1:m.spawn.veteran?1.5:1
       const stun=strong?.24:.14
@@ -104,10 +108,10 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
       g.onBossFall(m)
     }else {
       g.clearHit(m.id,false);g.kill(m)
+      leaveRemains(g,m,dir,strong||crit)
       const c=monsters[m.kind].color
-      g.burst(m.x,y,c,17,133,'chip',-Math.PI/2,5.5,274,2,.51)
-      g.burst(m.x,y,'#fff6cd',9,114,'streak',-.8,TAU,124,1.55,.35)
-      g.ring(m.x,y,c,25,.21)
+      g.burst(m.x,y,c,5,111,'chip',-Math.PI/2,5.5,274,2,.51)
+      g.burst(m.x,y,'#fff6cd',5,114,'streak',-.8,TAU,124,1.55,.35)
       g.dust(m.x,m.y-12,7,84,0,c);g.sound('die',m.x,.7,.79+g.random()*.32)
       if(melee)g.freeze(.047)
     }
@@ -273,10 +277,10 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   const m=g.mobs.find(m=>m.id===from&&!m.dead)
   p.face=sign((m?.x??x)-p.x)
   const gx=p.x+11*p.face
-  g.impact(gx,p.y-22,p.face,'#fff1b2',true)
+  g.impact(gx,p.y-22,p.face,'#fff1b2',true,'bronze','parry')
   g.pop(p.x,p.y-48,'格返','#ffe5a5',11)
   g.ring(gx,p.y-22,'#fff4c8',40,.27)
-  g.burst(gx,p.y-23,'#ffdd74',22,196,'streak',0,TAU,100,2,.28)
+  g.burst(gx,p.y-23,'#ffdd74',12,196,'streak',0,TAU,100,2,.28)
   if(q){
     const angle=m?Math.atan2(m.y-m.h*.5-q.y,m.x-q.x):Math.atan2(-q.vy,-q.vx)
     q.fromHero=true;q.kind='reflect';q.vx=Math.cos(angle)*338;q.vy=Math.sin(angle)*338

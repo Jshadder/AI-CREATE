@@ -4,6 +4,7 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {struck} from './struck.ts'
 import {duetBlade,monsterEdge} from './swordwind.ts'
 
 export function particles(c:Ctx,g:Game,under:boolean) {
@@ -59,7 +60,7 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         c.globalCompositeOperation='source-over';break
       }
       case 'streak':case 'line':{
-        const length=(f.kind==='streak'?s*8+2:s)*v,a=f.kind==='line'?f.angle:Math.atan2(f.vy,f.vx)
+        const length=(f.kind==='streak'?Math.min(s*7+2,Math.hypot(f.vx,f.vy)*f.age+1.32):s)*v,a=f.kind==='line'?f.angle:Math.atan2(f.vy,f.vx)
         const X=x-length*Math.cos(a),Y=y-length*Math.sin(a)
         ln(c,x,y,X,Y,col,Math.max(.73,f.kind==='line'?1.01:s*v))
         if(s>1.39)rect(c,x,y,1,1,'#fff7e2')
@@ -105,6 +106,7 @@ export function particles(c:Ctx,g:Game,under:boolean) {
     }
   }
   c.restore()
+  if(!under)struck(c,g)
 }
 function missile(c:Ctx,q:Shot,t:number) {
   const {kind:k,radius:r,color:col}=q

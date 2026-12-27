@@ -643,9 +643,26 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
     if(kind==='npc'){
       const who=o.value!
       ellipse(c,x,y,who==='cat'?11:16,3,'#020413a4')
-      const face=(x>h.x?1:-1)*(who==='stitch'||who==='post'?-1:1)
+      const face=(x>h.x?1:-1)*(who==='stitch'||who==='post'||who==='painter'?-1:1)
       if(who==='echo')glow(c,x,y-29,46,'#94d9fd',.57)
-      sprite(c,who,x,y+(who==='echo'?wave*1.6:0),who==='queen'?1:face,1,undefined,who==='echo'?.82:1)
+      let motion=who
+      const close=Math.abs(h.x-x)<54&&Math.abs(h.y-y)<36
+      // The tailor only lifts her ribbon when a visitor approaches, and
+      // the courier does not offer an invitation until both letters exist.
+      if(who==='stitch'){
+        const phase=mod(t,3.96)
+        if(close&&(!s.flags.trace||s.flags.invitation&&!s.flags.encore))motion='stitch5'
+        else if(phase<1.37||phase>1.77&&phase<2.27)motion='stitch4'
+      }else if(who==='post'){
+        if(close&&s.flags.inviteLetter&&s.flags.replyLetter&&!s.flags.invitation)motion='post5'
+        else if(!close&&mod(t+.1,4.53)<1.51)motion='post4'
+      }else if(who==='painter'){
+        const phase=mod(t+.7,5.2)
+        const bowl=s.flags.fragment3||s.flags.bowl
+        motion=close&&bowl?'painter7':close&&!s.flags.carp?'painter5':
+          phase<.73?'painter4':phase<2.8?'painter6':phase<3.6?'painter4':who
+      }
+      sprite(c,motion,x,y+(who==='echo'?wave*1.6:0),who==='queen'?1:face,1,undefined,who==='echo'?.82:1)
       if(who==='light')glow(c,x+face*6,y-14,17,'#ffb857',.84)
       if(who==='cat') {
         line(c,x+face*8,y-4,x+face*13,y-2+wave*2,'#231c36')

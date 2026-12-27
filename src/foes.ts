@@ -6,6 +6,9 @@ import { makeBody, standing, move, gravityGround, core, hull, wallAhead, floorAt
 import { danger, fireShot, hurtHero, hurtMob } from './combat.ts'
 import { bossAI } from './boss.ts'
 
+// Keep gait separate from combat time and the campaign RNG. Multiplying
+// absolute age by current speed causes frame jumps during acceleration.
+function rngStride(id:string){return (Math.abs(seed(id))%233)*4/233}
 export function spawnMob(g:Game,a:MobDef):Mob {
   const def=monsters[a.kind],boss=isBoss(a.kind)
   const tier=zones[g.room.zone].tier
@@ -15,7 +18,7 @@ export function spawnMob(g:Game,a:MobDef):Mob {
   const dm=Math.round(def.dmg*(a.veteran?1.23:1)*(boss?1:1+.024*tier))
   const rng=rnd(seed(a.id))
   const m:Mob={...base,id:a.id,spawn:a,kind:a.kind,boss,hp,maxHP:hp,pow:dm,resist:0,
-    state:boss?'sleep':'idle',time:0,cycle:0,age:rng()*4,act:0,phase:1,next:0,anim:'idle',flash:0,stun:0,freeze:0,push:0,
+    state:boss?'sleep':'idle',time:0,cycle:0,age:rng()*4,act:0,phase:1,next:0,anim:'idle',stride:rngStride(a.id),flash:0,stun:0,freeze:0,push:0,
     cooldown:.25+rng()*.42,contact:0,blink:0,home:{x:a.x,y:a.y},aim:{x:a.x,y:a.y},origin:{x:a.x,y:a.y},
     tx:0,ty:0,num:0,fired:0,seen:false,dead:false,dying:0,armor:0,glow:0,safe:0,
     lastParry:0,hitCount:0,stagger:0,curse:0,poison:0,dot:0
@@ -314,7 +317,12 @@ export function simulateMobs(g:Game,dt:number){
       m.anim='hurt';m.vx=0;m.contact=0;m.glow=0
       if(monsters[m.kind].fly)m.vy=0
     }
+    const oldX=m.x
     moveMob(g,m,dt)
+    if(m.anim==='walk'||m.anim==='step'){
+      const stride=m.kind==='hound'?27:m.boss?34:21
+      m.stride=(m.stride+4*Math.abs(m.x-oldX)/stride)%4
+    }
     if(m.dead||m.stun>0||m.state==='sleep'||m.state==='change'||m.safe>0||m.state==='warp')continue
     if(m.contact>0&&hit(hull(m),p.parry>0?box(p.x-17,p.y-41,34,42):core(p))){
       if(hurtHero(g,m.pow,m.x,m.y,m.id,m.contact===1))m.contact=0

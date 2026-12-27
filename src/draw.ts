@@ -1,7 +1,8 @@
 import {clamp, rgb, sat, TAU, tint} from './math.ts'
 import {frames as mainFrames} from './frames.ts'
 import {gestures} from './gestures.ts'
-const frames={...mainFrames,...gestures}
+import {bestiary} from './bestiary.ts'
+const frames={...mainFrames,...gestures,...bestiary}
 import {pieces,type Engraving} from './engraving.ts'
 import {entry} from './catalog.ts'
 export type Ctx = CanvasRenderingContext2D
@@ -16,7 +17,7 @@ export function canvas(w:number,h:number,alpha=true){
   return ctx
 }
 // World units stay constant at every resolution. Static artwork is normally
-// sampled twice per unit. Double density keeps diagonal armour, lattice and
+// sampled three times per unit. This keeps diagonal armour, lattice and
 // hair edges legible while preserving a common pixel grid for moving sprites.
 export const TEXELS=3
 export function plate(w:number,h:number,alpha=true,density=TEXELS){
@@ -124,7 +125,7 @@ export function glow(c:Ctx,x:number,y:number,r:number,col:string,n=1){
 const lamps=new Map<string,HTMLCanvasElement>()
 export const images:Record<string,HTMLImageElement>={}
 let atlas:CanvasImageSource
-const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:atlas
+const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:atlas
 const masks:Record<string,HTMLCanvasElement>={}
 export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   atlas=a
