@@ -1,6 +1,7 @@
 import type {Stage} from './ui.ts'
+export {pause} from './intermission.ts'
 import type {Art,Weapon,Gear,Charm,Save,Ability,Reward,Species,BossKind} from './model.ts'
-import { C,key,keyText,promptText,rule,current,header,footer,screenBase,text,measure,caps,panel,paragraph,corner,pointer,embers,chip,portrait,fillMeter } from './letter.ts'
+import { C,key,keyText,promptText,rule,current,header,footer,screenBase,text,measure,caps,panel,paragraph,corner,pointer,embers,chip,portrait } from './letter.ts'
 import { R,rect,stroke,dot,ln,diamond,ring,star,glow,polygon,clipRect,gradient,backdrop,icon,sprite,iconSprite,darken } from './draw.ts'
 import { W,H,TAU,mod,clamp,sat,smooth,ease,timeText,pad } from './math.ts'
 import {world,rooms,memories as tokens,treasures,warpRooms} from './world.ts'
@@ -19,60 +20,6 @@ const wearing=(s:Save,k:Gear)=>s.weapon===k||s.art===k||s.charms.includes(k as C
 function place(ui:Stage,label:string,v:string,x:number,y:number,w:number,clr:string=C.vellum) {
   text(ui.view,label,x,y,8,C.sub)
   text(ui.view,v,x+w,y,8.59,clr,'right',w-measure(ui.view,label,8)-3)
-}
-export function pause(ui:Stage){
-  const {view:c,g,s,top:p}=ui,o=overview(s),a=g.p
-  const objectives=course(s,g.room.id)
-  const resume=()=>ui.escape()
-  const list:[string,()=>void,string][]=[
-    ['继续探索',resume,'RESUME'],['装备与能力',()=>ui.push('inventory'),'EQUIPMENT'],
-    ['潮汐图',()=>ui.bringMap(),'MAP'],['旅途手记',()=>ui.push('journal'),'JOURNAL'],
-    ['异兽图鉴',()=>ui.push('codex'),'BESTIARY'],['操作说明',()=>ui.push('manual'),'GUIDE'],
-    ['系统设置',()=>ui.push('settings'),'OPTIONS'],['记录与离开',()=>ui.push('system'),'ARCHIVE']
-  ]
-  darken(c,0,0,W,H,.78)
-  header(c,'歇息','INTERMISSION',difficulties[s.mode]+(s.plus?' +'+s.plus:'')+'    '+timeText(s.seconds))
-  panel(c,16,45,155,188,C.edge,.78)
-  ui.onMenu=ui.onBack=resume
-  ui.onMap=()=>ui.bringMap()
-  ui.onMore=()=>ui.push('inventory')
-  ui.list(list.length,()=>list[p.index][1]())
-  for(let i=0;i<list.length;i++){
-    const y=62+i*22.02,h=i===p.index
-    if(h)current(c,23,y-9.45,141,19,ui.t)
-    text(c,list[i][0],33,y,9.6,h?C.vellum:C.silver)
-    caps(c,list[i][2],158,y+.5,5.44,h?C.gold:C.dusk,'right',.46,59)
-    ui.row(i,22,y-10.94,145,21.88)
-  }
-  panel(c,181,45,283,117,C.edge,.86)
-  portrait(c,'hero',190,54,83,98,true)
-  rect(c,190,121,83,31,gradient(c,190,121,190,152,'#03091a00','#04071bd6','#04071bf2'))
-  text(c,'弥洛',198,142,10.61,C.vellum)
-  text(c,'Lv. '+s.level,265,143,8,C.gold,'right')
-  const x=285
-  place(ui,'生命',a.hp+' / '+hpMax(s),x,58,166,C.white)
-  fillMeter(c,x,67,166,3.69,a.hp/hpMax(s),'#dd4560','#fd946c','#901624')
-  place(ui,'共鸣',Math.floor(a.mp)+' / '+mpMax(s),x,81,166,C.silver)
-  fillMeter(c,x,89,166,3.26,a.mp/mpMax(s),'#3e9ec8','#8be1fb','#205b92')
-  place(ui,'经验',s.level===MAX_LEVEL?'已满':s.xp+' / '+needed(s.level),x,103,166)
-  place(ui,'银铢',String(s.coins),x,118,77,C.gold)
-  place(ui,'星铁',String(s.ore),x+95,118,71,C.gold)
-  rule(c,x,127,166,C.edge)
-  const equipped:Gear[]=[s.weapon,s.art,...s.charms]
-  for(let j=0;j<slots(s)+2;j++){
-    const k=equipped[j],xx=x+13+j*34
-    diamond(c,xx,142,11.37,'#030b1c',k?C.edge:C.slate,.51)
-    if(k)icon(c,k,xx,142,16.16)
-    ui.hit(xx-12,131,24,23,()=>ui.push('inventory',{tab:j===0?0:j===1?1:2}))
-  }
-  panel(c,181,171,283,62,C.edge,.86)
-  const title=ui.settings.guide?objectives[0]:zones[g.room.zone].name+' · '+g.room.name
-  text(c,title,194,185,9.52,C.gold)
-  text(c,'探索  '+o.percent.toFixed(1)+' %',451,185,7.65,C.mint,'right')
-  rule(c,190,195,258,C.edge)
-  const desc=ui.settings.guide?objectives[1]:'记录 '+s.records.length+' / '+tokens.length+'     铭牌 '+s.names+' / 6     乐谱 '+s.verses+' / 4     守门人 '+o.boss+' / '+o.bossTotal
-  paragraph(c,desc,194,207,254,8.14,C.silver,11.42,2)
-  ui.foot('{more} 装备    {map} 地图    {ok} 选择    {back} 返回',g.room.name)
 }
 export function system(ui:Stage) {
   const {view:c,s,g,top:p}=ui,m=ui.book.writable

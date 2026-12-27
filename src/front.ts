@@ -204,7 +204,7 @@ export function newScreen(ui:Stage){
     ui.row(i,X-68,y-3,136,height+6)
   }
   const mode=modes[p.index]
-  const tuning={mode} as Save
+  const tuning={mode}
   const damage=Math.round(physicalMod(tuning)*100),hp=Math.round(enemyMod(tuning)*100)
   const desc=plus?'继承等级、武器、佩饰与调律。周目加成另计。':difficultyInfo[mode]
   text(c,desc,240,212.7,9.46,C.vellum,'center',434,.85)

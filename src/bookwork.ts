@@ -45,7 +45,7 @@ export function corners(c:Ctx,k:Corner,x:number,y:number,w:number,h:number,s:num
 // left, aligned with the cursor, while the tail travels with the highlight.
 export function ribbon(c:Ctx,x:number,y:number,w:number,h:number,alpha=1){
   if(!images.binding||w<4||h<2)return
-  const source=texture('sash',w),W=source.width,H=source.height
+  const source=texture('sash',Math.max(w,291)),W=source.width,H=source.height
   const e=Math.min(w*.26,h*2)
   c.save()
   c.globalAlpha*=alpha

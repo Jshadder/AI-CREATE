@@ -114,3 +114,29 @@ test('Interrupted drinks never trigger a restoration and do not spend the dose',
  assert.equal(g.p.vials,2)
  assert(g.remedyAt<0)
 })
+
+test('Pausing finishes a visible refill without advancing the clock, hostile bars or combat',()=>{
+ const g=new Game(fresh())
+ g.s.flags.opened=true
+ g.p.hp=20
+ const v=new Vitals()
+ v.init(g)
+ const enemy=g.mobs[0]
+ assert.ok(enemy)
+ g.mend(40)
+ enemy.hp-=4
+ v.update(g,1/60)
+ const seconds=g.s.seconds,wait=v.enemies.get(enemy)!.age
+ assert.ok(v.life.value<60&&v.life.value>20)
+ for(let i=0;i<90;i++)v.updateHero(g,1/60)
+ assert.equal(v.life.numeral,60)
+ assert.equal(v.enemies.get(enemy)!.age,wait)
+ assert.equal(g.s.seconds,seconds)
+ g.s.charms.push('ruby')
+ v.updateHero(g,1/60)
+ assert.equal(v.life.limit,130)
+ assert.equal(v.life.numeral,60)
+ v.update(g,1/60)
+ assert.ok(v.enemies.get(enemy)!.age>wait)
+ assert.equal(v.life.numeral,60)
+})

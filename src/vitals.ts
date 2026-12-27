@@ -121,7 +121,7 @@ export class Vitals {
     this.enemies=new WeakMap()
     for(const m of g.mobs)this.enemies.set(m,new Meter(m.boss?'boss':'enemy',m.hp,m.maxHP))
   }
-  update(g:Game,dt:number){
+  updateHero(g:Game,dt:number){
     if(g!==this.game){this.init(g);return}
     const {s,p}=g
     this.life.step(p.hp,hpMax(s),dt)
@@ -143,6 +143,9 @@ export class Vitals {
       this.coins=s.coins;this.coinAge=0
     }
     this.coinAge+=dt
+  }
+  update(g:Game,dt:number){
+    this.updateHero(g,dt)
     for(const m of g.mobs){
       let a=this.enemies.get(m)
       if(!a){

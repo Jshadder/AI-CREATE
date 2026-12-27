@@ -99,8 +99,8 @@ export const artPower = (s:Save,a:Art=s.art) => Math.round(arts[a].base*(1+.071*
 export const slots = (s:Save) => s.flags['slot3']?3:2
 export const needed = (level:number) => Math.floor(30+level*18+level*level*1.1)
 export const MAX_LEVEL=35
-export const physicalMod=(s:Save)=>s.mode==='story'?.57:s.mode==='abyss'?1.32:1
-export const enemyMod=(s:Save)=>s.mode==='story'?.76:s.mode==='abyss'?1.18:1
+export const physicalMod=(s:Pick<Save,'mode'>)=>s.mode==='story'?.57:s.mode==='abyss'?1.32:1
+export const enemyMod=(s:Pick<Save,'mode'>)=>s.mode==='story'?.76:s.mode==='abyss'?1.18:1
 export const difficulties = {story:'听潮',normal:'巡夜',abyss:'深渊'}
 export const difficultyInfo = {
   story:'受到的伤害较低，怪物生命减少。适合专心探索与阅读故事。',
