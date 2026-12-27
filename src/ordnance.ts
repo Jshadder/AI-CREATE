@@ -1,17 +1,22 @@
-import type {Shot} from './model.ts'
+import type {Shot,Particle} from './model.ts'
+import {heated as heat,breakable,span,heading,rotation,glyph,halfIndex} from './splinters.ts'
 import {type Ctx,images,glow,star,ring,polygon,ln,dot,diamond,snap} from './draw.ts'
 import {missiles,type Missile} from './shotFrames.ts'
 import {TAU,sat,mod} from './math.ts'
 
-const long=new Set<Missile>(['knife','hand','feather','fish','leaf'])
-const heat=new Set(['ember','coal','cannon','meteor'])
 const dark='#211125',rind='#fff1aa',blade='#ffc33a'
-export const breakable=(q:Shot)=>q.kind==='seed'||q.kind==='chord'||q.kind==='page'
-function glyph(q:Shot):Missile|undefined{
-  const v=q.reflected||q.kind
-  if(heat.has(v))return 'cannon'
-  if(v==='chord'&&q.origin?.kind==='siren')return 'conch'
-  if(Object.hasOwn(missiles,v))return v as Missile
+export function brokenMissile(c:Ctx,p:Particle,u:number){
+  const f=missiles[halfIndex(p.variant)]
+  if(!images.ordnance||!f)return
+  const w=p.size*(1-.32*u),h=w*f[3]/f[2]
+  c.save()
+  c.translate(p.x,p.y);c.rotate(p.angle)
+  c.scale(1,.26+.74*Math.abs(Math.cos(6.3*u)))
+  c.imageSmoothingEnabled=true
+  c.drawImage(images.ordnance,f[0]+(p.variant&1)*f[2]*.5,f[1],f[2]*.5,f[3],-w*.25,-h*.5,w*.5,h)
+  const x=p.variant&1?-w*.25:w*.25
+  if(u<.5)ln(c,x,-h*.33,x,h*.35,'#ffefb9',.71*(1.12-2*u))
+  c.restore()
 }
 function body(c:Ctx,id:Missile,w:number,flip=false) {
   const f=missiles[id],h=w*f[3]/f[2]
@@ -118,7 +123,7 @@ function swell(c:Ctx,r:number,q:Shot,time:number){
 }
 export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
   const r=q.radius,k=q.kind,col=q.fromHero&&q.reflected?'#82ffed':q.color
-  const a=k==='anchor'&&q.vx===0?Math.atan2(0,q.x-(q.aim?.x??0)):Math.atan2(q.vy+q.wave*Math.cos(7*q.age),q.vx)
+  const a=heading(q)
   const frame=glyph(q),echo=!!q.reflected
   if(q.delay>.33)return
   c.save();c.translate(snap(q.x),snap(q.y))
@@ -136,17 +141,9 @@ export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
   if(frame==='spool'||k==='ribbon')silk(c,r,col,q)
   if(!q.fromHero)halo(c,r,q.parryable,t,breakable(q))
   if(frame){
-    const width=frame==='anchor'?r*2.53:long.has(frame)?r*2.92:frame==='gem'||frame==='tear'||frame==='spool'?r*2.19:frame==='page'?r*1.85:1.897*r
+    const width=span(frame,r)
     c.save()
-    if(frame==='cannon')c.rotate(q.spin*1.62)
-    if(frame==='anchor')c.rotate(.14*Math.cos(t*11))
-    if(frame==='page')c.rotate(q.spin*.73)
-    if(frame==='fish')c.rotate(.21*Math.sin(q.age*24))
-    if(frame==='spool')c.rotate(-a+.35*Math.sin(q.age*18))
-    if(frame==='feather'||frame==='seed')c.rotate(.16*Math.sin(q.age*13))
-    if(frame==='chord'||frame==='bell'||frame==='conch'){
-      c.rotate(-a+.22*Math.cos(t*8.8)+(frame==='bell'?1.42:0))
-    }
+    c.rotate(rotation(q,frame,t,a)-a)
     if(frame==='knife'||frame==='hand')c.translate(-r*.265,0)
     const flip=q.vx<0&&(frame==='fish'||frame==='feather'||frame==='leaf')
     body(c,frame,width,flip)

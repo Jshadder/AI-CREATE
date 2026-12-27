@@ -4,7 +4,7 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
-import {missile} from './ordnance.ts'
+import {missile,brokenMissile} from './ordnance.ts'
 import {torrent,maelstrom,redLine,spireFor} from './spires.ts'
 import {areaOmen} from './omens.ts'
 import {struck} from './struck.ts'
@@ -78,6 +78,15 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         polygon(c,[-t,-t*.68,t*.78,-t*.34,-t*.41,t*.43],flip<0?col:porcelain?'#fdfbdb':'#ffebb7')
         if(porcelain)ln(c,-t*.53,-t*.46,-t*.23,t*.34,'#2147ac',.49)
         else if(f.variant===2&&flip>.53)star(c,t*.68,-t*.32,1.75,'#ffffdc',a)
+        c.restore();break
+      }
+      case 'half':brokenMissile(c,f,u);break
+      case 'scrap':{
+        const flip=Math.cos(a*2+f.variant)
+        c.save();c.translate(f.x+Math.sin(a*1.1)*u*4,f.y);c.rotate(a)
+        c.scale(1,.22+.78*Math.abs(flip))
+        polygon(c,[-s,-s*.68,s*.72,-s*.5,s*.32,s*.59,-s*.3,s*.48],flip<0?'#a3877c':col,'#5e3e42',.28)
+        ln(c,-s*.57,-s*.23,s*.22,-s*.11,flip<0?'#ffeebb':'#806056',.37)
         c.restore();break
       }
       case 'chip':case 'shard':{

@@ -1,3 +1,4 @@
+import {breakable,scatter} from './splinters.ts'
 import {answer} from './companion.ts'
 import {leaveRemains,surface} from './remains.ts'
 import {strikeStart,strikeEnd} from './timing.ts'
@@ -167,9 +168,9 @@ export function doSwing(g:Game,a:Attack){
     }
   }
   for(const q of g.shots){
-    if(q.kind!=='seed'&&q.kind!=='chord'&&q.kind!=='page'||q.fromHero||q.delay>0)continue
+    if(q.life<=0||!breakable(q)||q.delay>0)continue
     if(hit(r,box(q.x-q.radius,q.y-q.radius,2*q.radius,2*q.radius))){
-      q.life=0;g.burst(q.x,q.y,q.color,7,88,'star');g.sound('break',q.x,.45)
+      scatter(g,q,'blade')
     }
   }
 }
@@ -238,7 +239,7 @@ export function cast(g:Game){
     g.ring(p.x,p.y-19,'#ddfbff',58,.23)
   } else if(a==='hymn'){
     for(let i=0;i<3;i++)danger(g,p.x-84,p.y-102,168,168,power,'hymn','hero',.134*i,.2,c.color,false,true)
-    for(const q of g.shots)if(!q.fromHero&&dist2(p,q)<184**2){q.life=0;g.burst(q.x,q.y,c.color,4,65)}
+    for(const q of g.shots)if(!q.fromHero&&dist2(p,q)<184**2)scatter(g,q,'hymn')
     g.shake(1.9)
   } else {
     for(let i=0;i<6;i++){
@@ -378,7 +379,11 @@ export function simulateShots(g:Game,dt:number){
         if(m.dead||q.hit.has(m.id)||!hit(hull(m),b))continue
         q.hit.add(m.id)
         hurtMob(g,m,q.dmg,sign(q.vx),q.kind==='reflect'?'reflect':'art',q.kind==='reflect',false,q.x,q.y)
-        if(--q.pierce<=0){q.life=0;break}
+        if(--q.pierce<=0){
+          if(q.reflected)scatter(g,q,'return')
+          else q.life=0
+          break
+        }
       }
     } else {
       const reach=p.parry>0&&q.parryable?box(p.x-20,p.y-41,40,45):core(p)
@@ -388,7 +393,7 @@ export function simulateShots(g:Game,dt:number){
       for(const pl of g.list){
         if(!pl.active||pl.oneWay||pl.kind==='veil'||q.kind==='flame'&&pl.kind==='floor')continue
         if(q.x<pl.x||q.y<pl.y||q.x>pl.x+pl.w||q.y>pl.y+pl.h)continue
-        q.life=0;g.burst(q.x,q.y,q.color,5,66,'star');break
+        scatter(g,q,'wall');break
       }
     }
   }

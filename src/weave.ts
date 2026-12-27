@@ -9,6 +9,7 @@ import {sign,sq,sat,box,hit,clamp,TAU,lerp} from './math.ts'
 import {HERO_HEIGHT,standing} from './physics.ts'
 import {atk,artPower,mpMax,has} from './catalog.ts'
 import {hurtMob} from './combat.ts'
+import {scatter} from './splinters.ts'
 
 export interface Stitch {x:number;y:number;face:number;created:number;floor:Platform}
 export interface ThreadCut {x0:number;y0:number;x1:number;y1:number;age:number;direction:number}
@@ -163,8 +164,7 @@ export function squallStep(g:Game,dt:number){
   for(const q of g.shots){
     if(q.fromHero||q.life<=0||q.delay>0||q.kind==='anchor')continue
     if(sq(q.x-p.x)+sq(q.y-p.y+18)<sq(47+q.radius)){
-      q.life=0
-      g.burst(q.x,q.y,'#a7ffef',6,93,'star')
+      scatter(g,q,'gust')
       g.sound('block',q.x,.44,1.25)
     }
   }
