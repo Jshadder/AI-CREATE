@@ -45,7 +45,7 @@ async function sheet(name:string):Promise<ArrayBuffer>{
   if(!data)throw Error(name)
   return unpack(data.startsWith('data:')?data.slice(data.indexOf(',')+1):data)
 }
-interface Voice {id:Music;movement:Movement;gain:GainNode;source:AudioBufferSourceNode;offset:number;start:number}
+interface Voice {id:Music;listening:boolean;movement:Movement;gain:GainNode;source:AudioBufferSourceNode;offset:number;start:number}
 interface EffectsVoice { end:number;gain:GainNode;source:AudioBufferSourceNode;pan?:StereoPannerNode }
 export class AudioEngine {
   ctx?:AudioContext
@@ -58,7 +58,9 @@ export class AudioEngine {
   movement:Movement='full'
   current?:Voice
   pending?:Music
-  resetFor?:Music
+  private cue?:{id:Music;at:number}
+  listening=false
+  desk=new Map<Music,number>()
   errors=new Set<Music>()
   memory=new Map<Music,AudioBuffer>()
   promises=new Map<Music,Promise<AudioBuffer>>()
@@ -156,7 +158,10 @@ export class AudioEngine {
   elapsed(){return this.current?this.offset(this.current):0}
   fade(v:Voice,duration:number) {
     const now=this.ctx!.currentTime
-    if(v.movement==='full')this.position.set(v.id,this.offset(v))
+    if(v.movement==='full'){
+      const memory=v.listening?this.desk:this.position
+      memory.set(v.id,this.offset(v))
+    }
     const f=v.gain.gain
     f.cancelScheduledValues(now);f.setValueAtTime(f.value,now)
     f.linearRampToValueAtTime(0,now+duration)
@@ -164,7 +169,9 @@ export class AudioEngine {
     v.source.onended=()=>{v.source.disconnect();v.gain.disconnect()}
     if(v===this.current)this.current=undefined
   }
-  request(id:Music,dim=1,paused=false,movement:Movement='full'){
+  request(id:Music,dim=1,paused=false,movement:Movement='full',listening=false){
+    this.listening=listening
+    if(!listening||this.cue?.id!==id)this.cue=undefined
     this.movement=id==='promise'||id==='solitude'?movement:'full'
     this.dim=dim
     if(this.paused!==paused){
@@ -173,12 +180,21 @@ export class AudioEngine {
     }
     this.desired=id;this.mix()
     if(!this.started||this.paused||!this.ctx||!this.settings.vol||!this.settings.music)return
-    if((this.current?.id!==id||this.current.movement!==this.movement)&&this.pending!==id&&!this.errors.has(id))this.switchTheme(id)
+    if((this.current?.id!==id||this.current.movement!==this.movement||this.current.listening!==listening||this.cue)&&this.pending!==id&&!this.errors.has(id))this.switchTheme(id)
   }
-  restart(id:Music) {
-    this.desired=id;this.movement='full';this.resetFor=id
+  // Auditioning a different movement never rewinds the campaign. While
+  // decompressing the track, the most recent requested offset wins.
+  listenAt(id:Music,at:number){
+    const end=region(id)[1]
+    this.desired=id;this.movement='full';this.listening=true;this.paused=false
+    this.cue={id,at:clamp(at,0,end-.055)}
     this.wake()
-    if(this.pending!==id)this.switchTheme(id)
+    this.request(id,1,false,'full',true)
+  }
+  listenTime(id:Music){
+    if(this.cue?.id===id)return this.cue.at
+    if(this.current?.listening&&this.current.id===id)return this.elapsed()
+    return this.desk.get(id)||0
   }
   async switchTheme(id:Music){
     if(!this.ctx||this.errors.has(id)||this.paused)return
@@ -198,7 +214,8 @@ export class AudioEngine {
     // the requested movement here so an instant skip stays in sync.
     const movement=this.movement
     const battle=isBattle(id)
-    const fade=fadeTime(old?.id,movement,id)
+    const listening=this.listening
+    const fade=listening||old?.listening?old?.id===id?.086:.32:fadeTime(old?.id,movement,id)
     if(old)this.fade(old,fade)
     const src=ctx.createBufferSource()
     src.buffer=decoded;src.loop=true
@@ -207,9 +224,9 @@ export class AudioEngine {
     const gain=ctx.createGain();src.connect(gain);gain.connect(this.musicbus!)
     gain.gain.setValueAtTime(.0001,now)
     gain.gain.linearRampToValueAtTime(1,now+(old?fade*.92:.32))
-    const offset=movement!=='full'?startAt(id,movement):id===this.resetFor||battle&&old||id==='dawn'&&old?0:(this.position.get(id)||0)
-    this.resetFor=undefined
-    this.current={id,movement,gain,source:src,offset,start:now}
+    const offset=listening?this.listenTime(id):movement!=='full'?startAt(id,movement):battle&&old||id==='dawn'&&old?0:(this.position.get(id)||0)
+    this.cue=undefined
+    this.current={id,movement,gain,source:src,offset,start:now,listening}
     src.start(now,offset)
   }
   mix(){

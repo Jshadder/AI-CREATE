@@ -8,9 +8,7 @@ import {fresh,ngPlus} from './save.ts'
 import {world} from './world.ts'
 import {overview} from './game.ts'
 import {prologue,endings,titleLatin,title} from './story.ts'
-import {score} from './audio.ts'
-import {loops} from './loops.ts'
-import type {Difficulty,Save,Music} from './model.ts'
+import type {Difficulty,Save} from './model.ts'
 import {remembered} from './recital.ts'
 import {layout} from './controls.ts'
 
@@ -233,51 +231,4 @@ export function confirmScreen(ui:Stage){
   }
   ui.foot('{ok} 确定    {back} 返回')
 }
-export function musicScreen(ui:Stage){
-  const {view:c,top:p,audio:a}=ui
-  const ids=Object.keys(score) as Music[],id=ids[p.index],v=score[id],duration=loops[id][1]
-  const position=a.current?.id===id?a.elapsed():a.position.get(id)||0
-  screenBase(c,v[2],.836)
-  header(c,'音乐室','THE MUSIC BOX',pad(p.index+1)+' / '+pad(ids.length))
-  panel(c,15,46,240,186,C.rim,.83)
-  backdrop(c,v[2],20,51,230,127)
-  rect(c,20,124,230,54,gradient(c,20,124,20,178,'#080e1e00','#050815dc'))
-  text(c,v[0],30,150,12.35,C.white,'left',198,1)
-  caps(c,v[1],30,166,6.07,C.gold,'left',1.2,198)
-  const playing=a.current?.id===id&&!p.full
-  const play=()=>{p.full=!p.full;ui.changed=true}
-  const x=34,y=205
-  if(playing){
-    rect(c,x-3,y-5,2,10,C.gold);rect(c,x+1,y-5,2,10,C.gold)
-  }else polygon(c,[x-3,y-5,x-3,y+5,x+4,y],C.gold)
-  ui.hit(23,189,21,31,play)
-  const tc=(t:number)=>pad(t/60)+':'+pad(t%60)
-  text(c,tc(position),49,204,7.81,C.vellum)
-  text(c,tc(duration),240,204,7.8,C.silver,'right')
-  fillMeter(c,82,203,121,3,position/duration,C.rim,C.gold,'#876939')
-  star(c,82+position/duration*121,204,3.43,C.white,.2)
-  ui.list(ids.length,play)
-  ui.onMore=()=>{p.full=false;a.restart(id)}
-  const rows=12,first=clamp(p.index-5,0,Math.max(0,ids.length-rows))
-  if(ids.length>rows){
-    rect(c,467,45,1.27,186,C.edge)
-    rect(c,467,45+186*first/ids.length,1.27,186*rows/ids.length,C.rim)
-  }
-  for(let i=first;i<Math.min(ids.length,first+rows);i++){
-    const y=52+(i-first)*15.63,h=i===p.index
-    if(h)current(c,270,y-7.33,194,14.8,ui.t)
-    text(c,pad(i+1),281,y,6.88,C.rim)
-    text(c,score[ids[i]][0],304,y,8.44,h?C.vellum:C.silver,'left',139)
-    if(h&&playing){
-      for(let j=0;j<5;j++){
-        const h=3+5*Math.sin(ui.t*10+j*3)**2
-        rect(c,444+j*2,y+3-h,1,h,C.gold)
-      }
-    }
-    ui.row(i,270,y-7.8,195,15.6,()=>{if(a.current?.id===ids[i])play();else p.full=false})
-  }
-  ui.onY=d=>{ui.select(mod(p.index+d,ids.length));p.full=false}
-  ui.onX=d=>{ui.settings.music=clamp(ui.settings.music+d*.05,0,1);ui.changePrefs()}
-  ui.foot('{more} 重播    {ok} '+(p.full?'播放':'暂停')+'    {back} 返回','{left} {right} 音乐  '+Math.round(ui.settings.music*100)+' %')
-}
-
+export {musicScreen} from './musicbox.ts'

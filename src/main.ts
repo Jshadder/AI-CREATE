@@ -19,6 +19,7 @@ import {studyScreen} from './studypaint.ts'
 import {training} from './mirrorpaint.ts'
 import {Touchpad} from './touch.ts'
 import {score} from './audio.ts'
+import {advanceRecord} from './musicbox.ts'
 import {world,rooms} from './world.ts'
 import {titleScreen,slotsScreen,newScreen,fileScreen,confirmScreen,musicScreen} from './front.ts'
 import {mapScreen,warpScreen} from './chart.ts'
@@ -51,7 +52,7 @@ function chooseMusic(ui:Stage){
     theme='promise';movement='window'
   }
   if(p.memory){theme='promise';movement=p.memory.movement}
-  if(p.view==='music'){theme=scores[p.index];movement='full'}
+  if(p.view==='music'){advanceRecord(ui);theme=scores[p.index];movement='full'}
   if(p.view==='tickets'){theme='solitude';movement='visitor'}
   if(p.watch){theme='solitude';movement=p.watch.movement}
   const dim=!g||p.watch||p.view==='play'||p.view==='credits'||p.view==='story'||p.view==='music'?1:p.view==='dialogue'||p.view==='get'?.74:p.view==='death'?.32:.57
@@ -59,7 +60,7 @@ function chooseMusic(ui:Stage){
     ui.musicCursor=p.index
     ui.trackAt=ui.t+.115
   }
-  if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full,movement)
+  if(p.view!=='music'||p.full||ui.t>=ui.trackAt)ui.audio.request(theme,dim,p.view==='music'&&p.full,movement,p.view==='music')
   const outdoor=!p.memory&&p.view!=='music'&&p.view!=='story'&&p.view!=='credits'&&p.view!=='recap'
   ui.audio.air?.request(ui.settings,outdoor?(p.watch?.g??g)?.room:undefined,!p.watch&&!!g?.p.swim,
     p.watch?p.watch.book?.25:.84:
