@@ -177,9 +177,29 @@ export function makeWave(name:string) {
     case 'unsew':rush(.9,1.61);wind(152,4520,.218,.24);glass(6,.49,.61);break
     case 'wind':wind(217,1830,.49,.39);wind(1404,513,.54,.13,.18);break
     case 'castsquall':wind(330,2871,.447,.52);swell(815,.613,.82);wind(2560,180,.85,.39,.16);break
-    case 'casttide':case 'casthymn':case 'castpetal':case 'castmirror':case 'castember':
-      rush(.89);swell(name==='castember'?478:1784,.53,.94);drop(678,1.27,.062)
-      if(name==='casthymn')gong(508,.686,.69)
+    case 'casttide':
+      wind(330,3811,.267,.61,0,.054)
+      wind(4100,640,.381,.46,.069,.035)
+      layer(432,153,.228,.122);drop(514,.89,.16)
+      break
+    case 'castpetal':
+      // Six papery transients follow the six staggered petals.
+      for(let j=0;j<6;j++){
+        wind(4760+random()*870,1130,.167,.27,j*.047,.003)
+        layer(1690+random()*660,641,.118,.053,j*.047,.004)
+      }
+      glass(7,.41,.37)
+      break
+    case 'castember':
+      rumble(.53,.82);wind(910,281,.384,.56);crumble(21,.81,.371,3210)
+      break
+    case 'casthymn':
+      for(let j=0;j<3;j++)gong(494-j*2,1.07,.9-j*.206,j*.134)
+      swell(456,.586,.57)
+      break
+    case 'castmirror':
+      glass(13,.54,.614);wind(3930,571,.391,.24)
+      for(let i=0;i<6;i++)layer(1910+random()*1900,398,.267,.049,i*.078,.019)
       break
     case 'shoot':default:rush(.63);layer(711,227,.21,.074);break
   }

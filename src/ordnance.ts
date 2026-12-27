@@ -1,3 +1,5 @@
+import {ariaSprite} from './aria.ts'
+import {paintedNote} from './songpaint.ts'
 import type {Shot,Particle} from './model.ts'
 import {heated as heat,breakable,span,heading,rotation,glyph,halfIndex} from './splinters.ts'
 import {type Ctx,images,glow,star,ring,polygon,ln,dot,diamond,snap} from './draw.ts'
@@ -137,6 +139,12 @@ export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
   }
   glow(c,0,0,r*3.54+4,col,echo?.93:.71)
   c.rotate(a)
+  const note=ariaSprite(q)
+  if(note>=0){
+    paintedNote(c,note,q,fine)
+    c.restore()
+    return
+  }
   if(fine&&frame&&frame!=='spool')wake(c,r,col,q)
   if(frame==='spool'||k==='ribbon')silk(c,r,col,q)
   if(!q.fromHero)halo(c,r,q.parryable,t,breakable(q))

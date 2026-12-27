@@ -3,6 +3,7 @@ import type { ObjectDef,Room } from './model.ts'
 import type { Ctx } from './draw.ts'
 import { R,rect,ln,line,dot,ring,star,stroke,ellipse,diamond,sprite,tile,icon,gradient,polygon,glow } from './draw.ts'
 import { W,H,lerp,smooth,mod,TAU,sat,clamp } from './math.ts'
+import {swallows} from './songpaint.ts'
 import {onPlate} from './weave.ts'
 
 export function airAndSilk(c:Ctx,g:Game,o:ObjectDef,t:number){
@@ -124,17 +125,7 @@ export function loopedShadow(c:Ctx,g:Game,t:number,cx:number,cy:number){
     ln(c,a.x0,a.y0-18,a.x1,a.y1-21,'#fffbdc',2.3)
     c.restore()
   }
-  if(g.windShield>0){
-    const x=p.x,y=p.y-19
-    c.save()
-    for(let i=0;i<5;i++){
-      const a=t*9+i*TAU/5
-      ring(c,x,y,49+i%3*3,'#a4fff8c2',1.15,a,a+.9)
-      ring(c,x,y,43+i%3*3,'#75eafca0',1,a+.32,a+.612)
-      star(c,x+Math.cos(a)*49,y+Math.sin(a)*49,3,'#faffea',a)
-    }
-    c.restore()
-  }
+  if(g.windShield>0)swallows(c,g,t)
   if(g.shear>0){
     const d=g.shearSign
     for(let j=0;j<21;j++){

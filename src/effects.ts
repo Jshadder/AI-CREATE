@@ -95,13 +95,13 @@ export class Effects {
     p.variant=variant;p.under=under;p.age=0
     this.fx.push(p)
   }
-  burst(x:number,y:number,color:string,n=10,speed=95,kind:FxKind='star',direction=-Math.PI/2,spread=TAU,gravity=115,size=2,life=.36){
+  burst(x:number,y:number,color:string,n=10,speed=95,kind:FxKind='star',direction=-Math.PI/2,spread=TAU,gravity=115,size=2,life=.36,under=false){
     const count=Math.round(n*this.settings.particles*(this.settings.light?.45:1))
     for(let i=0;i<count;i++){
       const a=direction+(rand()-.5)*spread
       const v=speed*(.28+rand()*.94)
       const l=life*(.5+rand()*.81)
-      this.particle(kind,x+rand()*3-1.5,y+rand()*4-2,color,size*(.5+rand()*.8),l,Math.cos(a)*v,Math.sin(a)*v,gravity,kind==='streak'?3:.88,a,(rand()-.5)*12,i%4)
+      this.particle(kind,x+rand()*3-1.5,y+rand()*4-2,color,size*(.5+rand()*.8),l,Math.cos(a)*v,Math.sin(a)*v,gravity,kind==='streak'?3:.88,a,(rand()-.5)*12,i%4,under)
     }
   }
   ring(x:number,y:number,color:string,size=23,life=.32,variant=0) {

@@ -7,6 +7,7 @@ import {bossFrames} from './bossFrames.ts'
 import {company} from './company.ts'
 const frames={...mainFrames,...gestures,...bestiary,...bossFrames,...company}
 import {pieces,type Engraving} from './engraving.ts'
+import {badges} from './aria.ts'
 import {entry} from './catalog.ts'
 export type Ctx = CanvasRenderingContext2D
 export type Paint = string|CanvasPattern|CanvasGradient
@@ -366,6 +367,12 @@ export function tile(c:Ctx,k:string,x:number,y:number,w:number,h:number,face=1,a
   c.restore()
 }
 export function icon(c:Ctx,id:string|number,x:number,y:number,size:number,alpha=1){
+  if(typeof id==='string'&&Object.hasOwn(badges,id)&&size>10){
+    const key='sigil'+badges[id as keyof typeof badges]
+    c.save();c.imageSmoothingEnabled=true
+    iconSprite(c,key,x,y,size*1.084,1,alpha)
+    c.restore();return
+  }
   const n=typeof id==='number'?id:entry(id).icon
   const f=frames['icon'+n]
   if(!f)return

@@ -159,7 +159,7 @@ export interface Settings extends ControlPrefs {
   minimap:boolean; damage:boolean; bar:boolean; fps:boolean; pauseBlur:boolean
   slow:number; texts:number; brightness:number; guide:boolean; light:boolean
 }
-export type FxKind='half'|'scrap'|'dust'|'star'|'droplet'|'flash'|'streak'|'smoke'|'glint'|'flake'|'ember'|'line'|'ring'|'circle'|'chip'|'ceramic'|'splinter'|'note'|'petal'|'feather'|'wave'|'ray'|'glyph'|'shard'|'bubble'|'crack'|'slice'|'swipe'
+export type FxKind='seal'|'half'|'scrap'|'dust'|'star'|'droplet'|'flash'|'streak'|'smoke'|'glint'|'flake'|'ember'|'line'|'ring'|'circle'|'chip'|'ceramic'|'splinter'|'note'|'petal'|'feather'|'wave'|'ray'|'glyph'|'shard'|'bubble'|'crack'|'slice'|'swipe'
 export interface Particle extends Point {
   kind:FxKind; vx:number;vy:number;g:number; drag:number; age:number; life:number
   size:number; color:string; angle:number; spin:number; variant:number; under:boolean

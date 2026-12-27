@@ -37,10 +37,22 @@ export function torrent(c:Ctx,r:ZoneHit,k:Spire,u:number,t:number,fine:boolean){
   const rip=(k==='geyser'||k==='fire'||k==='storm')?.963+.037*Math.sin(t*33+mid):1
   const ww=w*rip
   const col=gradient(c,0,0,w,0,low+'39',low+'b6',hot+'b5',low+'ad',low+'39')
-  rect(c,0,-h,w,h,col)
-  draw(c,k,(w-ww)/2,-h,ww,h,.97,Math.round(x*26)%2===0)
+  if(r.player){
+    const rise=1-sat(u*5.8)
+    const fade=sat((1-u)*4.7)
+    const shape=ww*(1-.41*rise-.39*(1-fade))
+    glow(c,w*.5,-h*.37,w*.82,low,.88)
+    c.globalAlpha*=.57+.43*fade
+    c.translate(w*.5,0)
+    c.rotate(.062*Math.sin(t*26+x))
+    c.translate(-w*.5,0)
+    draw(c,k,(w-shape)/2,-h*(1-rise*.146),shape,h*(1-rise*.146),1,Math.floor(x)%2===0)
+  }else{
+    rect(c,0,-h,w,h,col)
+    draw(c,k,(w-ww)/2,-h,ww,h,.97,Math.round(x*26)%2===0)
+  }
   const flash=1-sat(u*3.24)
-  if(flash>0){
+  if(flash>0&&!r.player){
     c.save()
     c.globalAlpha*=flash*.63
     rect(c,0,-h,w,h,gradient(c,0,0,w,0,hot+'28',hot,hot+'31'));c.restore()
@@ -62,7 +74,8 @@ export function torrent(c:Ctx,r:ZoneHit,k:Spire,u:number,t:number,fine:boolean){
       }
     }
   }
-  const rim=r.player?'#ffe8ad':'#ffa393'
+  if(r.player){c.restore();return}
+  const rim='#ffa393'
   for(const edge of [.32,w-.32]){
     ln(c,edge,0,edge,-h,'#280c1fbd',1.43)
     ln(c,edge,0,edge,-h,rim,.66)

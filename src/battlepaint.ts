@@ -4,6 +4,7 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {waveBell,sing,kindle} from './songpaint.ts'
 import {missile,brokenMissile} from './ordnance.ts'
 import {torrent,maelstrom,redLine,spireFor} from './spires.ts'
 import {areaOmen} from './omens.ts'
@@ -37,6 +38,7 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         }
         break
       }
+      case 'seal':sing(c,f,u,g.settings.light);break
       case 'feather':{
         // Both ruby hinges follow the take-off impulse. The stroke stays in
         // the air after the acrobat leaves it, even if she cancels to a dash.
@@ -112,8 +114,19 @@ export function particles(c:Ctx,g:Game,under:boolean) {
         dot(c,x,y,s*.85,col);rect(c,x+s*.5,y-6,1,6,col);line(c,x+s,y-6,x+s+3,y-5,col);break
       }
       case 'petal':case 'flake':{
-        ellipse(c,x,y,s,s*.51,col,a)
-        ellipse(c,x+1,y,s*.7,s*.22,'#ffdfd5',a-.24);break
+        const h=s*(.12+.55*Math.abs(Math.sin(a+f.variant)))
+        c.save();c.translate(x,y);c.rotate(a)
+        c.fillStyle=col;c.beginPath();c.moveTo(-s,0)
+        c.quadraticCurveTo(s*.42,-1.5*h,s,-h*.26)
+        c.lineTo(s*.53,-.02*h);c.lineTo(s*.99,h*.31)
+        c.quadraticCurveTo(s*.42,1.39*h,-s,0);c.fill()
+        ln(c,-s*.78,0,s*.35,-.17*h,'#fff5e3',.54);c.restore();break
+      }
+      case 'ember':{
+        const q=sat(1-u*.87),dx=-f.vx*.054,dy=-f.vy*.056
+        ln(c,x,y,x+dx,y+dy,'#ea571e',s*q)
+        ln(c,x,y,x+dx*.47,y+dy*.47,'#fff5a0',s*.6*q)
+        break
       }
       case 'bubble':case 'circle':ring(c,x,y,s*(.6+.4*u),col,.9);rect(c,x-1,y-1,1,1,'#fffee7');break
       case 'glyph':{
@@ -155,6 +168,11 @@ function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
       star(c,px,y+7,5,'#ffefbf')
     }
   }
+  if(k==='fire'&&r.player){
+    kindle(c,r,fine,t)
+    if(r.age<r.delay)return
+  }
+  if(k==='hymn'&&r.player){waveBell(c,r,fine);return}
   if(r.age<r.delay){ if(!slash)areaOmen(c,r,t);return }
   const art=spireFor(r,k)
   if(art){torrent(c,r,art,u,t,fine);return}
@@ -297,7 +315,7 @@ export function castArea(c:Ctx,g:Game,t:number,behind:boolean) {
     // Broad curtains of fire and ink lie behind the protagonist even while
     // live. Their bright borders still show through the space around her.
     const k=r.kind.endsWith('!')?r.kind.slice(0,-1):r.kind
-    const backdrop=k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
+    const backdrop=k==='hymn'||k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
     if(r.life>0&&(backdrop||r.age<r.delay)===behind)zone(c,r,t,!g.settings.light)
   }
   if(!behind)for(const q of g.shots)if(q.life>0)missile(c,q,t,!g.settings.light&&g.settings.particles>.34)

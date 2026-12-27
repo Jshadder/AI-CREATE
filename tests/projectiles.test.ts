@@ -80,3 +80,33 @@ test('Wind shield, delayed shots and low detail preserve the combat rules',()=>{
     assert.equal(page.life,0);assert.equal(g.fx.length,0)
   }
 })
+
+import {cast} from '../src/combat.ts'
+import {ariaSprite,badges} from '../src/aria.ts'
+import {company} from '../src/company.ts'
+import {arts,cost} from '../src/catalog.ts'
+import type {Art} from '../src/model.ts'
+test('Six distinct spell emblems follow the player, without borrowing enemy return effects or RNG',()=>{
+  const seen=new Set<number>()
+  for(const key of Object.keys(arts) as Art[]){
+    const g=field()
+    g.s.art=key
+    const mp=g.p.mp,seed=g.s.seed
+    cast(g)
+    const f=g.fx.find(p=>p.kind==='seal')!
+    seen.add(f.variant)
+    assert.equal(f.variant,badges[key])
+    assert.ok(company['sigil'+f.variant])
+    assert.ok(f.under)
+    assert.ok(layeredEffects.includes('cast'+key))
+    assert.equal(g.p.mp,mp-cost(g.s))
+    assert.equal(g.p.spellCD,arts[key].cd)
+    assert.equal(g.s.seed,seed)
+    for(const q of g.shots){
+      assert.ok(company['aria'+ariaSprite(q)],key)
+      assert.equal(ariaSprite({...q,fromHero:false}),-1)
+      assert.equal(ariaSprite({...q,reflected:q.kind}),-1)
+    }
+  }
+  assert.equal(seen.size,6)
+})

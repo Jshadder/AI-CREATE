@@ -1,3 +1,4 @@
+import {chordHit,invocation} from './aria.ts'
 import {breakable,scatter} from './splinters.ts'
 import {answer} from './companion.ts'
 import {leaveRemains,surface} from './remains.ts'
@@ -212,8 +213,7 @@ export function cast(g:Game){
   p.mp-=cost(s);p.regen=0;p.spell=.25;p.spellCD=c.cd
   const power=artPower(s)
   const x=p.x+p.face*17,y=p.y-23
-  g.ring(x,y,c.color,24,.32)
-  g.burst(x,y,c.color,8,101,'glint',0,TAU,-40,2,.37)
+  invocation(g,a,x,y,c.color)
   g.sound('cast'+a,x);g.vibrate(.29,64)
   if(!p.grounded)p.vy=Math.min(47,p.vy)
   const nearest=g.nearest(x,y,265,p.face)
@@ -370,7 +370,13 @@ export function simulateShots(g:Game,dt:number){
     q.x+=q.vx*dt;q.y+=(q.vy+Math.cos(q.age*7)*q.wave)*dt
     if(q.trail<=0&&g.settings.particles>.18){
       q.trail=q.fromHero?.024:.056
-      g.particle(q.kind==='leaf'?'petal':'glint',q.x,q.y,q.color,q.radius*.43,.195,-q.vx*.17,-q.vy*.17,0,1.6,q.spin,6)
+      if(q.fromHero&&q.kind==='tide'){
+        const d=Math.sin(q.age*29)
+        g.particle('bubble',q.x-q.vx*.042,q.y+d*11-q.vy*.042,'#b0fffc',1.61+d*.44,.216,-q.vx*.052,d*16,-90)
+      }else if(q.fromHero&&q.kind==='leaf'){
+        g.particle('petal',q.x,q.y,q.color,1.86,.195,-q.vx*.11,-q.vy*.11,86,.94,q.spin,14)
+        q.trail=.042
+      }else g.particle('glint',q.x,q.y,q.color,q.radius*.43,.195,-q.vx*.17,-q.vy*.17,0,1.6,q.spin,6)
     }
     const rr=q.radius
     const b=box(q.x-rr,q.y-rr,rr*2,rr*2)
@@ -383,7 +389,7 @@ export function simulateShots(g:Game,dt:number){
       for(const m of g.mobs){
         if(m.dead||q.hit.has(m.id)||!hit(hull(m),b))continue
         q.hit.add(m.id)
-        hurtMob(g,m,q.dmg,sign(q.vx),q.kind==='reflect'?'reflect':'art',q.kind==='reflect',false,q.x,q.y)
+        if(hurtMob(g,m,q.dmg,sign(q.vx),q.kind==='reflect'?'reflect':'art',q.kind==='reflect',false,q.x,q.y))chordHit(g,q,q.x,q.y)
         if(--q.pierce<=0){
           if(q.reflected)scatter(g,q,'return')
           else q.life=0
@@ -413,7 +419,7 @@ export function simulateShots(g:Game,dt:number){
         g.sound('burst',r.x+r.w*.5,.49,1+r.w*.002)
         g.shake(1.04)
       }
-      if(r.kind==='hymn')g.ring(r.x+r.w*.5,r.y+r.h*.5,r.color,r.w*.5,.39)
+      if(r.kind==='hymn')g.burst(r.x+r.w*.5,r.y+r.h*.5,r.color,4,124,'note',-1.57,TAU,-16,1.92,.38,true)
       if(r.player){
         for(const m of g.mobs)if(!m.dead&&hit(hull(m),r)){
           const ok=hurtMob(g,m,r.dmg,sign(m.x-p.x),'art')
