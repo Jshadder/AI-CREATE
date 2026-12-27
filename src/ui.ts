@@ -9,7 +9,7 @@ import type {Recital} from './recital.ts'
 import {Game,overview} from './game.ts'
 import {world,rooms,coords,worldCell,widthInCells,heightInCells} from './world.ts'
 import {AudioEngine} from './audio.ts'
-import type { Save,Music,Settings,Difficulty,Line,Command,Room,Gear } from './model.ts'
+import type { Save,Music,Settings,Difficulty,Line,BossKind,Command,Room,Gear } from './model.ts'
 import type { Ctx } from './draw.ts'
 import {W,H,clamp,sat,mod,inside,box} from './math.ts'
 import type { Rect } from './math.ts'
@@ -37,6 +37,7 @@ export class Page {
   key=''
   lines:Line[]=[]
   memory?:Memory
+  guardian?:BossKind
   deviceTest?:PadCheck
   rehearsal?:Rehearsal
   brass?:BrassHall
@@ -447,7 +448,7 @@ export class Stage {
   finish(){
     const p=this.top
     this.pop()
-    if(p.memory)return
+    if(p.memory||p.guardian)return
     if(p.then)this.g.after(p.then)
     this.command()
   }

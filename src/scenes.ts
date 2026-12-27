@@ -1,4 +1,5 @@
 import type { Stage } from './ui.ts'
+import {openingPlate,plateFor} from './overture.ts'
 import {cue,reveal,reader,leaf,pageTitle} from './pages.ts'
 import {jewel,corners,fillet,glint,rosette} from './bookwork.ts'
 import { C,text,brush,wrap,paragraph,rule,key,keyWidth,keyText,promptText,panel,portrait,header,screenBase,caps,corner,current,chip,embers,pointer } from './letter.ts'
@@ -91,8 +92,10 @@ export function dialogue(ui:Stage) {
   const face=line.face||'',paper=face==='paper'||face==='sign'
   const [n,done]=cue(ui,line.text,paper?36:33,.047)
   const art=line.art||p.memory?.art
-  const illustrated=!!art
-  if(art&&images[art]){
+  const ill=plateFor(ui)
+  const illustrated=!!art||!!ill
+  if(ill)openingPlate(ui,ill)
+  else if(art&&images[art]){
     // The two faces straddle the waterline in this picture.
     const offset=p.cache.hide?0:art==='pledge'?-12:art==='twoHands'?-9:0
     backdrop(c,art,0,offset,W,H)

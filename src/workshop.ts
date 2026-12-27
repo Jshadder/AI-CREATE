@@ -1,3 +1,4 @@
+import {encounter} from './overture.ts'
 import {requestPage,almanac} from './logpaint.ts'
 import {emblems} from './logbook.ts'
 import {readWatch} from './nightwatch.ts'
@@ -229,6 +230,7 @@ export function codex(ui:Stage){
   glow(c,266,119,46,m.color,.22)
   specimen(c,k,rotatePose(k,choice,p.age),266,121+(m.fly?Math.sin(ui.t*3)*2:0),87,71)
   fillet(c,217,80,98,82);corners(c,'sea',217,80,98,82,14)
+  if(isBoss(k))encounter(ui,k)
   brush(c,m.name,323,90,12.98,m.color,'left',130,.23)
   text(c,zones[room.zone].name,324,108,8.12,C.silver)
   rule(c,323,117,127,C.edge)
