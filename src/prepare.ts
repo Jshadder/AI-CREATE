@@ -1,4 +1,5 @@
 import type { Room } from './model.ts'
+import {scarfAnchors} from './cels.ts'
 import {images,installPose,hasPose} from './draw.ts'
 import {isBoss} from './catalog.ts'
 import {makeRoomArt} from './terrain.ts'
@@ -110,7 +111,7 @@ export async function startStudio(){
         firstPoses()
         for(const r of waiting.values())prefetch(r)
         waiting.clear()
-        for(let i=0;i<96;i++)castQueue.set('hero'+i,.53)
+        for(let i=0;i<scarfAnchors.length;i++)castQueue.set('hero'+i,.53)
         paintNext()
       }
     }

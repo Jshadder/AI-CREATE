@@ -8,6 +8,9 @@ export const sip={
   end:.464
 } as const
 
+// A single, interruptible pocket-watch gesture with a quiet reply.
+export const listen={after:6.4,tap:1.428,end:2.75} as const
+
 // Measured as a fraction of the action, including attack speed modifiers.
 // Falling attacks are active on the press, as long as the player is in air.
 export function strikeStart(kind:string) {

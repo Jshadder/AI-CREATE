@@ -1,7 +1,7 @@
 import type { Ctx } from './draw.ts'
 import { canvas, figure, snap, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef, Mob, Hero, BossKind, Species } from './model.ts'
-import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign,smooth } from './math.ts'
+import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign,smooth,ease } from './math.ts'
 import { zones, entry, weapons, monsters, has, mpMax, hpMax } from './catalog.ts'
 import { floorAt } from './physics.ts'
 import type { Game } from './game.ts'
@@ -14,6 +14,8 @@ import {bestiary} from './bestiary.ts'
 import {ribbons} from './ribbon.ts'
 
 import {heroFrame} from './cels.ts'
+import {listen} from './timing.ts'
+import {beat} from './companion.ts'
 import {gleamBlade} from './blade.ts'
 import {swordWind} from './swordwind.ts'
 export {heroFrame} from './cels.ts'
@@ -106,6 +108,19 @@ export function avatar(c:Ctx,g:Game,time:number) {
   if(p.hurt>.06)sprite(c,key,x,y,dir,1,'#fff4e3',g.settings.flash*.92)
   swordWind(c,g,n,x,y)
   gleamBlade(c,g,n,x,y,dir,time)
+  if(p.pose==='listen'&&!g.settings.light&&n>=114&&n<=116){
+    const xx=x+dir*(n===116?4.26:11.45),yy=y-(n===116?38:34.3)
+    glow(c,xx,yy,8.42,'#ffc262',.48)
+    if(n===114)star(c,xx,yy,1.72,'#fff4be',time*4)
+    for(let i=0;i<=(g.s.flags.safeHarbor?1:0);i++){
+      const u=(p.age-listen.tap-i*beat)/.32
+      if(u<0||u>1)continue
+      c.save();c.globalAlpha=.85*(1-u)
+      ring(c,xx,yy,2+9*ease(u),i?'#ff9ea2':'#ffebae',.65)
+      star(c,xx,yy,3.18,'#fff5c8',u)
+      c.restore()
+    }
+  }
   if(p.parry>0){
     const center=x+dir*4,a=dir===1?0:Math.PI
     ring(c,center,y-24,20,'#ffeb9c',1.6,a-1.22,a+1.22)

@@ -3,6 +3,10 @@
 const run=require('./study.cjs')
 const fs=require('node:fs')
 const cases=[
+  ['walk',[2,10,17,24,31,38,45,52,59,66,73,80,87,94,102]],
+  ['turn',[35,36,37,38,39,40,41,43,45,46,47,48,49,51,57]],
+  ['stop',[39,40,41,42,43,44,45,46,48,50,51,52,53,56,59]],
+  ['listen',[747,780,792,811,832,874,902,928,950,960,981,1011,1052,1075,1116]],
   ['jump',[1,8,14,22,29,40,46,54,58,69,76,84,92,100,111]],
   ['run',[4,8,13,19,25,31,36,42,48,54,61,67,74,81,92]],
   ['guard',[1,3,6,9,11,14,17,20,22,26]],
@@ -26,11 +30,18 @@ run(async({at,dir,width})=>{
       window.frameSize=frameSize
       const {Key}=__dv
       begin('breakwater',123,222,mode==='heal'?28:100,{flags:{drift:true,wing:true,plunge:true,chime:true,thread:true,opened:true}})
+      const pad={id:'Gamepad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[pad],configurable:true})
+      if(mode==='listen'){
+        g.s.flags.safeHarbor=g.s.flags.twin=true
+        g.s.inventory.push('moon')
+      }
       if(mode==='great'||mode==='needle'){
         g.s.weapon=mode==='great'?'dirge':'needle'
         g.s.inventory.push(g.s.weapon)
       }
       advance(26)
+      if(mode==='walk')pad.axes[0]=.32
       const pixels=document.createElement('canvas')
       const cols=5,w=Number(window.frameSize)||248,h=mode==='upper'?274:216
       pixels.width=w*cols;pixels.height=h*Math.ceil(frames.length/cols)
@@ -51,7 +62,10 @@ run(async({at,dir,width})=>{
         log.push([p.pose,p.age,p.x,p.y,p.hp,p.mp])
       }
       for(let i=1;i<=frames[frames.length-1];i++){
-        const bits=mode==='run'?(i<68?Key.right:Key.left):
+        const bits=mode==='walk'||mode==='listen'?0:
+          mode==='turn'?(i<38?Key.right:Key.left):
+          mode==='stop'?(i<40?Key.right:0):
+          mode==='run'?(i<68?Key.right:Key.left):
           mode==='jump'?Key.jump:
           mode==='dash'?i<7?Key.dash:0:
           mode==='guard'?i<7?Key.parry:0:
@@ -62,7 +76,7 @@ run(async({at,dir,width})=>{
           mode==='upper'?Key.up|Key.attack:
           mode==='low'?Key.down|(i>6?Key.attack:0):Key.attack
         u.pad.touch(bits)
-        a.advance(1/120,frames.includes(i)||i%4===0)
+        a.advance(1/120,frames.includes(i)||i%4===0&&i>=frames[0]-38)
         if(frames.includes(i))draw()
       }
       u.pad.touch(0)

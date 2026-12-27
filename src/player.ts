@@ -1,3 +1,4 @@
+import {groundPose,stride} from './gait.ts'
 import {footing} from './acoustics.ts'
 import {sip,beatStart} from './timing.ts'
 import {onTime,harmonise} from './cadence.ts'
@@ -158,8 +159,8 @@ function hookStep(g:Game,dt:number){
   const r=move(p,g.list,dt,{skipSoft:true})
   if(r.wall||r.roof||r.impact){p.hook=null;p.vx=0;p.vy=0;p.hookCD=.15}
 }
-function updatePose(p:Hero,axis:number,dt:number) {
-  const old=p.pose
+function updatePose(g:Game,axis:number,dt:number) {
+  const p=g.p,old=p.pose
   let name='stand'
   if(p.hp<=0)name='dead'
   else if(p.hurt>0)name='hurt'
@@ -173,14 +174,10 @@ function updatePose(p:Hero,axis:number,dt:number) {
   else if(!p.grounded)name=p.vy<-70?'jump':p.vy>90?'falling':'hang'
   else if((old==='dive'||old==='slam')&&p.attackCD>0&&p.land>0)name='slam'
   else if(p.crouch)name='crouch'
-  else if(Math.abs(p.vx)>16&&axis)name='run'
-  else if(p.land>0)name='land'
-  else if(p.chainTime>0||p.streak>0)name='ready'
-  else if(p.idleLook<-.18)name='look'
+  else name=groundPose(g,axis,dt)
   p.pose=name;p.age=old===name?p.age+dt:0
   if(p.swing&&name===p.swing.kind)p.age=p.swing.t/p.swing.duration
-  if(name==='run')p.run=(p.run+dt*Math.min(1.22,Math.abs(p.vx)/RUN+.055)*2.86)%1
-  else if(name!=='dash')p.run=0
+  stride(g,p,old,dt)
   p.idle=name==='stand'?p.idle+dt:0
 }
 export function simulateHero(g:Game,f:Frame,dt:number) {
@@ -277,7 +274,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     }
   }
   if(p.hook){
-    hookStep(g,dt);updatePose(p,axis,dt);return
+    hookStep(g,dt);updatePose(g,axis,dt);return
   }
   if(p.dash>0) {
     if(p.jumpBuffer>0&&p.grounded&&p.dash<.1&&!p.wasVeil){
@@ -335,11 +332,6 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     const reversing=p.vx*target<0
     const a=p.grounded?(reversing?3910:axis?2620:3270):(reversing?2160:axis?1540:1180)
     p.vx=approach(p.vx,target,dt*a)
-    if(axis&&p.grounded&&p.foot<=0&&Math.abs(p.vx)>118&&!p.swing){
-      p.foot=.174
-      g.dust(p.x-p.face*6,p.y,2,29,-p.face)
-      g.sound('step.'+footing(g.room.zone,p.floor),p.x,.28,.93+Math.random()*.14)
-    }
     p.idleLook=!axis&&p.grounded&&!p.swing&&!p.parry&&p.aimY?p.idleLook*p.aimY<0?0:p.idleLook+p.aimY*dt:0
     if(p.swing&&p.swing.kind==='dive'&&p.dive<=0)p.swing=null
     applyGravity(p,dt,heldJump||p.hookCD>0||p.breach>0)
@@ -383,6 +375,6 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
       g.sound('fish',p.x,.46)
     }
   }
-  updatePose(p,axis,dt)
+  updatePose(g,axis,dt)
 }
 
