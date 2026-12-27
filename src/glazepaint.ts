@@ -1,3 +1,5 @@
+import {part} from './clockwork.ts'
+import {surf} from './current.ts'
 import {water} from './tide.ts'
 import type {Game} from './game.ts'
 import type {Ctx} from './draw.ts'
@@ -7,27 +9,25 @@ import {R,rect,ln,line,glow,ring,ellipse,diamond,dot,sprite,icon,clipRect,stroke
 
 export function carpGate(c:Ctx,s:Platform,t:number){
   const {x,y,w,h}=s
-  const n=Math.floor(Math.max(w,h)/10),cx=x+w*.5,cy=y+h*.5
-  rect(c,x,y,w,h,'#080d29')
-  rect(c,x+2,y+2,w-4,h-4,'#182858')
-  for(let i=0;i<n;i++){
-    const xx=h>w?cx:x+(i+.5)*w/n,yy=h>w?y+(i+.5)*h/n:cy
-    const d=mod(i+t*4,7)
-    diamond(c,xx,yy,d<1?6:4,d<1?'#fff0a8':'#c94735','#ffb64d',1)
-    line(c,xx-3,yy,xx,yy+3,'#ffdcc1')
-  }
-  for(const d of [-1,1]){
-    if(h>w){
-      line(c,cx+d*(w/2-2),y,cx+d*(w/2-2),y+h,'#ffd18c')
-      line(c,cx+d*(w/2-4),y,cx+d*(w/2-4),y+h,'#d8733c')
-    }else{
-      line(c,x,cy+d*(h/2-2),x+w,cy+d*(h/2-2),'#ffd18c')
-      line(c,x,cy+d*(h/2-4),x+w,cy+d*(h/2-4),'#d8733c')
+  const X=x+w*.5,Y=y+h*.5,a=.5+.5*Math.sin(3.85*t)
+  if(h>w){
+    const door=w*2.57,d=(h-door)*.5,n=Math.max(1,Math.round(d/64))
+    for(let j=0;j<n;j++){
+      const h=d/n
+      part(c,'ceramic',x,y+h*j,w,h+.32)
+      part(c,'ceramic',x,Y+door*.5+h*j,w,h+.32)
     }
+    part(c,'carpGate',x-4,Y-door*.5,w+8,door+.38)
+    glow(c,X,Y,29,'#ff6e31',.23+.22*a)
+    for(const k of [-1,1]){
+      star(c,X,Y+k*(door*.45),1.82+1.08*a,'#ffc766',k*t)
+    }
+  }else{
+    part(c,'hatch',x,y,w,h+1.6)
+    part(c,'badge',X-15,Y-15,30,30)
+    glow(c,X,Y,26,'#ff741d',.21+.19*a)
+    star(c,X,Y-14,3.71,'#ffe9b0',t)
   }
-  glow(c,cx,cy,32,'#ff8a24',.37+.1*Math.sin(t*6))
-  diamond(c,cx,cy,19,'#090d20','#fff6ec',1)
-  icon(c,68,cx,cy,21)
 }
 export function pools(c:Ctx,g:Game,t:number,cx:number,cy:number){
   if(!g.room.pools)return
@@ -57,13 +57,7 @@ export function pools(c:Ctx,g:Game,t:number,cx:number,cy:number){
         rect(c,xx-1,yy-1,1,1,'#e9ffff')
       }else rect(c,xx,yy,1,2,'#68daf5c9')
     }
-    for(let i=0;i<w;i+=3){
-      const q=R(1.46*Math.sin(t*3+i*.095)+1.11*Math.sin(t*4.32-i*.15))
-      rect(c,x+i,y-3+q,3,5,'#40dfee')
-      rect(c,x+i,y-3+q,3,1,'#ecffff')
-      if(Math.cos(t*3+i*.09)>.46)rect(c,x+i,y+3+q,3,1,'#99ffff')
-      if(q===-2)rect(c,x+i,y-4+q,3,3,'#baffff')
-    }
+    surf(c,g,3,t,cx,x,y,w,h)
     for(let j=0;j<2;j++){
       const sx=j?x+w-1:x
       for(let i=0;i<h;i+=24){
@@ -118,40 +112,12 @@ export function paintFish(c:Ctx,g:Game,t:number){
 
 export function porcelain(c:Ctx,x:number,y:number,t:number,font:boolean){
   // A little cobalt bowl on a fluted pedestal in the atelier and refectory.
-  const gold='#dda85a',blue='#285787',shadow='#101737',light='#cae8ea'
-  const bowl=y-(font?19:7)
+  const rim=y-(font?27:24)
   c.save()
-  ellipse(c,x,y,17,2,'#070619d4')
+  ellipse(c,x,y,19,2,'#070619d4')
+  part(c,'basin',x-(font?22:15),rim-2,font?44:30,y-rim+2)
   if(font){
-    rect(c,x-6,bowl,12,y-bowl-2,shadow)
-    for(let i=0;i<3;i++){
-      const dx=x-4+i*3
-      rect(c,dx,bowl,2,y-bowl-2,blue);rect(c,dx,bowl,1,y-bowl-2,'#5990b4')
-    }
-  }
-  rect(c,x-10,y-4,21,4,shadow);rect(c,x-9,y-4,19,1,gold)
-  const height=font?9:23
-  for(let q=0;q<=height;q++){
-    const u=q/height
-    const half=R(font?Math.sqrt(1-(u-.15)**2)*16:8+5*Math.sin(u*Math.PI)-2*u)
-    const yy=bowl-height+q
-    rect(c,x-half-1,yy,half*2+3,1,shadow)
-    rect(c,x-half,yy,half*2+1,1,'#567aa3')
-    rect(c,x-half+1,yy,half*1.44,1,'#a1bfcc')
-    rect(c,x-half+2,yy,Math.max(1,half*.39),1,light)
-    if(q===2||q===height-1)rect(c,x-half,yy,half*2+1,1,blue)
-  }
-  for(let j=-1;j<=1;j++){
-    const X=x+j*8,Y=bowl-Math.floor(height*.5)
-    diamond(c,X,Y,font?2:4,blue,undefined,.76,1)
-    if(!font)diamond(c,X,Y,2,'#89afda')
-    rect(c,X,Y,1,1,gold)
-  }
-  const rim=bowl-height,r=font?17:9
-  ellipse(c,x,rim,r,3,gold)
-  ellipse(c,x,rim-1,r-1,2,font?'#97f3fb':shadow)
-  line(c,x-r+2,rim+1,x+r-2,rim+1,light)
-  if(font){
+    ellipse(c,x,rim,18,1.29,'#97f3fb')
     glow(c,x,rim-10,31,'#00e4ff',.38)
     for(let j=0;j<3;j++){
       const dx=x+(j-1)*9,amp=j===1?24:13

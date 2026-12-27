@@ -26,9 +26,16 @@ export function platforms(r:Room,s:Save,pulses:Record<string,number>={},time=0):
     return {...d,startX:d.x,startY:d.y,x:d.x+k*d.dx,y:d.y+k*d.dy,active:active(d,s,pulses),carryX:0,carryY:0,pressed:0}
   })
 }
+// Record a mechanism transition once, including activations between
+// platform ticks. The renderer can follow the same clock as collision.
+export function syncLock(p:Platform,s:Save,pulses:Record<string,number>,time:number){
+  const open=active(p,s,pulses)
+  if(open===p.active)return
+  p.active=open;p.switchedAt=time
+}
 export function updatePlatforms(list:Platform[],time:number,s:Save,pulses:Record<string,number>,b:Body,dt=DT) {
   for(const p of list){
-    if(p.key)p.active=active(p,s,pulses)
+    if(p.key)syncLock(p,s,pulses,time)
     if(p.period){
       const k=sweep(time,p.period,p.phase)
       const x=p.startX+k*p.dx,y=p.startY+k*p.dy

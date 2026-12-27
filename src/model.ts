@@ -54,6 +54,7 @@ export interface Platform extends Surface {
   startX:number; startY:number
   carryX:number; carryY:number
   pressed:number
+  switchedAt?:number
 }
 export interface Exit {
   x:number; y:number

@@ -29,6 +29,7 @@ export function dry(p:Hero){
 }
 function spray(g:Game,breach=false) {
   const p=g.p
+  g.ripple(p.x,p.y-9,breach?1.13:.8,p.vx*.09)
   g.sound('splash',p.x,.7,breach?1.15:.85)
   g.ring(p.x,p.y-9,'#99fffd',breach?32:25,.24)
   g.burst(p.x,p.y-9,'#abf6ff',13,124,'droplet',-1.57,3.94,299,2,.39)

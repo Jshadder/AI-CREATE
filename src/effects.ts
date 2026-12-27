@@ -15,6 +15,11 @@ export class Effects {
   trail:Afterimage[]=[]
   remains:Remains[]=[]
   contacts:Contact[]=[]
+  wakes:{x:number;y:number;age:number;power:number;direction:number}[]=[]
+  ripple(x:number,y:number,power=1,direction=0){
+    if(this.wakes.length>=5)this.wakes.shift()
+    this.wakes.push({x,y,age:0,power,direction})
+  }
   pops:Pop[]=[]
   sounds:AudioEvent[]=[]
   toasts:Msg[]=[]
@@ -29,6 +34,7 @@ export class Effects {
   private recycled: Particle[]=[]
   constructor(settings:Settings){this.settings=settings}
   clearEffects(){
+    this.wakes.length=0
     this.pops.length=0
     this.trail.length=0
     this.remains.length=0
@@ -122,6 +128,7 @@ export class Effects {
   updateFx(dt:number){
     this.screen.t=Math.max(0,this.screen.t-dt)
     this.red=Math.max(0,this.red-dt)
+    for(let j=this.wakes.length-1;j>=0;j--)if((this.wakes[j].age+=dt)>.76)this.wakes.splice(j,1)
     this.saveFlash=Math.max(0,this.saveFlash-dt)
     for(let i=this.pops.length-1;i>=0;i--){
       const p=this.pops[i]

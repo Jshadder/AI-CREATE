@@ -16,7 +16,7 @@ import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, en
 import { owns, gainReward, defaults, fresh } from './save.ts'
 import { Effects } from './effects.ts'
 import { hero, simulateHero, settle, bindInput } from './player.ts'
-import { active, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core } from './physics.ts'
+import { syncLock, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core } from './physics.ts'
 import { spawnMob, simulateMobs, state } from './foes.ts'
 import { hurtHero, simulateShots } from './combat.ts'
 import {homeward,meal,waterline} from './vows.ts'
@@ -312,7 +312,7 @@ export class Game extends Effects {
   }
   turnOn(k:string) {
     if(k)this.s.flags[k]=true
-    for(const p of this.list)if(p.key)p.active=active(p,this.s,this.pulses)
+    for(const p of this.list)if(p.key)syncLock(p,this.s,this.pulses,this.time)
     this.requestSave()
   }
   openSurface(s:Platform){
@@ -555,6 +555,7 @@ export class Game extends Effects {
     this.lockScore=null
     this.respawnTimer=.317
     this.rewindPoint={...p.groundSafe}
+    this.ripple(p.x,p.y-15,1.43,p.vx*.067)
     this.burst(p.x,p.y-11,zones[this.room.zone].light,17,128,'droplet',-1.5,2.58,242)
     this.sound('fall',p.x)
   }

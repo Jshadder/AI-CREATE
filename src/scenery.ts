@@ -1,3 +1,5 @@
+import {surf} from './current.ts'
+import {machine,conveyance,leash,part} from './clockwork.ts'
 import {names} from './names.ts'
 import type { Ctx } from './draw.ts'
 import { airAndSilk,footlights } from './loompaint.ts'
@@ -282,45 +284,13 @@ export function liveSurfaces(c:Ctx,g:Game,t:number,cx:number,cy:number) {
   for(const s of g.list){
     const {x,y,w,h}=s
     if(x+w<cx||x>cx+W||y+h+38<cy||y>cy+H)continue
-    if(!s.active) {
-      if(s.kind==='bridge'&&Math.sin(t*4)<0){
-        for(let i=3;i<w;i+=8)rect(c,x+i,y,2,1,'#99dbff83')
-      }
-      continue
-    }
-    if(s.kind==='lift'||s.kind==='crumb'||s.kind==='bridge'){
-      const weak=s.kind==='crumb',light=s.kind==='bridge'
-      const col=light?'#b7e8ff':weak?'#f5bad5':'#ffcf77'
-      const k=weak&&s.pressed>0?R(Math.sin(t*53)):0
-      c.save();c.translate(R(x),R(y+k))
-      if(light)c.globalAlpha=.79+.2*Math.sin(t*9)
-      if(s.kind==='lift'){
-        planking(c,'lift',0,0,w)
-        glow(c,w*.5,6,9,'#ffac32',.48+.11*Math.sin(t*6))
-        star(c,w*.5,6,2.78,'#ffffb8',t*.7)
-      }else{
-        polygon(c,[0,0,w,0,w-7,9,w*.63,9,w*.5,14,w*.36,9,7,9],p.edge,p.ink,1)
-        rect(c,0,0,w,2,col);rect(c,3,2,w-6,3,p.stone);rect(c,6,5,w-12,1,p.chip)
-        for(let j=6;j<w-4;j+=12){
-          if(weak)line(c,j,0,j-3,7,p.edge)
-          else diamond(c,j,4,2,col)
-        }
-      }
-      if(weak&&s.pressed>0||light){
-        for(let j=0;j<8;j++)rect(c,mod(t*13+j*33,w),5+mod(t*45+j*3,22),1,2,col)
-      }
+    if(machine(c,g,s,t)||!s.active)continue
+    if(s.kind==='lift'){
+      c.save();c.translate(snap(x),snap(y))
+      planking(c,'lift',0,0,w)
+      glow(c,w*.5,6,9,'#ffac32',.48+.11*Math.sin(t*6))
+      star(c,w*.5,6,2.78,'#ffffb8',t*.7)
       c.restore()
-    }
-    if(s.kind==='glass'){
-      rect(c,x,y,w,h,p.ink);rect(c,x,y,w,2,'#ffd67b');rect(c,x,y+2,w,h-4,p.stone)
-      for(let j=0;j<w-12;j+=23){
-        const a=x+j+8
-        line(c,a-3,y,a+2,y+5,'#ffd676');line(c,a+2,y+5,a-2,y+11,'#f5bd64')
-        line(c,a-2,y+11,a+3,y+16,'#ffb846');line(c,a,y+9,a+9,y+6,'#bb713e')
-      }
-      glow(c,x+w*.5,y+h*.5,25,'#ffba4b',.64)
-      diamond(c,x+w*.5,y+7,10,p.ink,'#ffd77b',1)
-      for(let j=0;j<2;j++){line(c,x+w*.5-4,y+3+j*4,x+w*.5,y+7+j*4,'#ffce69');line(c,x+w*.5,y+7+j*4,x+w*.5+4,y+3+j*4,'#ffce69')}
     }
     if(s.kind==='veil'){
       c.save();clipRect(c,x-16,y,w+32,h)
@@ -350,39 +320,6 @@ export function liveSurfaces(c:Ctx,g:Game,t:number,cx:number,cy:number) {
       c.restore()
     }
     if(s.breakable==='ram'){carpGate(c,s,t);continue}
-    if(s.kind==='door'||s.kind==='seal'||s.kind==='wall'){
-      const col=s.kind==='seal'?'#e1e6fb':s.kind==='wall'?p.chip:'#ffc974'
-      if(w>h){
-        rect(c,x,y,w,h,p.ink)
-        for(let j=0;j<w;j+=20){
-          rect(c,x+j,y+1,19,h-4,p.stone);tile(c,'objects10',x+j,y+3,16,16)
-        }
-        rect(c,x,y+h-3,w,2,col)
-      }else{
-        rect(c,x,y,w,h,p.ink)
-        if(s.kind==='wall'){
-          for(let i=0;i<h;i+=11){
-            rect(c,x+1,y+i,w-2,10,p.shade);rect(c,x+2,y+i,w-3,1,p.chip)
-            rect(c,x+3+(i%2)*9,y+i,1,10,p.ink)
-          }
-          line(c,x+w*.35,y+h-56,x+w*.6,y+h-38,p.rim);line(c,x+w*.6,y+h-38,x+w*.4,y+h-24,p.rim)
-          line(c,x+w*.4,y+h-24,x+w*.65,y+h-16,p.rim)
-          if(Math.sin(t*2.2)>.8)star(c,x+w*.4,y+h-24,3,'#ffecca')
-        }else{
-          for(let i=2;i<w;i+=5){
-            rect(c,x+i,y,3,h,p.stone);rect(c,x+i,y,1,h,i%2?p.metal:col)
-          }
-          for(let i=10;i<h;i+=28){
-            rect(c,x-2,y+i,w+4,7,p.ink);rect(c,x-1,y+i+1,w+2,1,col)
-            rect(c,x-1,y+i+3,w+2,2,p.metal);diamond(c,x+w*.5,y+i+3,3,col,p.ink)
-          }
-          diamond(c,x+w/2,y+h-44,14,p.edge,col,1,1.4)
-          if(s.kind==='seal')icon(c,'chime',x+w*.5,y+h-44,19)
-          else icon(c,13,x+w*.5,y+h-44,16)
-          glow(c,x+w*.5,y+h-44,24,col,.42)
-        }
-      }
-    }
   }
 }
 export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){
@@ -405,25 +342,21 @@ export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){
           }
         }
       }else{
-        rect(c,x,yy+hh-3,w,3,p.edge)
-        for(let j=0;j<w-4;j+=7){
-          const d=(j/7)%2===1?3:0
-          polygon(c,[x+j,yy+hh,x+j+3,yy+d,x+j+7,yy+hh],'#933656','#221229',.86)
-          line(c,x+j+1,yy+hh-3,x+j+3,yy+d,'#ff8192')
-          line(c,x+j+3,yy+d,x+j+3,yy+d+3,'#ffdab3')
+        const n=Math.ceil(w/44)
+        for(let i=0;i<n;i++){
+          const X=x+w*i/n
+          part(c,i%3===1?'briar':'rose',X-.42,y,w/n+1.1,b+.25)
+          const k=Math.sin(t*3.62+i*7.91)
+          if(k>.51){
+            const tip=X+w/n*.34
+            glow(c,tip,y+3,8,'#ff2956',k*.56)
+            star(c,tip,y+.91,2.83*k,'#ffc2b1',t*1.55)
+          }
         }
       }
       if(large)for(let j=0;j<w-18;j+=22)glow(c,x+j,y+b-7,21,'#eb466b',.32)
     }else if(h.kind==='magma'||h.kind==='tide'){
-      const fire=h.kind==='magma',color=fire?'#ff8125':g.room.zone==='deep'?'#f74e73':'#579aff'
-      rect(c,x,y,w,b,gradient(c,0,y,0,y+Math.max(8,b),fire?'#f75421':p.chip,fire?'#98203a':p.stone,fire?'#600d21':p.void))
-      for(let i=0;i<w;i+=4){
-        const dy=R(Math.sin(t*3+i*.08)+Math.cos(i*.14+t*.6))
-        rect(c,x+i,y+dy,4,1,fire?'#ffe09a':p.top)
-        rect(c,x+i,y+1+dy,4,2,color)
-        if(i%8===0)rect(c,x+i,y+7+dy*3,4,1,fire?'#ff6a21':p.rim)
-      }
-      for(let j=x+11;j<x+w;j+=37)glow(c,j,y+3,36,color,fire?.6:.22)
+      surf(c,g,h.kind==='magma'?2:g.room.zone==='deep'?1:0,t,cx,x,y,w,b)
     }else if(h.kind==='saw'||h.kind==='gear'||h.kind==='pendulum'){
       const X=x+w*.5,Y=y+b*.5
       const anchorX=h.x+h.w/2,anchorY=h.y+h.h/2
@@ -442,8 +375,12 @@ export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){
       c.restore()
     }else if(h.kind==='steam'||h.kind==='ray'){
       const fire=h.kind==='steam',col=fire?'#ff9d53':'#ff5f88'
-      rect(c,x-2,y+b-4,w+4,5,p.edge);rect(c,x-1,y+b-4,w+2,1,p.rim)
-      for(let j=2;j<w;j+=4)rect(c,x+j,y+b-4,2,3,p.ink)
+      if(fire)part(c,'vent',x-3,y+b-6,w+6,14)
+      else{
+        part(c,'emitter',x-3,y-12,w+6,34)
+        glow(c,x+w*.5,y+18,17,col,a.warn?.84:a.on?.97:.25)
+        diamond(c,x+w*.5,y+b-1,5.46,'#450d32','#f6707a',.68,.69)
+      }
       if(a.warn||a.on){
         const q=x+w*.5
         glow(c,q,y+b-6,30,col,.75)
@@ -555,27 +492,19 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
     if(kind==='lever'){
       const ok=s.flags[o.value!]
       glow(c,x,y-11,18,ok?'#8effd6':'#ff7140',.5)
-      sprite(c,'objects6',x,y,ok?-1:1,1)
+      if(['hotValve','coldValve','safeHarbor'].includes(o.value!)){
+        part(c,'crank',x-17,y-28,33,28)
+        const X=x-3.4,Y=y-18
+        glow(c,X,Y,9,ok?'#69ffb2':'#ff7030',.49)
+        star(c,X,Y,ok?2.71:1.86,ok?'#8effca':'#fff8a9',t+a*12)
+        if(ok){
+          ring(c,X,Y,10,'#83ffdfbb',.67)
+          diamond(c,X,Y,2.12,'#d8ffcc')
+        }
+      }else sprite(c,'objects6',x,y,ok?-1:1,1)
     }
     if(kind==='lift'){
-      const open=owns(s,o.require)
-      const k=o.style==='stairs'?'objects9':'objects8'
-      if(k==='objects8'){
-        for(let j=-1;j<=1;j+=2)for(let i=0;i<y-58;i+=4)rect(c,x+17*j,i,2,3,p.metal)
-      }
-      sprite(c,k,x,y,1,.91,undefined,.91)
-      if(!open){
-        rect(c,x-17,y-23,34,6,p.edge)
-        rect(c,x-16,y-22,32,1,p.metal)
-        icon(c,13,x,y-21,12)
-      }else{
-        const d=world[o.to!].gridY>g.room.gridY?1:-1
-        glow(c,x,y-29,23,'#edc885',.4)
-        for(let i=0;i<2;i++){
-          const yy=y-31+8*i+wave*2
-          line(c,x-5,yy,x,yy+4*d,'#fff5b8');line(c,x,yy+4*d,x+5,yy,'#fff5b8')
-        }
-      }
+      conveyance(c,g,o,t,cy)
     }
     if(kind==='save'||kind==='rest'){
       let lit=!!s.flags[id]||g.focus?.id===id
@@ -619,7 +548,7 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
     if(kind==='bell'){
       const lit=s.flags[o.value!]||g.pulses[o.value!]||a>0
       const color=o.style==='silver'?'#e4d8ff':'#ffd683'
-      for(let i=0;i<y-14;i+=4)rect(c,x-1,i,2,3,p.metal)
+      leash(c,x,Math.max(0,cy-5),y-17,2.96,.88)
       glow(c,x,y,lit?42:26,color,lit?.82:.4)
       c.save();c.translate(x,y-24);c.rotate(a*Math.sin(t*17)*.48)
       sprite(c,'objects3',0,41)
