@@ -11,7 +11,7 @@ import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from
 import type { Frame } from './controls.ts'
 import { holding, tapped, Key } from './controls.ts'
 import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, artPower } from './catalog.ts'
-import { cast, doSwing, hurtHero, onSlam, fireShot, touchObjects } from './combat.ts'
+import { cast, doSwing, hurtHero, onSlam, touchObjects } from './combat.ts'
 
 export function hero(x:number,y:number,s:Save):Hero{
   return {...makeBody(x,y,HERO_WIDTH,HERO_HEIGHT),
@@ -367,14 +367,6 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     }
   }
   if(p.swing)doSwing(g,p.swing)
-  if(has(s,'familiar')&&p.echoCD<=0){
-    const aim=g.nearest(p.x,p.y-20,218)
-    if(aim){
-      p.echoCD=1.42
-      fireShot(g,p.x-p.face*21,p.y-41,aim.x,aim.y-aim.h*.5,184,Math.round(14+s.level*.66),'fish',true,'#8de6ff',{homing:5.2,radius:4})
-      g.sound('fish',p.x,.46)
-    }
-  }
   updatePose(g,axis,dt)
 }
 

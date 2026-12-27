@@ -375,7 +375,11 @@ export function simulateShots(g:Game,dt:number){
     const rr=q.radius
     const b=box(q.x-rr,q.y-rr,rr*2,rr*2)
     if(q.fromHero){
-      touchObjects(g,b,q.hit,true)
+      if(q.owner==='pilot'){
+        if(g.list.some(a=>a.active&&!a.oneWay&&q.x>=a.x&&q.x<=a.x+a.w&&q.y>=a.y&&q.y<=a.y+a.h)){
+          scatter(g,q,'wall');continue
+        }
+      }else touchObjects(g,b,q.hit,true)
       for(const m of g.mobs){
         if(m.dead||q.hit.has(m.id)||!hit(hull(m),b))continue
         q.hit.add(m.id)

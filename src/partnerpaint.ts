@@ -69,3 +69,21 @@ export function paintPartner(c:Ctx,g:Game,t:number){
   }
   c.restore()
 }
+
+const fin=[0,1,0,2,3,2,0,1,3,0,2,0]
+const feeler=[[7,-2.7],[7,-2.7],[7,-2.7],[7,-2.7],[7,1],[6,-5.1],[6,-3.5],[6,-3]]
+export function paintPilot(c:Ctx,g:Game){
+  const f=g.pilot
+  if(!f||!has(g.s,'familiar')||g.respawnTimer)return
+  const x=snap(f.x),y=snap(f.y),d=f.d
+  const k=f.release>0?7:f.wind>.07||f.second?6:f.wind>0?5:f.quiet>.5&&g.p.y-27>f.y+25?4:fin[Math.floor(f.swim*9)%fin.length]
+  const [u,v]=feeler[k],X=x+u*d,Y=y+v
+  const a=f.release>0?f.release/.128:sat(f.wind/.14)
+  c.save()
+  c.globalAlpha*=sat(f.age*7)*sat(1-g.dead*1.5)*f.opacity
+  glow(c,x,y,16,'#5ecfff',.41)
+  figure(c,'guidefish'+k,x,y,d,1,.32)
+  glow(c,X,Y,9+a*7,'#ffca5f',.49+.29*a)
+  star(c,X,Y,1.26+.43*Math.sin(f.age*7)+2.2*a,'#fff3c3',f.age*1.2)
+  c.restore()
+}

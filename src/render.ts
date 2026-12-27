@@ -1,5 +1,5 @@
 import {sluicePartner,sluiceGleam} from './sluicepaint.ts'
-import {paintPartner} from './partnerpaint.ts'
+import {paintPartner,paintPilot} from './partnerpaint.ts'
 import {renewal} from './renewal.ts'
 import {beatCue} from './schoolpaint.ts'
 import {pools,paintFish} from './glazepaint.ts'
@@ -60,6 +60,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   castArea(c,g,t,true)
   if(r.id==='tideglass')sluicePartner(c,g,t)
   paintPartner(c,g,t)
+  paintPilot(c,g)
   enemies(c,g,t,cx,cy)
   loopedShadow(c,g,t,cx,cy)
   renewal(c,g,true)

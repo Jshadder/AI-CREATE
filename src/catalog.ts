@@ -62,7 +62,7 @@ export const charms:Record<Charm,Entry> = {
   thimble:{name:'顶针戒',detail:'循影折返的斩击威力提高一倍。斩中敌人回复 14 点共鸣。',icon:66,color:'#ffc2ea'},
   cumulus:{name:'卷云徽章',detail:'下刺、坠钟击中敌人或借气流起飞时，回复 10 点共鸣。',icon:67,color:'#c0eaff'},
   pearl:{name:'流珠簪',detail:'成功格返时，放出三枚珍珠追击敌人。',icon:70,color:'#acfff0'},
-  familiar:{name:'小小领航员',detail:'一尾迷途的灯鱼会跟随你，自动射击敌人。',icon:37,color:'#80e7ff'}
+  familiar:{name:'小小领航员',detail:'灯鱼会吐出追踪弹，发现空心墙时会游去轻啄两下。',icon:37,color:'#80e7ff'}
 }
 export const gear:Record<Gear,Entry> = {...weapons,...arts,...charms}
 export const rewards:Record<Reward,Entry> = {

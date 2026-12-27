@@ -1,5 +1,6 @@
 import {tuning,stock} from './loadout.ts'
 import {challenge,sluiceStep,type LockScore} from './sluices.ts'
+import {pilotStep,type Pilot} from './lanternfish.ts'
 import {companion,companionStep,type Partner} from './companion.ts'
 import {descend,curtainCall,curtain,defeat} from './coda.ts'
 import {nameByRoom} from './names.ts'
@@ -76,6 +77,7 @@ export class Game extends Effects {
   lockScore:LockScore|null=null
   lockMisses=0
   partner:Partner|null=null
+  pilot:Pilot|null=null
   lesson:Lesson|null=null
   activeHint=''
   tipFor=''
@@ -183,6 +185,7 @@ export class Game extends Effects {
     }else this.newArea=0
     s.seen[id]=true;s.current=id;s.start={x,y}
     if(id==='breakwater'&&!s.flags.drift&&!s.flags.twin){s.flags.oath=true;keep(s,'first')}
+    this.pilot=null
     this.partner=companion(this)
     this.lockScore=null;this.lockMisses=0
     this.reveal()
@@ -885,6 +888,7 @@ export class Game extends Effects {
     if(this.dead||this.respawnTimer)return
     sluiceStep(this,dt)
     companionStep(this,dt)
+    pilotStep(this,dt)
     if(this.victory)return
     simulateMobs(this,dt)
     squallStep(this,dt)

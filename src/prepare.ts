@@ -112,6 +112,7 @@ export async function startStudio(){
         for(const r of waiting.values())prefetch(r)
         waiting.clear()
         for(let i=0;i<scarfAnchors.length;i++)castQueue.set('hero'+i,.53)
+        for(let i=0;i<8;i++)castQueue.set('guidefish'+i,.32)
         paintNext()
       }
     }

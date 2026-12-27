@@ -1,8 +1,8 @@
 import type { Ctx } from './draw.ts'
-import { canvas, figure, snap, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
+import { canvas, figure, snap, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef, Mob, Hero, BossKind, Species } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign,smooth,ease } from './math.ts'
-import { zones, entry, weapons, monsters, has, mpMax, hpMax } from './catalog.ts'
+import { zones, entry, weapons, monsters, mpMax, hpMax } from './catalog.ts'
 import { floorAt } from './physics.ts'
 import type { Game } from './game.ts'
 import {valuables} from './loot.ts'
@@ -132,12 +132,6 @@ export function avatar(c:Ctx,g:Game,time:number) {
     star(c,x+dir*10,y-28,5,'#fffaaf',time*7)
   }
   c.restore()
-  if(has(g.s,'familiar')){
-    const xx=x-dir*22+Math.cos(time*6)*2,yy=y-45+Math.sin(time*4.11)*4
-    glow(c,xx,yy,15,'#73ddff',.61)
-    iconSprite(c,'icon37',xx,yy,16,dir)
-    star(c,xx+dir*5,yy-1,2,'#fff1bc')
-  }
 }
 export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true){
   fallen(c,g,cx,cy)
