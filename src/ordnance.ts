@@ -31,20 +31,26 @@ function body(c:Ctx,id:Missile,w:number,flip=false) {
 // projectiles. Tail details are all behind the core, and disappear on
 // lower detail. The arrow always follows the instantaneous trajectory.
 function halo(c:Ctx,rad:number,can:boolean,t:number,cut:boolean){
-  const size=rad+.84,light=can?rind:'#ffe9d5'
-  ring(c,0,0,size,dark,2.22)
-  ring(c,0,0,size,can?blade:'#ff3e51',1.13)
-  ring(c,0,0,size+.25,light,.51,-1.59,1.59)
+  const size=rad+.87,light=can?rind:'#ffe9d5'
   if(can){
-    const pos=rad+1.42
-    polygon(c,[pos+2.19,0,pos-.73,-1.84,pos,0,pos-.73,1.84],light,dark,.47)
+    // An open leading rim follows the hit radius. Leave the silhouette
+    // free at the back, especially where adjacent hits are overlapping.
+    const arc=cut?1.41:1.93
+    ring(c,0,0,size,dark,1.82,-arc,arc)
+    ring(c,0,0,size,blade,1.05,-arc,arc)
+    ring(c,0,0,size+.23,light,.5,-1.24,.35)
+    const pos=size+.52
+    polygon(c,[pos+2.38,0,pos-.6,-1.64,pos-.28,0,pos-.6,1.64],light,dark,.47)
     if(cut){
-      for(const d of [-1,1]){
-        const a=Math.PI+d*(.65+.16*Math.cos(t*5))
-        diamond(c,size*Math.cos(a),size*Math.sin(a),1.13,'#d9fff1',dark,.54)
-      }
+      const a=.856+.046*Math.sin(t*6)
+      const x=-(size+.34)*Math.cos(a),y=(size+.34)*Math.sin(a)
+      diamond(c,x,y,1.54,'#bffff1',dark,.48)
+      diamond(c,x,-y,1.54,'#bffff1',dark,.48)
     }
   }else{
+    ring(c,0,0,size,dark,2.22)
+    ring(c,0,0,size,'#ff3e51',1.13)
+    ring(c,0,0,size+.25,light,.51,-1.59,1.59)
     for(const d of [-1,1]){
       diamond(c,0,size*d,2.05,'#ff404e',dark,.78)
       ln(c,-1,size*d-1,1,size*d+1,light,.59)
@@ -61,6 +67,33 @@ function silk(c:Ctx,r:number,col:string,q:Shot){
     const y=Math.sin(a+j)*6.4
     c.bezierCurveTo(-12.8,y,-18,-y,-22-j*4.82,y)
     c.lineWidth=j?.797:1.76;c.strokeStyle=j?'#ffe4ba':col;c.stroke()
+  }
+}
+function trail(c:Ctx,r:number,k:string,q:Shot){
+  const a=q.age
+  if(k==='page'){
+    // A slip of the same parchment rolls up and shows the blue ink.
+    for(let i=0;i<3;i++){
+      const u=mod(.25*i+a*3.5,1)
+      const x=-r*(.88+1.57*u),y=Math.sin(i*3.1+u*4.6)*r*.78
+      const size=(1-u)*1.58
+      polygon(c,[x-size,y-size,x+.8*size,y-.4*size,x+size*1.57,y+size,x-size,y+size*.68],i===0?'#89e1ff':'#ffedcb')
+    }
+  }else if(k==='seed'){
+    for(let i=0;i<3;i++){
+      const u=mod(.36*i+a*3.78,1),x=-r*(.93+2*u),y=r*(i%2?-1:1)*Math.sin(u*4.2+i)*.73
+      const size=1.78*(1-u)
+      polygon(c,[x-size,y,x+size*.18,y-size*.82,x+1.28*size,y-.27*size,x,y+size*.69],i%2?'#ff85cd':'#ff6093')
+    }
+  }else{
+    c.beginPath()
+    for(let j=0;j<=12;j++){
+      const x=(-.56-j*.16)*r,y=Math.sin(j*.515+a*13.6)*r*(.51-j*.021)
+      if(!j)c.moveTo(x,y)
+      else c.lineTo(x,y)
+    }
+    c.lineWidth=.76;c.strokeStyle='#fff4c2';c.stroke()
+    ring(c,-1.28*r,0,r*.72,'#ffc6ec',.64,2.14,4.12)
   }
 }
 function wake(c:Ctx,r:number,col:string,q:Shot){
@@ -145,9 +178,11 @@ export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
     c.restore()
     return
   }
-  if(fine&&frame&&frame!=='spool')wake(c,r,col,q)
+  const cut=breakable(q)
+  if(cut&&fine)trail(c,r,k,q)
+  else if(fine&&frame&&frame!=='spool')wake(c,r,col,q)
   if(frame==='spool'||k==='ribbon')silk(c,r,col,q)
-  if(!q.fromHero)halo(c,r,q.parryable,t,breakable(q))
+  if(!q.fromHero)halo(c,r,q.parryable,t,cut)
   if(k==='fold'){
     c.rotate(Math.sin(q.age*19)*.13)
     sprite(c,'goldCrane',0,0,1,.61)

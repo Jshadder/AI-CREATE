@@ -13,7 +13,9 @@ export function glyph(q:Shot):Missile|undefined{
   if(Object.hasOwn(missiles,v))return v as Missile
 }
 export function span(f:Missile,r:number){
-  return (f==='anchor'?2.53:long.has(f)?2.92:f==='gem'||f==='tear'||f==='spool'?2.19:f==='page'?1.85:1.897)*r
+  if(f==='page')return 2.34*r
+  if(f==='seed'||f==='chord'||f==='conch')return 2.43*r
+  return (f==='anchor'?2.53:long.has(f)?3.03:f==='gem'||f==='tear'||f==='spool'?2.28:1.944)*r
 }
 export function heading(q:Shot){
   return q.kind==='anchor'&&q.vx===0?Math.atan2(0,q.x-(q.aim?.x??0)):Math.atan2(q.vy+q.wave*Math.cos(7*q.age),q.vx)
@@ -25,7 +27,8 @@ export function rotation(q:Shot,f:Missile,t:number,a=heading(q)){
     case 'page':return a+q.spin*.73
     case 'fish':return a+.21*Math.sin(q.age*24)
     case 'spool':return .35*Math.sin(q.age*18)
-    case 'feather':case 'seed':return a+.16*Math.sin(q.age*13)
+    case 'feather':return a+.16*Math.sin(q.age*13)
+    case 'seed':return a+.22*Math.sin(q.age*9)
     case 'chord':case 'bell':case 'conch':return .22*Math.cos(t*8.8)+(f==='bell'?1.42:0)
     default:return a
   }
