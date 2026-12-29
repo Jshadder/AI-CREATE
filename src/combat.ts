@@ -88,6 +88,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
       const halt=!m.boss&&(m.armor<=0||strong||kind==='counter')
       if(halt){
         m.stun=Math.max(m.stun,stun/guard)
+        m.contact=m.glow=0
         m.push=dir*(strong?148:83)/guard
         m.armor=Math.max(0,m.armor-1)
         if(m.state!=='recover'&&m.state!=='sleep'){m.state='recover';m.time=0;m.anim='idle'}

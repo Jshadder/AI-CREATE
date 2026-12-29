@@ -158,7 +158,8 @@ test('An aerial finishing blow lands both combatants before the dialogue, with e
 import {phrased} from '../src/breath.ts'
 test('Every extra step and recovery drawing is reachable, with the firing hand and the second cannon shot aligned',()=>{
   const g=new Game(fresh())
-  for(const kind of ['crab','moth','pike','shell','wisp','gunner'] as const){
+  for(const kind of Object.keys(monsters) as Species[]){
+    if(isBoss(kind))continue
     const m=spawnMob(g,{id:'unit.'+kind,kind,x:120,y:222})
     const seen=new Set<number>()
     for(const anim of ['idle','walk','fly','wind','attack','recover']){
@@ -170,7 +171,7 @@ test('Every extra step and recovery drawing is reachable, with the firing hand a
       }
     }
     for(let n=8;n<12;n++)assert.ok(seen.has(n)&&undertow[kind+n],kind+n)
-    m.stun=.087;assert.equal(phrased(m),6)
+    m.stun=.087;assert.equal(phrased(m),kind==='dart'||kind==='lamplighter'?7:6)
     if(kind==='gunner'){
       Object.assign(m,{state:'attack',stun:0,time:.232,next:.396})
       assert.equal(phrased(m),2);m.time=.24;assert.equal(phrased(m),11)

@@ -51,13 +51,13 @@ export function arc(g:Game,m:Mob,n:number,a:number,span:number,speed:number,kind
     // initial shot nor be audible after a phase change clears the volley.
     if(i===0&&q.delay>0)q.volley=true
   }
-  if((props.delay??0)<=0)g.sound('shoot',x,.54)
+  if((props.delay??0)<=0)g.sound(m.kind==='quill'||m.kind==='chorus'||m.kind==='lionfish'?'shoot.'+m.kind:'shoot',x,.54)
 }
 export function closeHit(g:Game,m:Mob,reach:number,h:number,yOffset=0,delay=0,duration=.122,parryable=true,name='slash',scale=1){
   const left=m.face>0?m.x-7:m.x-reach
   const color=parryable?monsters[m.kind].color:'#ff5b60'
   const r=danger(g,left,m.y-h-yOffset,reach+7,h,m.pow*scale,name,m.id,delay,duration,color,parryable,false,m.face)
-  g.sound(m.boss?'bossSlash':m.kind==='pike'||m.kind==='shell'?'slash.'+m.kind:'slash',m.x,m.boss?.94:.64)
+  g.sound(m.boss?'bossSlash':m.kind==='pike'||m.kind==='shell'||m.kind==='sentry'||m.kind==='shade'||m.kind==='lamplighter'?'slash.'+m.kind:'slash',m.x,m.boss?.94:.64)
   return r
 }
 const strikeRange:Record<MinionKind,number>={
@@ -139,7 +139,7 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       const speed=k==='crab'?121:k==='hound'?223:163
       m.vy=k==='hound'?-173:-131;m.vx=m.face*speed
       m.contact=1;m.next=k==='hound'?.358:.286
-      g.sound(k==='crab'?'lunge.scuttle':'lunge',m.x,.65,k==='crab'?1.21:.91)
+      g.sound(k==='crab'?'lunge.scuttle':k==='hound'?'lunge.hound':'lunge.chest',m.x,.65,k==='crab'?1.21:.91)
       break
     }
     case 'pierrot':{
@@ -147,17 +147,17 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       const length=.431
       m.vy=-271;m.vx=clamp((m.aim.x-m.x)/length,-317,317)
       m.contact=1;m.next=.49
-      g.sound('jump',m.x,.49,1.35);break
+      g.sound('jump.pierrot',m.x,.53,1.29);break
     }
     case 'reel':
       m.next=.32
-      g.sound('sew',m.x,.74,.72)
+      g.sound('sew.reel',m.x,.74,.79)
       for(const d of [-1,1])enemyShot(g,m,m.x+d*99,m.ty-8,134,'spool',{delay:.086,radius:7,life:1.19},m.x,m.ty-8)
       break
     case 'ceramic':
       m.next=.61;m.vx=m.face*153
       closeHit(g,m,107,29,8,.034,.128,true,'duel')
-      g.sound('lunge',m.x,.67,.83)
+      g.sound('lunge.ceramic',m.x,.67,.83)
       break
     case 'lionfish':
       m.next=.41;m.vx=-m.face*78;m.vy=-14
@@ -170,12 +170,12 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
         danger(g,x-19,y-22,38,42,m.pow,'inkdrop',m.id,.33+Math.abs(i)*.195,.21,'#db8aff')
         g.particle('glyph',x,y,'#df9bff',16,.36+Math.abs(i)*.19,0,0,0,0,0,0,3)
       }
-      g.sound('bell',m.x,.69,.6)
+      g.sound('bell.coil',m.x,.69,.69)
       break
     case 'lancer':
       m.next=.462;m.vx=m.face*338;m.contact=1
       closeHit(g,m,82,27,9,.091,.15,true,'duel')
-      g.sound('lunge',m.x,.82,.76);break
+      g.sound('lunge.lancer',m.x,.82,.76);break
     case 'lamplighter':
       m.next=.83
       closeHit(g,m,69,22,8,0,.137,true,'duel')
@@ -201,7 +201,7 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       const duration=.91
       const q=enemyShot(g,m,m.aim.x,m.aim.y,1,'seed',{radius:6,gravity:430},x,y)
       q.vx=(m.aim.x-x)/duration;q.vy=(m.aim.y-y)/duration-430*duration/2
-      g.sound('shoot',m.x,.58,.81);break
+      g.sound('shoot.pod',m.x,.61,.91);break
     }
     case 'gunner':
       enemyShot(g,m,m.aim.x,m.aim.y,198,'cannon',{radius:6})
@@ -210,13 +210,15 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
     case 'jelly':
       danger(g,m.x-52,m.y-66,104,105,m.pow,'shock',m.id,0,.22,'#ffa9ef')
       g.ring(m.x,m.y-14,'#ffd4ff',59,.3)
-      g.sound('electric',m.x);break
+      g.sound('electric.jelly',m.x,.9);break
     case 'wisp':enemyShot(g,m,m.aim.x,m.aim.y,127,'ember',{homing:.75,radius:6});g.sound('shoot.vigil',x,.62);break
     case 'dart':case 'moth':case 'harpy':case 'gargoyle':case 'eel':case 'raptor':case 'blade':{
       const v=velocity(m)
       m.vx=v.vx;m.vy=v.vy;m.next=v.time
       m.contact=k==='blade'?2:1
-      g.sound(k==='gargoyle'?'heavy':k==='moth'?'flap.moth':'flap',m.x,.57)
+      const cue=k==='gargoyle'?'heavy.gargoyle':k==='blade'?'slash.wheel':
+        k==='moth'||k==='harpy'||k==='eel'||k==='raptor'||k==='dart'?'flap.'+k:'flap'
+      g.sound(cue,m.x,.57,k==='eel'&&m.cycle%2===0?1.178:1)
       break
     }
   }
@@ -226,6 +228,16 @@ function enemyAI(g:Game,m:Mob,dt:number){
   const def=monsters[k]
   if(m.state==='idle')stalk(g,m,dt,k)
   else if(m.state==='wind'){
+    if(k==='hound'&&m.time>=m.next-.223&&m.time<m.next-.063){
+      const beat=Math.floor((m.time-m.next+.223)*20)
+      if(beat>=m.fired){
+        m.fired=beat+1
+        const dx=m.face
+        g.particle('streak',m.x+dx*(beat%2?9:-8),m.y-2,'#ffbf5d',2.4,.142,
+          -dx*(60+beat*18),-41-beat*6,477,.71,0,0,0,true)
+        if(beat===0)g.sound('step.hound',m.x,.39,.74)
+      }
+    }
     if(m.time>=m.next)startAttack(g,m,k)
   }else if(m.state==='attack'){
     if(k==='lamplighter'&&m.time>=.162&&!m.fired){
@@ -346,7 +358,8 @@ export function simulateMobs(g:Game,dt:number){
         const volume=sat(1-Math.abs(m.x-p.x)/282)
         const pitch=m.stride>=2?.96:1.06
         if(m.kind==='warden')g.sound('step.warden',m.x,.42*volume,pitch*.81)
-        else if(m.kind==='pike'||m.kind==='gunner'||m.kind==='shell')g.sound('step.iron',m.x,.245*volume,pitch)
+        else if(m.kind==='hound')g.sound('step.hound',m.x,.25*volume,pitch)
+        else if(m.kind==='pike'||m.kind==='gunner'||m.kind==='shell'||m.kind==='sentry')g.sound('step.iron',m.x,.245*volume,pitch)
       }
     }
     if(m.dead||m.stun>0||m.state==='sleep'||m.state==='change'||m.safe>0||m.state==='warp')continue

@@ -78,3 +78,46 @@ test('An area transition discards unfinished effects',()=>{
   g.enter('breakwater',130,222)
   assert.equal(g.remains.length,0)
 })
+
+import {simulateShots} from '../src/combat.ts'
+import {phrased} from '../src/breath.ts'
+test('Stopping a cannon hand cancels its unfired pellet and releases the hurt silhouette when control returns',()=>{
+  for(const damage of [2,700]){
+    const {g,m}=encounter('gunner')
+    m.cooldown=0;g.time=1.2;g.p.inv=5
+    for(let i=0;i<162&&g.shots.length===0;i++)simulateMobs(g,DT)
+    assert.equal(g.shots.length,2)
+    const [live,waiting]=g.shots
+    assert(live.delay===0&&waiting.delay>0)
+    assert.equal(phrased(m),11)
+    hurtMob(g,m,damage,1,'counter',true)
+    assert.equal(m.contact+m.glow,0)
+    assert(live.life>0&&waiting.life===0)
+    if(!m.dead)assert.equal(phrased(m),6)
+    for(let i=0;i<40;i++){
+      simulateMobs(g,DT);simulateShots(g,DT)
+    }
+    if(!m.dead){
+      assert.equal(m.stun,0)
+      assert.notEqual(phrased(m),6)
+    }
+    assert.equal(g.shots.some(q=>q===waiting),false)
+    assert(!g.sounds.some(q=>q.name==='gun.after'))
+  }
+})
+test('A broken wind-up clears its active sigil, hit zones and body immediately for every foe',()=>{
+  for(const k of Object.keys(monsters) as Species[]){
+    if(isBoss(k))continue
+    const {g,m}=encounter(k)
+    m.cooldown=0;g.time=2;g.p.inv=8
+    simulateMobs(g,DT)
+    assert.equal(m.state,'wind',k)
+    assert(m.glow>0,k)
+    assert(hurtMob(g,m,1,1,'counter',true))
+    assert.equal(m.contact+m.glow,0,k)
+    assert.equal(m.state,'recover',k)
+    for(let i=0;i<39;i++)simulateMobs(g,DT)
+    assert(!g.zones.some(z=>z.life>0),k)
+    assert(!g.shots.some(z=>z.life>0),k)
+  }
+})

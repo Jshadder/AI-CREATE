@@ -9,7 +9,7 @@ run(async({at,dir})=>{
    const {log,shot}=await at(k=>{
      const r=__dv.world.lantern,base=r.spawns
      const air='moth harpy eel wisp jelly blade quill gargoyle reel raptor lionfish coil chorus'.split(' ').includes(k)
-     const dist=({moth:107,crab:40,pike:74,wisp:132,gunner:140,shell:65})[k]||(air?83:70)
+     const dist=({mimic:61,moth:107,crab:40,pike:74,wisp:132,gunner:140,shell:65})[k]||(air?83:70)
      if(k==='warden'){
        begin('customs',107,222)
        g.beginBoss()

@@ -576,7 +576,12 @@ export class Game extends Effects {
   }
   clearHit(owner:string,missiles:boolean){
     for(const z of this.zones)if(z.owner===owner)z.life=0
-    if(missiles)for(const q of this.shots)if(q.owner===owner&&!q.fromHero)q.life=0
+    for(const q of this.shots){
+      if(q.owner!==owner||q.fromHero)continue
+      // An unfired second round is still in the barrel. A loose
+      // spool or a discarded paper dart is already in the room.
+      if(missiles||q.delay>0&&q.kind==='cannon'&&q.origin?.kind==='gunner')q.life=0
+    }
   }
 
 
