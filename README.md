@@ -1,6 +1,6 @@
 # 沉钟夜曲　DROWNED VESPERS
 
-[**下载随身版**](https://github.com/Jshadder/AI-CREATE/releases/latest/download/Drowned-Vespers-Play.zip)　·　[看 89 秒实录](https://github.com/Jshadder/AI-CREATE/releases/latest/download/Drowned-Vespers.mp4)　·　[版本与校验值](https://github.com/Jshadder/AI-CREATE/releases/latest)
+[**下载随身版**](https://github.com/Jshadder/AI-CREATE/archive/refs/heads/play.zip)　·　[看 89 秒实录](https://raw.githubusercontent.com/Jshadder/AI-CREATE/footage/Drowned-Vespers.mp4)　·　[版本与校验值](https://github.com/Jshadder/AI-CREATE/releases/latest)
 
 ![弥洛和绯在来潮长堤合剑](docs/media/duet.webp)
 
@@ -18,9 +18,9 @@
 
 ## 开始旅程
 
-**从 GitHub 下载**　打开上方的「下载随身版」，在电脑上完整解压。打开 Drowned-Vespers 文件夹，双击 **Drowned-Vespers.html** 即可游玩。打包时已把游戏依赖放进文件，断网也能玩。若下载按钮没有响应，打开 [Releases](https://github.com/Jshadder/AI-CREATE/releases)，展开最新版下方的 Assets，点 Drowned-Vespers-Play.zip。直接玩只需这一个包。仓库首页 Code 菜单的 Download ZIP 是开发工程。
+**从 GitHub 下载**　点上方「下载随身版」，完整解压 AI-CREATE-play.zip，双击 **Drowned-Vespers.html**。请保留同一目录的 **Data** 文件夹。下载没有响应时，打开 [play 分支](https://github.com/Jshadder/AI-CREATE/tree/play)，点 Code → Download ZIP。仓库 main 分支是开发工程。
 
-**使用单文件版**　用新版 Chrome、Edge 或 Firefox 打开 Drowned-Vespers.html。画面显示「点亮航灯」时请稍候。看见标题后按回车，选难度，再按回车。初次推荐「巡夜」。音乐没有响时点一下画面或按任意键。聊天和网盘的文件预览可能禁止运行游戏，请先保存完整的 HTML 文件。
+**打开游戏**　用新版 Chrome、Edge 或 Firefox 打开 Drowned-Vespers.html。画面显示「点亮航灯」时请稍候。看见标题后按回车，选难度，再按回车。初次推荐「巡夜」。音乐没有响时点一下画面或按任意键。聊天和网盘的文件预览可能禁止运行游戏，请下载到电脑上打开。云端另提供资源全部内嵌的单文件版。
 
 **备用启动方式**　随身包和工程包都附带 Play.py。浏览器限制本地文件时，可使用这个本机启动器。使用 Python 3.8 或更新版本，在解压目录运行下方命令。Windows 可双击 Play.py 或使用 py -3 Play.py，macOS 和 Linux 可使用 python3 Play.py。它只在本机启动，首次运行后会打开浏览器。无需联网或安装游戏依赖。
 

@@ -13,7 +13,7 @@ ROOT = BASE / 'game'
 # The portable archive has a single self-contained HTML instead of game/.
 # Keep working files and private save exports outside the served paths.
 PORTABLE = SINGLE.is_file() and not (ROOT / 'index.html').is_file()
-MIME = {'.html': 'text/html; charset=utf-8', '.png': 'image/png',
+MIME = {'.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.png': 'image/png',
         '.webp': 'image/webp', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
         '.txt': 'text/plain; charset=utf-8'}
 
@@ -24,7 +24,17 @@ class GameFile(SimpleHTTPRequestHandler):
         if name == '/':
             name = '/index.html'
         if PORTABLE:
-            return str(SINGLE) if name == '/index.html' else str(BASE / '__not_found__')
+            if name == '/index.html':
+                return str(SINGLE)
+            # The GitHub download splits the embedded assets into adjacent
+            # script files. No other user or game files are served.
+            if name.startswith('/Data/'):
+                chunk = name[6:]
+                if chunk.endswith('.js') and chunk[:-3].isascii() and chunk[:-3].isalnum():
+                    script = BASE / 'Data' / chunk
+                    if script.is_file() and script.resolve().parent == BASE / 'Data':
+                        return str(script)
+            return str(BASE / '__not_found__')
         target = (ROOT / name.lstrip('/')).resolve()
         try:
             local = target.relative_to(ROOT).as_posix()
