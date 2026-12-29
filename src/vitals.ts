@@ -1,6 +1,7 @@
 // Presentation clocks. These are never read by combat, replays or the save
 // writer. In particular a last-frame cure can take a lethal hit immediately.
 import type {Game} from './game.ts'
+import {dashStock,dashWait,feiStock,FEI_STEP,rushWait} from './ready.ts'
 import type {Mob} from './model.ts'
 import {hpMax,mpMax,flaskMax,needed,MAX_LEVEL} from './catalog.ts'
 import {clamp, lerp, smooth, sat} from './math.ts'
@@ -95,6 +96,25 @@ export class Meter {
   }
 }
 
+// Measure an interval when it begins. Shorter waits (a successful parry,
+// an untargeted recall) should still traverse the whole arc. If the player
+// switches kits we keep the old cooldown, just as combat does.
+export class Recovery{
+  left=0
+  full=0
+  readyAge=60
+  spent=false
+  get ratio(){return this.left>0&&this.full>0?1-sat(this.left/this.full):1}
+  step(next:number,dt:number,spent=false,initial=false,nominal=0){
+    if(initial)this.readyAge=60
+    else if(!spent&&next<=0&&(this.left>0||this.spent))this.readyAge=0
+    else this.readyAge+=dt
+    if(initial||next>this.left+1e-6)this.full=Math.max(next,nominal)
+    this.left=next
+    this.spent=spent
+  }
+}
+
 export class Vitals {
   life=new Meter('life')
   resonance=new Meter('resonance')
@@ -110,8 +130,27 @@ export class Vitals {
   coinFrom=0
   gain=0
   game?:Game
+  room=''
+  actor=''
+  evade=new Recovery()
+  guard=new Recovery()
+  window=new Recovery()
+  needle=new Recovery()
+  dial(g:Game,dt:number,initial=false){
+    const {p,s,duo:d}=g
+    const actor=d?.top?'fei':p.swim?'carp':'hero'
+    const init=initial||this.room!==g.room.id||this.actor!==actor
+    this.actor=actor;this.room=g.room.id
+    if(d?.top)this.evade.step(d.fei.dashCooldown,dt,!feiStock(d.fei),init,FEI_STEP)
+    else if(p.swim)this.evade.step(p.rushCD,dt,false,init,rushWait(s))
+    else this.evade.step(p.dashCooldown,dt,!dashStock(s,p),init,dashWait(s))
+    this.guard.step(p.parryCD,dt,false,init)
+    this.window.step(p.parry,dt,false,init)
+    this.needle.step(g.needleCool,dt,false,init)
+  }
   init(g:Game){
     this.game=g
+    this.dial(g,0,true)
     const {s,p}=g
     this.life.snap(p.hp,hpMax(s));this.resonance.snap(p.mp,mpMax(s))
     this.experience.snap(s.level===MAX_LEVEL?1:s.xp/needed(s.level),1)
@@ -124,6 +163,7 @@ export class Vitals {
   updateHero(g:Game,dt:number){
     if(g!==this.game){this.init(g);return}
     const {s,p}=g
+    this.dial(g,dt)
     this.life.step(p.hp,hpMax(s),dt)
     this.resonance.step(p.mp,mpMax(s),dt)
     if(s.level!==this.level){

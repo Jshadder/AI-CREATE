@@ -1,3 +1,4 @@
+import {canFeint,FEI_STEP,FEI_STRIKE} from './ready.ts'
 import type {Game} from './game.ts'
 import type {Hero,Platform,Room} from './model.ts'
 import {Key,empty,holding,tapped,type Frame} from './controls.ts'
@@ -98,8 +99,8 @@ function fencing(g:Game,d:Duet,f:Frame,dt:number){
   d.strike=Math.max(0,d.strike-dt)
   if(a.grounded)a.dashAir=false
   if(!a.dash&&axis&&d.strike<.1)a.face=sign(axis)
-  if(a.dashBuffer&&!a.dashCooldown&&!a.dashAir){
-    a.dash=.153;a.dashAir=!a.grounded;a.dashBuffer=0;a.dashCooldown=.361
+  if(a.dashBuffer&&canFeint(a)){
+    a.dash=.153;a.dashAir=!a.grounded;a.dashBuffer=0;a.dashCooldown=FEI_STEP
     d.strike=0;a.face=axis?sign(axis):a.face
     g.sound('phase',a.x,.72,1.16)
   }
@@ -116,7 +117,7 @@ function fencing(g:Game,d:Duet,f:Frame,dt:number){
   }else{
     if(prev)a.vx=axis*RUN
     if(a.swingBuffer&&d.strike<=0){
-      a.swingBuffer=0;d.strike=.328;d.serial++
+      a.swingBuffer=0;d.strike=FEI_STRIKE;d.serial++
       if(axis)a.face=sign(axis)
       g.sound('slash',a.x,.91,1.24)
     }

@@ -3,7 +3,7 @@
 export const frontPage=['art/cover.webp','art/logotype.webp','art/prologue.webp','art/sisters.webp','art/binding.webp','art/triptych.webp']
 export const atTitle=(file:string)=>frontPage.includes(file)||file.startsWith('font/')
 export const firstRooms=['fx/chimes.wav','snd/overture.mp3',
-  'sprite/atlas.webp','art/masonry.webp','art/craft.webp','bg/quay.webp','art/characters.webp',
+  'sprite/atlas.webp','sprite/tells.webp','art/masonry.webp','art/craft.webp','bg/quay.webp','art/characters.webp',
   'art/mirageFace.webp','art/pledge.webp','sprite/gestures.webp','sprite/company.webp','sprite/beacons.webp',
   'sprite/bestiary.webp','sprite/undertow.webp','art/insignia.webp','art/machines.webp','art/whitecaps.webp',
   'sprite/sight.webp','art/colonnade.webp','art/ordnance.webp','sprite/bossFrames.webp',

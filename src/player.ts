@@ -1,3 +1,4 @@
+import {canDash,dashWait} from './ready.ts'
 import {useWick} from './wick.ts'
 import {forms} from './forms.ts'
 import {groundPose,stride} from './gait.ts'
@@ -92,7 +93,7 @@ function dash(g:Game,x:number){
   const p=g.p, unlocked=g.s.flags.drift
   const dir=x?sign(x):p.face
   p.face=dir;p.dashFace=dir;p.dash=unlocked?.169:.151
-  p.dashBuffer=0;p.dashCooldown=(unlocked?.352:.448)*(has(g.s,'kite')?.78:1)
+  p.dashBuffer=0;p.dashCooldown=dashWait(g.s)
   if(!p.grounded){
     if(p.dashAir)p.dodge=1
     p.dashAir=true
@@ -287,7 +288,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
       p.parryBuffer=0
       if(axis)p.face=sign(axis)
       parry(g)
-    } else if (p.dashBuffer>0&&p.dashCooldown<=0&&(p.grounded||p.jumpGrace>0||(s.flags.drift&&(!p.dashAir||has(s,'lark')&&p.dodge===0)))){
+    } else if (p.dashBuffer>0&&canDash(s,p)){
       dash(g,axis)
     } else if (p.hookBuffer>0&&p.hookCD<=0&&s.flags.thread){
       const target=hookTarget(g,axis,down)

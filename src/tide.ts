@@ -1,5 +1,6 @@
 // A pool is a physical volume, independent from the lethal open sea.
 // The same equations feed the renderer, trigger and input replay simulator.
+import {rushWait,KOI_SHOT} from './ready.ts'
 import type {Pool,Hero,Save,Platform} from './model.ts'
 import type {Game} from './game.ts'
 import type {Frame} from './controls.ts'
@@ -114,7 +115,7 @@ export function swimStep(g:Game,f:Frame,dt:number){
   }else if(!p.rush){
     if(axis)p.face=sign(axis)
     if((jump||p.dashBuffer>0)&&!p.rushCD){
-      p.rush=.186;p.rushCD=has(s,'kite')?.278:.354
+      p.rush=.186;p.rushCD=rushWait(s)
       p.vx=(dx||(!yAim?p.face:0))*506
       p.vy=dy*506
       p.rammed.clear();p.inv=Math.max(.241,p.inv)
@@ -136,7 +137,7 @@ export function swimStep(g:Game,f:Frame,dt:number){
       }
       if((p.swingBuffer||p.spellBuffer||g.settings.auto&&holding(f,'attack'))&&!p.attackCD){
         const dir=dx||(!dy?p.face:0)
-        p.attackCD=.256;p.spellBuffer=p.swingBuffer=0
+        p.attackCD=KOI_SHOT;p.spellBuffer=p.swingBuffer=0
         fireShot(g,p.x,p.y-8,p.x+dir*102,p.y-8+dy*102,312,Math.round(atk(s)*.94),'fish',true,'#ffe5a0',{pierce:2,radius:7,life:.78,homing:2.6})
         g.ring(p.x,p.y-8,'#ffceb1',13,.16)
         g.sound('fish',p.x,.69,1.13)

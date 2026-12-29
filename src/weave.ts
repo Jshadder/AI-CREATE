@@ -18,9 +18,13 @@ export function onPlate(g:Game,o:ObjectDef){
   const p=g.p,a=g.trace
   return !!(p.grounded&&Math.abs(p.y-o.y)<3&&Math.abs(p.x-o.x)<=23||a&&Math.abs(a.y-o.y)<3&&Math.abs(a.x-o.x)<=23)
 }
+export function stableFooting(h:Game['p']){
+  const s=h.floor
+  return !!(h.grounded&&s&&!s.period&&s.kind!=='crumb'&&s.kind!=='bridge'&&!s.breakable&&s.kind!=='door'&&!h.crouch)
+}
 function sew(g:Game) {
   const h=g.p,s=h.floor
-  if(!h.grounded||!s||s.period||s.kind==='crumb'||s.kind==='bridge'||s.breakable||s.kind==='door'||h.crouch){
+  if(!s||!stableFooting(h)){
     g.advice('在稳固的地面上留影。',1.2)
     g.sound('empty',h.x,.45)
     return
