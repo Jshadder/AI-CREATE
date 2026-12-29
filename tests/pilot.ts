@@ -528,7 +528,11 @@ export class Pilot {
       if(this.held&K.jump)button&=~K.jump
       else button|=K.jump
     }
-    if(this.pattern==='magic'||this.pattern==='cast'||adjust&&(!close&&dist>reach+40||fly&&dy>54&&dist>93)){
+    // The ember columns are at 25, 60, 95, 130 and 165 px. Use the spell
+    // where a large grounded target can touch several of them, and keep
+    // the sword's riposte when there is already an opening.
+    const furnace=s.art==='ember'&&p.counter<=0&&dy<69&&dist>=36&&dist<=153&&p.face===dir
+    if(this.pattern==='magic'||this.pattern==='cast'||adjust&&(s.art==='ember'?furnace:!close&&dist>reach+40||fly&&dy>54&&dist>93)){
       if(p.mp>=cost(s)&&!p.spellCD&&!p.swing&&!p.drink&&!(this.held&K.art)&&m.state!=='change')return h|K.art|(dy>86&&dist<133?K.up:0)
     }
     if(p.counter>0&&dist<reach+28)return h|K.attack
