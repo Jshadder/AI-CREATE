@@ -37,6 +37,23 @@ const lists=process.env.VARIANTS?.split(',')||['full']
       }
     }
   })
+  if(process.env.MICRO)await page.addInitScript(()=>{
+    const hist=window.micro=[]
+    const track=(obj,name)=>{
+      const fn=obj[name]
+      obj[name]=function(...args){
+        const start=performance.now()
+        const value=fn.apply(this,args)
+        const ms=performance.now()-start
+        if(ms>.03||this.length>150000||args[1]>150000)hist.push([name,+(ms.toFixed(2)),this.length,value?.length,args[0]?.length])
+        return value
+      }
+    }
+    track(BaseAudioContext.prototype,'createBuffer')
+    track(AudioBuffer.prototype,'getChannelData')
+    track(Float32Array.prototype,'set')
+    track(Float32Array.prototype,'subarray')
+  })
   const url=process.env.URL||'http://127.0.0.1:3000/'
   if(process.env.FILE){
     const html=fs.readFileSync(process.env.FILE,'utf8')
@@ -80,12 +97,27 @@ const lists=process.env.VARIANTS?.split(',')||['full']
   },[audio,quality])
   if(audio!=='silent')await page.keyboard.press('k')
   const report=[]
+  let probe
+  if(process.env.TIMELINE){
+    probe=await page.context().newCDPSession(page)
+    const traces=[]
+    probe.on('Tracing.dataCollected',({value})=>traces.push(...value))
+    const done=new Promise(resolve=>probe.once('Tracing.tracingComplete',()=>resolve(traces)))
+    await probe.send('Tracing.start',{categories:process.env.TIMELINE==='1'?'devtools.timeline,blink.user_timing,renderer.scheduler,v8,blink,cc,gpu':process.env.TIMELINE})
+    probe.flush=async()=>{
+      await probe.send('Tracing.end')
+      await done
+      const data=traces.filter(e=>e.ph==='X'&&e.dur>100||e.name==='thread_name'||e.name.startsWith('entry-'))
+      fs.writeFileSync(root+'/'+name+'.trace.json',JSON.stringify(data))
+    }
+  }
   for(const k of rooms){
     await page.evaluate(r=>__dv.app.prepare(__dv.world[r]),k)
     await page.waitForFunction(r=>!__dv.prepStats.supported||__dv.muralStatus().finished.includes(r),k,{timeout:17000})
     for(const variant of lists){
       const info=await page.evaluate(([r,len,variant])=>new Promise(resolve=>{
         const {app:a,Key}=__dv,u=a.ui,m=metrics
+        performance.mark('entry-'+r)
         const since=performance.now(),budget=a.scenery
         const before=m.ready.length
         const startPoses=__dv.prepStats.poses
@@ -131,5 +163,7 @@ const lists=process.env.VARIANTS?.split(',')||['full']
       fs.writeFileSync(root+'/'+name+'.json',JSON.stringify({length,width,quality,audio,report}))
     }
   }
+  if(process.env.MICRO)fs.writeFileSync(root+'/'+name+'.micro.json',JSON.stringify(await page.evaluate(()=>window.micro)))
+  await probe?.flush()
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -44,6 +44,10 @@ export function unpack(data:string):ArrayBuffer{
   return dst.buffer
 }
 const stored=new Map<string,Blob>()
+// A compressed backdrop is cheap to post to the scenery worker. Keep
+// only the handles of the currently resident decoded images.
+const compressed=new WeakMap<Picture,Blob>()
+export function paintingFile(source:Picture){return compressed.get(source)}
 function payload(name:string,reusable=false){
   const memory=stored.get(name)
   if(memory)return memory
@@ -227,21 +231,32 @@ const locations=new Map<string,string>()
 const samples=new Map<string,Picture>()
 // A still image remains available after its first full-resolution copy
 // has been evicted. The compressed blob costs much less than a 6 MB surface.
+// Chromium can release decoded HTML images before a HUD inset first
+// samples them. A synchronous canvas flush would then decompress a whole
+// portrait sheet on the first combat frame. Keep frequently cut sheets
+// on the same immutable path as the sprites.
+const sharedSheets=new Set(['insignia','characters','mirageFace','porcelainFaces','wickFace','villains','wings','colonnade','masonry','craft'])
 async function picture(f:string,reusable=false):Promise<Picture>{
   if(!stored.has(f))await arrived(f)
-  if((reusable||f.startsWith('bg/'))&&typeof createImageBitmap!=='undefined'){
+  const sheet=f.startsWith('sprite/')||sharedSheets.has(stem(f))
+  if((reusable||f.startsWith('bg/')||sheet)&&typeof createImageBitmap!=='undefined'){
     try{
       // A decoded immutable image can be passed to the background painter.
       // Keep file: builds entirely in memory, including after LRU eviction.
       const body=payload(f,true)??(location.protocol!=='file:'?await (await fetch(url(f))).blob():null)
-      if(body)return await createImageBitmap(body)
+      if(body){
+        const img=await createImageBitmap(body)
+        if(!reusable)stored.delete(f)
+        else compressed.set(img,body)
+        return img
+      }
     }catch{/* Older engines can use the HTMLImageElement path below. */}
   }
   const img=new Image()
   const src=imageResource(f,reusable)
   img.src=src
   try{await img.decode()}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
-  if(f.startsWith('sprite/')&&typeof createImageBitmap!=='undefined'){
+  if(sheet&&typeof createImageBitmap!=='undefined'){
     try{return await createImageBitmap(img)}catch{}
   }
   return img

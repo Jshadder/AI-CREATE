@@ -98,3 +98,9 @@ test('Periodic extended freezes trigger adaptation at less than one quarter miss
  assert.equal(q.foreground(p,3,true),2)
  assert.equal(q.foreground(p,3,false),3)
 })
+
+test('Every required sprite sheet precedes deferred pictures in a partially loaded offline file',()=>{
+ const files=readdirSync('game/assets/sprite').filter(name=>name.endsWith('.webp')).map(name=>'sprite/'+name)
+ assert.deepEqual(files.filter(id=>!firstRooms.includes(id)),[])
+ assert.equal(new Set(firstRooms).size,firstRooms.length)
+})

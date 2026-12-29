@@ -1,7 +1,7 @@
 import type { Room } from './model.ts'
 import {undertow} from './undertow.ts'
 import {scarfAnchors} from './cels.ts'
-import {anticipatePicture,images,installPose,hasPose,pictureReady,whenPictureReady,streamArt,release,type Plate} from './draw.ts'
+import {paintingFile,anticipatePicture,images,installPose,hasPose,pictureReady,whenPictureReady,streamArt,release,type Plate} from './draw.ts'
 import {paintMural,plan,viewName,type Tone,type Mural} from './mural.ts'
 import {isBoss} from './catalog.ts'
 import {makeRoomArt} from './terrain.ts'
@@ -239,6 +239,13 @@ function sendNext(){
   const scenery=job.fixed?stash.get(r.id):undefined
   active=job.key
   const worker=artist
+  // Do not serialise a pair of full-size RGBA bitmaps on the input thread.
+  // A fixed room already has its masonry in the same worker, and a Blob
+  // can be shared with that worker without moving the source pixels.
+  const encoded=paintingFile(src)
+  if(encoded){
+    try{worker.postMessage({kind:'mural',r,job,encoded});return}catch{/* use the bitmap path */}
+  }
   // A stale handle can be retired on a very fast sequence of warps.
   // Resolve any synchronous bitmap exception through the same fallback.
   const copy=(a:ImageBitmapSource)=>Promise.resolve().then(()=>createImageBitmap(a))

@@ -18,7 +18,9 @@ async function run(data:ArrayBuffer,priority:number){
   const pcm=new Float32Array(mp3.memory.buffer)
   const input=new Uint8Array(mp3.memory.buffer,mp3.begin(),1024)
   function decode(from:number,length:number,opening:boolean){
-    const step=opening?length:frameSize*144
+    // Transfer several frames at once. The reader can use a smaller
+    // budget when it is sharing a display frame with combat.
+    const step=frameSize*108
     let left=new Float32Array(step),right=new Float32Array(step)
     let have=0,start=0
     const push=()=>{
@@ -52,6 +54,7 @@ async function run(data:ArrayBuffer,priority:number){
   }
   const pos=Math.round(priority*rate)
   if(pos>=0&&samples-pos>=rate*10){
+    post({intro:rate*10,pos})
     if(!decode(pos,rate*10,true))return false
   }
   post({samples})
