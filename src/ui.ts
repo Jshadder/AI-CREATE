@@ -110,7 +110,6 @@ export class Stage {
   onPage?:Fn
   onCourse?:Fn
   idleCombat=false
-  awake=false
   loaded=false
   progress=0
   changed=true
@@ -129,10 +128,7 @@ export class Stage {
     this.world.imageSmoothingEnabled=false
     this.frame=document.getElementById('frame')!
     this.onResize()
-    this.pad.onWake=()=>{
-      this.audio.wake()
-      if(!this.awake){this.awake=true;this.audio.preload()}
-    }
+    this.pad.onWake=()=>this.audio.wake()
     this.pad.onBlur=()=>{
       if(!this.importing&&this.settings.pauseBlur)this.protect()
       this.audio.visible(false)

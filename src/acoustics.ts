@@ -5,10 +5,9 @@ import {samples,type Take} from './samples.ts'
 import type {Material} from './remains.ts'
 import type {Platform,Zone} from './model.ts'
 
-export function decodeSamples(data:ArrayBuffer):Int16Array {
+export function decodeSamples(data:ArrayBuffer,n:number=Object.values(samples).at(-1)![1]):Int16Array {
   const v=new DataView(data)
   const tag=(at:number)=>v.getUint32(at,false)
-  const n=Object.values(samples).at(-1)![1]
   if(data.byteLength!==44+n*2||tag(0)!==0x52494646||tag(8)!==0x57415645||
     tag(12)!==0x666d7420||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||
     v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||
@@ -41,6 +40,9 @@ const layers:Record<string,Sound>={
   'land.metal':[.73,['grate',.66,.83],['belt',.29,1.08,.029]],
   'land.wet':[.71,['deep',.43,1.28],['boot',.28,.93,.021]],
   jump:[.92,['scuff',.15,1.38]],
+  dash:[.91,['deep',.29,1.41]],
+  rush:[.93,['tap',.4,1.39],['whip',.2,1.19,.027]],
+  squall:[.93,['glaze',.51,.51],['vase',.19,.78,.154]],
   'splash.dip':[.89,['deep',.66],['bubbles',.22,1.2,.128]],
   'splash.rise':[.89,['splash',.62,.97]],
   'splash.rush':[.72,['bubbles',.43,1.37]],

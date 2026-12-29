@@ -145,6 +145,27 @@ export function makeWave(name:string) {
       break
     case 'dodge':rush(.86,.71);wind(1175,204,.143,.23);break
     case 'phase':case 'lunge':rush(1.07,.73);wind(650,160,.263,.76,.032,.041);layer(387,119,.29,.111,0,.02);break
+    // The submerged dash has an implosion at the front, then a small wake.
+    case 'dash':
+      wind(576,114,.138,.76,0,.003)
+      layer(132,49,.234,.15,0,.004)
+      wind(1075,1964,.197,.26,.05,.018)
+      drop(636,.58,.117)
+      break
+    // Ankle tap, taut silk and the little spool turning at the elbow.
+    case 'rush':
+      wind(1260,775,.062,.49,0,.001)
+      layer(742,243,.075,.11,0,.001)
+      rush(.84,1.06)
+      for(const at of [.016,.054,.078])wind(3692,1944,.026,.16,at,.004)
+      break
+    case 'squall':
+      // Glaze from the two flanks following the first splash.
+      wind(932,147,.532,.68,0,.016)
+      wind(1810,590,.539,.41,.081,.045)
+      glass(7,.48,.251)
+      layer(132,68,.51,.074,.018,.051)
+      break
     case 'payOut':
       // Free links strike the lip of the drum closer together as the
       // cast accelerates. A different, falling rattle warns of the return.

@@ -12,9 +12,7 @@ const source=resolve(dir,'assets')
 const types={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff':'font/woff','.mp3':'audio/mpeg','.wav':'audio/wav'}
 export async function compile(dev=false,single=!dev){
  const files=(await fs.readdir(source,{recursive:true})).map(k=>k.split(sep).join('/')).filter(k=>types[extname(k)]).sort()
- const effects=await fs.readFile(resolve(root,'src/foley.ts'),'utf8')
- const ids=[...new Set(['cursor','accept','move','open','cancel','jump','swing','land','hit','step','parry','bell','victory',...Array.from(effects.matchAll(/case '([^']+)'/g),m=>m[1])])]
- const studio=(await build({entryPoints:[resolve(root,'src/studio-worker.ts')],minify:true,format:'iife',write:false,bundle:true,define:{__EFFECT_IDS__:JSON.stringify(ids)},target:'es2021',legalComments:'none'})).outputFiles[0].text
+ const studio=(await build({entryPoints:[resolve(root,'src/studio-worker.ts')],minify:true,format:'iife',write:false,bundle:true,target:'es2021',legalComments:'none'})).outputFiles[0].text
  const bundle=await build({entryPoints:[resolve(root,'src/main.ts')],minify:!dev,write:false,format:'iife',define:{__DEV__:JSON.stringify(dev),__STUDIO__:JSON.stringify(studio)},charset:'utf8',bundle:true,target:['safari15.4','chrome97','firefox97'],legalComments:'none',sourcemap:dev?'inline':false})
  const code=bundle.outputFiles[0].text
  const license=await fs.readFile(resolve(source,'font/OFL.txt'),'utf8')

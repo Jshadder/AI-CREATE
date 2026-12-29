@@ -1,21 +1,9 @@
-// This bundle runs entirely in a local Worker. Both rooms and transients
-// use exactly the same source as the main-thread compatibility path.
+// Keep the worker available for room art and animation at first input.
 import {makeRoomArt} from './terrain.ts'
 import {sheets,images,makePose} from './draw.ts'
 import {paintMural} from './mural.ts'
-import {makeWave} from './foley.ts'
-declare const __EFFECT_IDS__:string[]
 const post=(message:any,items:Transferable[]=[])=>{
   ;(self as unknown as {postMessage:(data:unknown,t:Transferable[])=>void}).postMessage(message,items)
-}
-const names=__EFFECT_IDS__.slice().reverse()
-function nextSound(){
-  const name=names.pop()
-  if(!name){post({kind:'allSounds'});return}
-  const samples=makeWave(name)
-  post({kind:'sound',name,samples},[samples.buffer as ArrayBuffer])
-  // Let requests for adjacent scenery through between sounds.
-  setTimeout(nextSound,2)
 }
 self.onmessage=e=>{
   const {kind,r,atlas,masonry,craft}=e.data
@@ -23,7 +11,6 @@ self.onmessage=e=>{
     sheets(atlas,masonry,craft)
     Object.assign(images,e.data.pages)
     post({kind:'ready'})
-    nextSound()
   }else if(kind==='poses'){
     const poses:{key:string;rim:number;pic:ImageBitmap}[]=[]
     for(const [key,rim] of e.data.batch){

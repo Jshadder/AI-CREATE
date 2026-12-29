@@ -4,7 +4,7 @@ import {type Movement,region,startAt,fadeTime,isBattle,joinLoop} from './movemen
 import {url,unpack} from './draw.ts'
 import {sat,clamp,TAU,rnd,lerp,seed,mod} from './math.ts'
 import type {Music,Settings,AudioEvent} from './model.ts'
-import {takeWave,hasWorker} from './prepare.ts'
+import {reels,frameCounts,cues} from './soundframes.ts'
 import {baseCue,decodeSamples,mixTake} from './acoustics.ts'
 import {makeWave} from './foley.ts'
 
@@ -79,16 +79,34 @@ export class AudioEngine {
   support=true
   suppress=false
   volumeState=''
+  private voices:Int16Array[]=[]
+  private fallback=false
   samples?:Int16Array
   dry=new Map<string,Float32Array>()
   samplesReady:Promise<boolean>
   constructor(prefs:Settings){
     this.settings=prefs
-    this.samplesReady=sheet('fx/field.wav').then(bytes=>{
-      this.samples=decodeSamples(bytes)
-      this.bank.clear()
-      return true
-    }).catch(()=>false)
+    // Keep the small set of title and harbour sounds independently playable.
+    // A missing or incompatible reel can only affect its own voices.
+    this.samplesReady=Promise.all(reels.map(async(file,i)=>{
+      try{
+        const data=await sheet('fx/'+file+'.wav')
+        this.voices[i]=decodeSamples(data,frameCounts[i])
+        for(const id of this.bank.keys())if(cues[id]?.[0]===i)this.bank.delete(id)
+        return true
+      }catch{
+        this.needField()
+        return false
+      }
+    })).then(ready=>ready.every(Boolean))
+  }
+  private needField(){
+    if(this.fallback)return
+    this.fallback=true
+    sheet('fx/field.wav').then(data=>{
+      this.samples=decodeSamples(data)
+      for(const id of this.bank.keys())if(!this.voices[cues[id]?.[0]])this.bank.delete(id)
+    }).catch(()=>{})
   }
   boot() {
     if(this.ctx||!this.support)return
@@ -246,27 +264,27 @@ export class AudioEngine {
   synth(name:string){
     if(this.bank.has(name))return this.bank.get(name)!
     const ctx=this.ctx!
-    const base=baseCue(name)
-    let dry=this.dry.get(base)
-    if(!dry){
-      dry=takeWave(base)||makeWave(base)
-      this.dry.set(base,dry)
+    const cue=cues[name]
+    const pcm=cue&&this.voices[cue[0]]
+    let buf:AudioBuffer
+    if(pcm){
+      const [,from,to]=cue
+      buf=ctx.createBuffer(1,to-from,24000)
+      const data=buf.getChannelData(0)
+      for(let i=0;i<data.length;i++)data[i]=pcm[from+i]/32768
+    }else{
+      const base=baseCue(name)
+      let dry=this.dry.get(base)
+      if(!dry){
+        dry=makeWave(base)
+        this.dry.set(base,dry)
+      }
+      const data=mixTake(name,dry,this.samples)
+      buf=ctx.createBuffer(1,data.length,24000)
+      buf.getChannelData(0).set(data)
     }
-    const data=mixTake(name,dry,this.samples)
-    const buf=ctx.createBuffer(1,data.length,24000)
-    buf.getChannelData(0).set(data)
     this.bank.set(name,buf)
     return buf
-  }
-  preload(){
-    if(hasWorker())return
-    const queue=['cursor','accept','move','open','cancel','jump','swing','hit','land','step','dodge','relic','save','parry','burst','bell','swing2','crush','heavy','die']
-    const next=()=>{
-      if(!this.ctx||!queue.length)return
-      this.synth(queue.shift()!)
-      if(queue.length)setTimeout(next,34)
-    }
-    setTimeout(next,50)
   }
   play(name:string,volume=1,rate=1,pan=0){
     const ctx=this.ctx

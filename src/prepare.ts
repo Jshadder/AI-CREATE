@@ -15,16 +15,9 @@ const budget=21_500_000
 const area=(a:RoomArt)=>a.middle.width*a.middle.height*(a.ground?2:1)
 const pending=new Set<string>()
 const waiting=new Map<string,Room>()
-const waveBank=new Map<string,Float32Array>()
 let artist:Worker|undefined
 let live='',ready=false
-export const prepStats={async:0,sync:0,sounds:0,poses:0,ready:false,supported:false,fxReady:false,murals:0,direct:0,drafts:0,muralFallbacks:0}
-export const hasWorker=()=>!!artist
-export function takeWave(name:string){
-  const data=waveBank.get(name)
-  if(data)waveBank.delete(name)
-  return data
-}
+export const prepStats={async:0,sync:0,poses:0,ready:false,supported:false,murals:0,direct:0,drafts:0,muralFallbacks:0}
 function dispose(a:RoomArt){
   if('close' in a.middle)a.middle.close()
   if(a.ground&&'close' in a.ground)a.ground.close()
@@ -112,7 +105,7 @@ export async function startStudio(){
     prepStats.supported=true
     artist.onerror=e=>{e.preventDefault();stop()}
     artist.onmessage=e=>{
-      const {kind,art,id,name,samples}=e.data
+      const {kind,art,id}=e.data
       if(kind==='room'){
         pending.delete(id)
         store(id,art)
@@ -134,11 +127,6 @@ export async function startStudio(){
         }
         painting=false
         paintNext()
-      }else if(kind==='sound'){
-        waveBank.set(name,samples)
-        prepStats.sounds++
-      }else if(kind==='allSounds'){
-        prepStats.fxReady=true
       }else if(kind==='ready'){
         ready=prepStats.ready=true
         firstPoses()

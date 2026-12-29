@@ -2,14 +2,14 @@
 // directory build and the single HTML use exactly the same first folio.
 export const frontPage=['art/cover.webp','art/logotype.webp','art/prologue.webp','art/sisters.webp','art/binding.webp','art/triptych.webp']
 export const atTitle=(file:string)=>frontPage.includes(file)||file.startsWith('font/')
-export const firstRooms=['fx/field.wav','snd/overture.mp3',
+export const firstRooms=['fx/chimes.wav','snd/overture.mp3',
   'sprite/atlas.webp','art/masonry.webp','art/craft.webp','bg/quay.webp','art/characters.webp',
   'art/mirageFace.webp','art/pledge.webp','sprite/gestures.webp','sprite/company.webp','sprite/beacons.webp',
   'sprite/bestiary.webp','sprite/undertow.webp','art/insignia.webp','art/machines.webp','art/whitecaps.webp',
   'sprite/sight.webp','art/colonnade.webp','art/ordnance.webp','sprite/bossFrames.webp',
   'art/intermission.webp','art/paper.webp','art/keepsakes.webp','art/phonograph.webp',
   'art/villains.webp','art/wings.webp','art/porcelainFaces.webp','art/wickFace.webp','art/brasspad.webp','art/torrents.webp',
-  'snd/promise.mp3','air/shore.mp3','snd/quay.mp3']
+  'snd/promise.mp3','air/shore.mp3','snd/quay.mp3','fx/voices.wav']
 
 declare global {
   interface Window { __res?: Record<string,string>; __list?:string[] }
