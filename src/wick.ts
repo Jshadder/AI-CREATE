@@ -1,3 +1,4 @@
+import {letterLight} from './correspondence.ts'
 import type {Sending} from './sending.ts'
 import type {Game} from './game.ts'
 import type {ObjectDef,Platform} from './model.ts'
@@ -22,6 +23,7 @@ export class Lamplights{
   hits=0
   last=-50
   flight=0
+  post=new Set<string>()
   replies:Reply[]=[]
   spare?:ObjectDef
   spareTime=0
@@ -30,7 +32,7 @@ export class Lamplights{
   thread?:{light:ObjectDef;at:number;snared:boolean}
 }
 export function lampOn(g:Game,o:ObjectDef){
-  if(!g.s.flags.wick||g.castLights[o.id]>0)return false
+  if(!g.s.flags.wick||g.castLights[o.id]>0||!owns(g.s,o.hidden))return false
   if(o.style==='next')return !!(o.require&&(g.pulses[o.require]>0||g.s.flags[o.require]))
   return owns(g.s,o.require)
 }
@@ -77,7 +79,7 @@ export function lampsStep(g:Game,f:Frame,dt:number){
   }
   if(p.grounded||p.hurt||p.swim||p.hook||p.dash||p.dive||p.vy>=0){
     a.lift=0
-    if(p.grounded){a.flight=0;a.input=0}
+    if(p.grounded){a.flight=0;a.input=0;a.post.clear()}
   }else{
     a.lift=Math.max(0,a.lift-dt)
     if(a.lift>0)p.cutJump=false
@@ -130,7 +132,8 @@ export function useWick(g:Game,f:Frame){
   g.ring(x,y,'#fff3b0',31,.31,1.6)
   g.burst(x,y,'#ffb454',11,129,'petal',Math.PI*.5,2.91,123,1.76,.56)
   g.particle('glint',x,y,'#fff7d6',10,.21)
-  if(o.style==='call'){
+  if(o.style==='post')letterLight(g,o)
+  else if(o.style==='call'){
     const to=g.room.objects.find(v=>v.kind==='votive'&&v.require===o.value)
     if(to)a.replies.push({from:o,to,at:g.time+beat})
   }else if(o.value&&!g.s.flags[o.value]){

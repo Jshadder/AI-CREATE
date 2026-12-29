@@ -22,7 +22,7 @@ const tap=(g:Game,k:number)=>g.step(DT,{axis:0,held:k,press:k,release:0})
 function run(g:Game,steps:number){
   for(let i=0;i<steps;i++)g.step(DT)
 }
-test('Each of the ten blades has a call-and-response effect. The timing applies once per actual sword hit',()=>{
+test('Each blade has a call-and-response effect. The timing applies once per actual sword hit',()=>{
   for(const k of Object.keys(weapons) as Weapon[]){
     const g=game(k),s=g.s,p=g.p
     startLesson(g,'together')

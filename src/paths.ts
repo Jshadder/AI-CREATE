@@ -40,7 +40,7 @@ function floorLock(id:string,row:number,d:number) {
   if(id==='windlass'&&crossing===1)return d===1?'windlassFloor|plunge':'windlassFloor'
   if(id==='casting')return d===1?'castFloor|plunge':'castFloor'
   if(id==='balance'&&crossing===0)return 'westBell+eastBell'
-  if(id==='atrium'&&crossing===0&&d<0)return 'wing|thread'
+  if(id==='atrium'&&crossing===0&&d<0)return 'wing|thread|sentLamp'
   if(id==='cisternKoi'||id==='cascade')return 'carp'
 }
 const beacons=new Map<string,string>()

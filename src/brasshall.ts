@@ -20,7 +20,7 @@ class Trial extends Game{
 }
 const control=Key.left|Key.right|Key.up|Key.down|Key.attack|Key.jump|Key.art|Key.dash|Key.parry|Key.skill
 const pool=1000000
-export const sampleAt:Record<Weapon,number>={fork:88,needle:55,sabre:49,dirge:50,coral:90,baton:53,bluefin:49,tutor:68,reed:46,glass:51}
+export const sampleAt:Record<Weapon,number>={fork:88,needle:55,sabre:49,dirge:50,coral:90,baton:53,bluefin:49,tutor:68,reed:46,snips:65,glass:51}
 function pattern(k:Weapon,tick:number){
   const n=tick-sampleAt[k]
   let bits=n===0?Key.skill:0
@@ -84,6 +84,7 @@ export class BrassHall{
       case 'bluefin':stand('harpy',207,F-61);stand('moth',265,F-81);stand('moth',158,F-67);break
       case 'needle':stand('pike',265);stand('pike',306);break
       case 'dirge':stand('crab',226);stand('pike',280);break
+      case 'snips':stand('pike',262);stand('moth',293,F-35);break
       case 'glass':stand('pike',259);stand('moth',212,F-37);break
       case 'coral':stand('pike',236);break
       case 'reed':stand('pike',238);stand('pike',309);break
@@ -103,12 +104,12 @@ export class BrassHall{
     }else f={held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis}
     const {g,weapon:k}=this,p=g.p
     if(tapped(f,'skill'))this.actionAt=this.tick
-    if(k==='fork'||k==='tutor'){
+    if(k==='fork'||k==='tutor'||k==='snips'){
       const m=g.mobs[0]
       if(this.time>=.24+this.shots*1.84){
-        const x=k==='fork'?m.x-12:p.x+123,y=p.y-21
+        const x=k==='fork'?m.x-12:p.x+(k==='snips'?101:123),y=p.y-21
         for(const j of k==='fork'?[-1,0,1]:[0]){
-          fireShot(g,x,y+18*j-6,p.x,y+7*j,172,1,'page',false,'#ffd395',
+          fireShot(g,x,y+18*j-6,p.x,y+7*j,172,1,k==='snips'?'knife':'page',false,'#ffd395',
             {owner:m.id,parryable:true,radius:5,life:2.12})
         }
         g.sound('shoot',x,.54,.964)

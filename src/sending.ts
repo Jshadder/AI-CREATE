@@ -1,6 +1,7 @@
 import type {Game} from './game.ts'
 import type {ObjectDef} from './model.ts'
 import {paperWindow,paperReminder,candleBefore,paperTop,paperAfter} from './paper.ts'
+import {unmoored,readParcel,unfinished} from './correspondence.ts'
 import {keep} from './remembrance.ts'
 import {sign,smooth,lerp} from './math.ts'
 
@@ -8,6 +9,7 @@ export type Sending={stand:ObjectDef;age:number;released:number;ready:boolean;re
 export const penDown=.32,lastStroke=1.53,driftAway=2.36
 export function atWindow(g:Game,o:ObjectDef){
   const a=g.lamps.sending
+  if(o.style==='dock')return g.s.flags.gotSnips?'重读洛笙的信':unmoored(g.s).length?'看泊着的纸船':'拆开三只纸船'
   if(o.style==='wings')return '听门后的声音'
   if(o.style==='window')return g.s.flags.wick?'看一眼窗下':'推开水窗'
   if(a)return a.released>=0?'':a.ready?'松手':'松手  ·  落笔中'
@@ -15,6 +17,13 @@ export function atWindow(g:Game,o:ObjectDef){
 }
 export function lightPaper(g:Game,o:ObjectDef){
   const s=g.s,f=s.flags
+  if(o.style==='dock'){
+    g.sound('page',o.x)
+    if(unmoored(s).length){g.queue({type:'dialogue',lines:unfinished(s)});return}
+    keep(s,'foldedPost')
+    g.queue({type:'dialogue',lines:readParcel(s),then:f.gotSnips?undefined:'snips'})
+    return
+  }
   if(o.style==='window'){
     if(f.wick)g.queue({type:'dialogue',lines:paperReminder(s)})
     else{

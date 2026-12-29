@@ -16,6 +16,7 @@ const pigment:Record<Weapon,[string,string,string]>={
   dirge:['#a52723','#ff5e14','#ffcf51'],coral:['#95285a','#ff3e76','#ffb9ba'],
   baton:['#711c8e','#df6dff','#ffe2ff'],bluefin:['#1c298b','#178dff','#83ffff'],
   reed:['#1f6357','#63e9a2','#fff4bf'],
+  snips:['#9a3a27','#ffa946','#fffee1'],
   glass:['#12697a','#50e0d7','#b9fffa']
 }
 

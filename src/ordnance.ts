@@ -148,7 +148,11 @@ export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
   if(fine&&frame&&frame!=='spool')wake(c,r,col,q)
   if(frame==='spool'||k==='ribbon')silk(c,r,col,q)
   if(!q.fromHero)halo(c,r,q.parryable,t,breakable(q))
-  if((q.reflected||k)==='crane'){
+  if(k==='fold'){
+    c.rotate(Math.sin(q.age*19)*.13)
+    sprite(c,'goldCrane',0,0,1,.61)
+    star(c,-r*.86,r*.08,1.59,'#fff9cb')
+  }else if((q.reflected||k)==='crane'){
     // The beak of the folded paper bird points left in the atlas.
     c.rotate(Math.sin(q.age*11)*.22)
     sprite(c,'paperCrane',0,0,-1,r*.082)

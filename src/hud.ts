@@ -1,9 +1,10 @@
+import {slips} from './correspondence.ts'
 import {staging} from './sending.ts'
 import {meterLine} from './letterspace.ts'
 import {hits,chain,notices,actionHint,windNotice} from './readout.ts'
 import type { Stage } from './ui.ts'
 import type { Ctx } from './draw.ts'
-import { R,Inset,rect,ln,star,polygon,diamond,gradient,ring,glow } from './draw.ts'
+import { R,Inset,rect,sprite,ln,star,polygon,diamond,gradient,ring,glow } from './draw.ts'
 import { W,H,clamp,sat,smooth,ease } from './math.ts'
 import { monsters } from './catalog.ts'
 import { phaseCuts } from './boss.ts'
@@ -29,13 +30,48 @@ function popups(ui:Stage,cx:number,cy:number){
     c.restore()
   }
 }
+function mapPhrases(ui:Stage){
+  const {view:c,g}=ui
+  if(g.callout.time>0){
+    c.save()
+    c.globalAlpha*=sat(g.callout.time*4.7)
+    rect(c,151,213,178,23,gradient(c,151,0,329,0,'#050d2000','#080c20eb','#0a101eeb','#050d2000'))
+    text(c,g.callout.text,240,224,9.06,C.gold,'center',147,1.27)
+    c.restore()
+  }
+  const n=g.lamps.post.size,done=g.pulses['post.arrival']||0
+  if(!n&&!done)return
+  const slip=slips.find(a=>a.room===g.room.id)
+  if(!slip||g.s.flags[slip.flag]&&!done)return
+  const count=slip.size
+  // Below the landing line, where banners, the sword arc and the next
+  // perch never get covered. Empty hulls become actual paper boats.
+  const x=240,y=249
+  c.save()
+  c.globalAlpha*=done?sat(done*3.9):1
+  rect(c,x-59,y-14,118,29,gradient(c,x-59,0,x+59,0,'#06091b00','#040c1cc9','#070920ed','#050b20cd','#07081d00'))
+  ln(c,x-43,y+6,x+43,y+6,gradient(c,x-43,0,x+43,0,'#cf903600','#ffdd9b','#ffe9ac','#db9c3300'),.6)
+  for(let i=0;i<count;i++){
+    const lit=i<n||!!done
+    const dx=x+(i-(count-1)/2)*21
+    const rise=ui.settings.light?0:Math.sin(i+g.animTime*4)*.82+(i===n-1?2.12*sat(1-7*(g.time-g.lamps.last)):0)
+    if(lit){
+      glow(c,dx,y-1,13,done?'#7fffce':'#ffb447',.36)
+      sprite(c,'return2',dx,y+5-rise,1,.46)
+      if(done)star(c,dx,y-5,2.7,'#fffeb3',g.animTime*.87)
+    }
+    else sprite(c,'return2',dx,y+5,1,.46,'#a7b1cb',.42)
+  }
+  c.restore()
+}
 function prompts(ui:Stage,cx:number,cy:number){
   const {view:c,g,pad}=ui,p=g.p
   actionHint(ui,cx,cy)
   const a=g.lockScore
   const message=a?.response?'两柄剑在同一拍落下':a?.high&&p.y>174?'{jump} 跃上短台    ·    {parry} 在金环内格返':a&&(g.s.mode==='story'||a.misses>=3)?'可按住 {parry}  等绯的剑光到来':'剑光靠近金环时按 {parry} 格返'
+  if(!g.fight&&!g.victory)mapPhrases(ui)
   const notice=a?{text:message,time:1}:g.info.time>0?g.info:g.tip
-  if(notice.time>0&&!g.fight&&notice.text){
+  if(notice.time>0&&!g.fight&&notice.text&&!g.lamps.post.size&&!g.pulses['post.arrival']){
     const w=keyText(c,notice.text,pad,0,0,8.65,C.white,'center',338,false)+39
     const y=248
     c.save();c.globalAlpha=sat(notice.time*3.25)

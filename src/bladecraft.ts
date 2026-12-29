@@ -95,6 +95,15 @@ export function perform(g:Game,a:Attack,k:Weapon){
       r.line={x2:x+79*d,y2:y,width:15}
       break
     }
+    case 'snips':{
+      const prey=g.nearest(x,y,128,d)
+      const cx=prey?.x??x+d*62,cy=prey?prey.y-prey.h*.52:y
+      for(const j of [-1,1]){
+        const r=mark('snips',cx-d*38,cy+j*27,76,54,j<0?.79:.94,j<0?.182:.304,.236,d,j<0?'#7dfadc':'#ffca69')
+        r.line={x2:cx+d*38,y2:cy-j*27,width:7}
+      }
+      break
+    }
     case 'glass':
       fireShot(g,x,y,x+d*100,y,376,Math.round(power*.77),'echo',true,w.color,
         {owner:'form',radius:12.8,pierce:24,life:1.62,catchBack:true})
@@ -135,7 +144,7 @@ export function follow(g:Game,r:ZoneHit){
   q.y2=r.y+clamp(g.p.y-21-r.y,-79,79)
 }
 export function formHit(m:Mob,r:ZoneHit){
-  if(r.kind!=='oath')return hit(hull(m),r)
+  if(r.kind!=='oath'&&r.kind!=='snips')return hit(hull(m),r)
   const q=r.line!,dx=q.x2-r.x,dy=q.y2-r.y
   const b=hull(m)
   if(!hit(b,box(Math.min(r.x,q.x2)-q.width,Math.min(r.y,q.y2)-q.width,
@@ -146,6 +155,13 @@ export function formHit(m:Mob,r:ZoneHit){
 export function answerForm(g:Game,r:ZoneHit){
   const x=r.x+r.w*.5,y=r.y+r.h*.5
   switch(r.kind){
+    case 'snips':{
+      const tip=r.line!,second=tip.y2<r.y
+      g.sound('snip',tip.x2,.51,second?1.36:1.08)
+      g.burst((tip.x2+r.x)/2,(tip.y2+r.y)/2,r.color,6,113,'streak',Math.atan2(tip.y2-r.y,tip.x2-r.x),.89,54,1.13,.214)
+      if(second)g.vibrate(.18,37)
+      break
+    }
     case 'oath':
       g.sound('slash',r.x,.81,1.22)
       g.burst(r.line!.x2,r.line!.y2,'#ffb09e',9,89,'petal',-1.47,TAU,42,1.8,.34)

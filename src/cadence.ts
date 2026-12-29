@@ -26,6 +26,7 @@ export const answer:Record<Weapon,[string,string]>={
   baton:['二人舞','留影处同时出现一道环刃。'],
   bluefin:['并蒂','唤出两条追逐敌人的游鱼。'],
   reed:['交枝','两剑从左右合击最近的敌人。'],
+  snips:['折纸','纸鹤一双，旋向空中后追击敌人。'],
   glass:['破晓','让一簇玻璃碎片从上空落下。']
 }
 export const onTime=(g:Game)=>g.time>=g.rhythmOpen&&g.time<g.rhythmEnd&&g.time>=g.rhythmNext
@@ -98,6 +99,9 @@ export function harmonise(g:Game){
       for(const dir of [-1,1])danger(g,cx+(dir===1?-52:-20),cy-18,72,36,bonus(.82),'reed','hero',dir===d?.132:.206,.218,dir===d?col:'#ffad88',false,true,dir)
       break
     }
+    case 'snips':
+      for(const j of [-1,1])fireShot(g,x,y,x+j*d*51,y-69,211,bonus(.78),'fold',true,col,{homing:6.6,radius:6.7,life:1.19})
+      g.sound('snip',x,.5,1.41);break
     case 'glass':{
       const focus=g.nearest(x,y,226)?.x||x+d*54
       for(let j=-1;j<=1;j++)fireShot(g,focus-32+j*17,y-144,focus+j*13,y+3,397,bonus(.55),'meteor',true,col,{delay:(j+1)*.042,homing:1.4,life:.53,radius:8})

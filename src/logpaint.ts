@@ -39,7 +39,7 @@ export function requestPage(ui:Stage,selected:Quest,pin:boolean,verb:string){
     rect(c,212,74,250,84,gradient(c,212,78,212,158,'#03061300','#07091717','#050919bf','#0f192c'))
     rect(c,274,103,188,52,gradient(c,274,0,462,0,'#040619af','#08081c66','#070c1d00'))
     glow(c,250,113,37,pin?'#e97f52':'#ffe59b',.44)
-    portrait(c,w,222,86,54.68,54.68,true)
+    portrait(c,w==='postcard'?'echo':w,222,86,54.68,54.68,true)
   }
   if(end){
     jewel(c,'seal',442,137,24.46,30.53)

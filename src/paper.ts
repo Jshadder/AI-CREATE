@@ -71,16 +71,17 @@ export function paperTop({flags:f}:Chapter):Line[]{
 }
 export function paperAfter({flags:f}:Chapter):Line[]{
   const apart=f.twin&&!f.safeHarbor||f.parted&&!f.twin
+  const post:Line={who:'灯绳上系着一张糖纸',face:'echo',text:'姐，老地方。长明中庭、晚祷席、折桅栈道。一路踏着纸灯，别落地。\n三只船会自己回引灯亭。',art:'foldedPost'}
   if(!f.lastStroke)return [
     mio('我松早了。她的最后一笔拖得好长。','flyaway'),
     apart?note('灯纸的边角沾上了另一滴墨。两滴墨并在一起，像一只小小的蝴蝶。','flyaway'):
           fei('喂，弥洛。你看，拖出了一条尾巴。','flyaway'),
-    mio('这样，隔多远我都认得。','flyaway')
+    mio('这样，隔多远我都认得。','flyaway'),post
   ]
   return [
     mio('灯转了一圈。一面写着弥洛，另一面是绯。','flyaway'),
     apart?note('水面上敲了两下。','flyaway'):fei('哎，你怎么还攥着笔？','flyaway','two'),
     mio(apart?'平安。回家。':'我一直在等你写第二个字。','flyaway','two'),
-    ...(apart?[]:[fei('我叫绯呀，傻瓜。','flyaway')])
+    ...(apart?[]:[fei('我叫绯呀，傻瓜。','flyaway')]),post
   ]
 }

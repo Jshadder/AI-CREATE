@@ -6,7 +6,7 @@ import {weapons,mpMax} from '../src/catalog.ts'
 import {DT} from '../src/math.ts'
 import {fresh,defaults} from '../src/save.ts'
 import {Game} from '../src/game.ts'
-import {fireShot,simulateShots,hurtHero} from '../src/combat.ts'
+import {fireShot,simulateShots,hurtHero,doSwing} from '../src/combat.ts'
 import {defaultControls,bindings,samplePad,Key,empty,rebind,type Frame} from '../src/controls.ts'
 import type {Weapon} from '../src/model.ts'
 
@@ -147,4 +147,25 @@ test('An upward flick latches through diagonals until neutral, including after r
   assert.equal(sample(.03,-.96).bits,Key.attack)
   assert.equal(sample(.03,-.96).raw,1<<29)
   assert.ok(bindings(prefs).pad[2]&Key.skill)
+})
+
+test('Scissors catch gold rings on either side without cutting red, friendly or unannounced shots',()=>{
+  for(const d of [-1,1]){
+    const g=testArena('snips'),p=g.p
+    p.mp=10;p.face=d
+    const throwOne=(friendly=false,parryable=true,delay=0)=>
+      fireShot(g,p.x+32*d,p.y-16,p.x,p.y-16,0,9,'knife',friendly,'#fff1aa',{parryable,delay})
+    const gold=[throwOne(),throwOne(),throwOne()]
+    const red=throwOne(false,false),mine=throwOne(true),forthcoming=throwOne(false,true,.35)
+    g.step(DT,frame(Key.attack))
+    const a=p.swing!
+    a.t=a.duration*.44
+    doSwing(g,a)
+    assert.ok(gold.every(r=>r.life<=0))
+    assert.equal(p.mp,16)
+    const late=throwOne()
+    doSwing(g,a)
+    assert.ok(!late.life&&p.mp===16)
+    assert.ok([red,mine,forthcoming].every(r=>r.life>0))
+  }
 })

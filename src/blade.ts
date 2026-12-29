@@ -3,7 +3,7 @@ import {beatStart} from './timing.ts'
 import {weapons} from './catalog.ts'
 import type {Game} from './game.ts'
 import type {Ctx} from './draw.ts'
-import {R,snap,rect,line,diamond,glow,star,dot,ln,polygon} from './draw.ts'
+import {R,snap,rect,line,diamond,glow,star,dot,ln,ring,polygon} from './draw.ts'
 import {lerp,clamp,mod,TAU,sat} from './math.ts'
 
 // The sword uses local along-edge and cross-edge coordinates. This lets the
@@ -46,6 +46,16 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
       ln(c,ox,oy,ox-1.62*d,sy,'#8a1836',1.58)
       ln(c,ox-1.62*d,sy,dx,sy+Math.sin(12*t),'#ff6549',1.22)
       dot(c,dx,sy+Math.sin(12*t),.87,'#ffd893')
+    }else if(w==='snips'){
+      for(const v of [-1,1]){
+        const gap=v*(fast||active?2.26:.8)
+        edge(-1,v*2.2,4,0,'#934425')
+        edge(4,0,end-2.1,gap,'#713223')
+        edge(2,-v*.73,end,gap-.62,v>0?'#ffcf75':'#e5fff4')
+        ring(c,px(-1.13,v*2.12),py(-1.13,v*2.12),1.94,'#4d2023',1.74)
+        ring(c,px(-1.13,v*2.12),py(-1.13,v*2.12),1.94,'#ffbe5a',.83)
+      }
+      diamond(c,px(4),py(4),1.56,'#be3021','#fff1a3')
     }else if(w==='tutor'){
       polygon(c,[ox,oy,px(3,1.9),py(3,1.9),X,Y,px(3,-1.94),py(3,-1.94)],'#9e5b39','#411e28',.74)
       edge(0,-1,end,0,'#ffee9b');edge(2,1,end,0,'#e9e3cc')

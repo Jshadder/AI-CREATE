@@ -95,3 +95,17 @@ test('A tap at the first hint is held until contact and the last tap wins',()=>{
     assert.equal(r.result,answer)
   }
 })
+
+test('The eleventh weapon fits a three-character stamp without changing old steel indices',()=>{
+  const old=impressions({events:['foil1/90a52c']})
+  assert.deepEqual(old.map(k=>k.weapon),['reed','glass'])
+  const s=fresh(),book=new Swordbook()
+  book.mark(1,'snips','rise','snips');book.mark(1.4,'reed','finish')
+  book.commit(s)
+  const next=parseSave(JSON.parse(JSON.stringify(s)),0)!
+  assert.equal(next.events.find(k=>k.startsWith('foil1/')),'foil1/a9c928')
+  const strokes=impressions(next)
+  assert.deepEqual(strokes.map(k=>k.weapon),['snips','reed'])
+  assert.equal(strokes[0].skill,'snips')
+  assert.equal(strokes[1].delay,.4)
+})

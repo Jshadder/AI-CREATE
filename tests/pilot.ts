@@ -183,7 +183,9 @@ export class Pilot {
   }
   // Times are frames on a standard 60 Hz pad. A short release is required
   // before the second jump. 'H' is a jump then an air dash then a jump.
-  jump(target:number,style='j',late=0,hold=0){
+  // A fourth argument lets a route turn after its second wick. As with
+  // other hops this only changes what the stick is aiming for.
+  jump(target:number,style='j',late=0,hold=0,waypoint=0){
     const g=this.g,p=this.p,id=this.id
     this.ready()
     if(!p.grounded&&p.jumpGrace<=0)this.land()
@@ -200,7 +202,7 @@ export class Pilot {
       const t=Math.round((g.time-start)*60)
       if(id!==this.id||g.travel)break
       if(i>5&&p.grounded&&!p.hurt&&!p.dash&&!p.hook&&!g.timeStop)break
-      let k=this.runIn(target)
+      let k=this.runIn(waypoint&&style==='W'&&g.lamps.flight<2?waypoint:target)
       if(hold===0||t<hold)k|=K.jump
       if(style==='W'&&t>=late)k|=K.attack
       if(jump2){
@@ -378,8 +380,8 @@ export class Pilot {
   }
   run(ops:string){
     for(const token of ops.trim().split(/\s+/).filter(Boolean)){
-      const m=token.match(/^(\D+?)(-?[0-9]+)?(?:,([0-9]+))?(?:,([0-9]+))?$/)
-      const [k,number,more,hold]=m?m.slice(1):[token]
+      const m=token.match(/^(\D+?)(-?[0-9]+)?(?:,([0-9]+))?(?:,([0-9]+))?(?:,([0-9]+))?$/)
+      const [k,number,more,hold,waypoint]=m?m.slice(1):[token]
       const n=Number(number)||0
       this.current=token
       this.recent.push(token+':'+r(this.x)+','+r(this.y))
@@ -416,7 +418,7 @@ export class Pilot {
         case 'y':this.cast(n,true);break
         case 'h':case 'u':this.hook(sign(n),Math.abs(n),k==='u');break
         case 'W':case 'j':case 'J':case 'H':case 'D':case 'd':
-          this.jump(n,k,Number(more)||0,Number(hold)||0);break
+          this.jump(n,k,Number(more)||0,Number(hold)||0,Number(waypoint)||0);break
         case 'pin':case 'recall':{
           this.ready()
           const g=this.g

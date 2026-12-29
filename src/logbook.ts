@@ -38,11 +38,11 @@ export function districts(s:Save){
 export type District=ReturnType<typeof districts>[number]
 export const emblems:Record<string,string>={
   hero:'fork',light:'name',diver:'scale',child:'verse',ink:'sigil',cat:'tutor',
-  stitch:'trace',post:'squall',painter:'bluefin',bowl:'pottery',prima:'letter',twin:'moon',fei:'wick'
+  stitch:'trace',post:'squall',painter:'bluefin',bowl:'pottery',prima:'letter',twin:'moon',fei:'wick',postcard:'postcard'
 }
 const views:Record<string,string>={
   hero:'prologue',light:'lanterns',diver:'whalesong',child:'cove',ink:'library',cat:'quay',stitch:'opera',
-  post:'aviary',painter:'porcelain',bowl:'palace',prima:'enpointe'
+  postcard:'foldedPost',post:'aviary',painter:'porcelain',bowl:'palace',prima:'enpointe'
 }
 export function vignette(s:Save,q:Quest){
   const id=questID(q),f=s.flags

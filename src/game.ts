@@ -106,8 +106,11 @@ export class Game extends Effects {
       case 'chime':return f.belfrySeal
       case 'rush':return this.room.id==='cascade'?f.westPlug:f.chan1
       case 'kiln':return f.hotValve&&f.coldValve
-      case 'height':case 'doubleGate':return f.wing
-      case 'ringGate':return f.thread
+      case 'height':return f.wing||f.thread||f.sentLamp
+      case 'rest':return f['rest.lantern']||f.sentLamp
+      case 'drop':return f.sentLamp
+      case 'doubleGate':return f.wing
+      case 'ringGate':return f.thread||f.sentLamp
       case 'smith':return f.bought
       case 'sewing':case 'backstage':return f.trace
       case 'pin':case 'pair':return !f.trace
@@ -691,6 +694,11 @@ export class Game extends Effects {
       this.turnOn('restored');this.turnOn('slot3');this.sound('relic')
       this.relitAt=this.animTime
       this.toast('第三枚扣针','现在可以同时佩戴三件饰物。','name',3.5)
+    }
+    if(then==='snips'){
+      if(this.s.flags.gotSnips)return
+      this.turnOn('gotSnips')
+      this.claim(this.s.inventory.includes('snips')?'ore':'snips');this.commit();return
     }
     if(then==='wick'){
       this.turnOn('wick');this.sound('relic');this.queue({type:'get',key:'wick'});this.commit();return

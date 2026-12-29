@@ -41,6 +41,9 @@ export const forms:Record<Weapon,Form>={
   reed:{name:'同归',mp:22,cd:1.17,duration:.295,power:1.12,cut:'cut',cue:'knock',
     effect:'绯在下一拍沿你离去的方向接剑。',
     lesson:'出剑后转身，或闪到敌人身后。绯会从你留下的剑痕追过来。'},
+  snips:{name:'燕尾裁',mp:20,cd:.95,duration:.34,power:1.03,cut:'rise',cue:'snip',
+    effect:'锁定前方的敌人，隔空交剪两刀。',
+    lesson:'用剑尖剪碎金圈飞弹，补回灵力。敌人起跳前出招，第二刀能斜截后排。'},
   glass:{name:'棱镜',mp:24,cd:1.18,duration:.364,power:1.19,cut:'cut',cue:'glass',
     effect:'放出贯穿月刃，抵达尽头后回到身边。',
     lesson:'掷出月刃后改变高度，回程也能伤敌。'}

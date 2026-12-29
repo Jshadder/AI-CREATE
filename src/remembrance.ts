@@ -1,4 +1,5 @@
 import type {Flags,Line,Save} from './model.ts'
+import {readParcel} from './correspondence.ts'
 import {paperWindow,paperTop,paperAfter} from './paper.ts'
 import type {Movement} from './movements.ts'
 import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier,reed,afterReeds} from './vows.ts'
@@ -14,6 +15,7 @@ const chapters={
   waterWindow:{title:'戳破的纸灯',room:'水窗驿',art:'twoNames',movement:'full',lines:paperWindow},
   twoNames:{title:'一盏灯两个人',room:'写在背面',art:'twoNames',movement:'full',lines:paperTop},
   flyaway:{title:'最后一笔',room:'写在背面',art:'flyaway',movement:'full',lines:paperAfter},
+  foldedPost:{title:'左边口袋',room:'引灯亭',art:'foldedPost',movement:'window',lines:readParcel},
   first:{title:'你接第二下',room:'来潮长堤',art:'pledge',movement:'friendship',lines:()=>meeting},
   lunch:{title:'靠窗的位子',room:'引灯亭',art:'pledge',movement:'friendship',lines:()=>meal},
   watch:{title:'停住的秒针',room:'收名关',art:'handoff',movement:'friendship',lines:()=>handoff},

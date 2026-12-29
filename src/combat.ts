@@ -181,15 +181,25 @@ export function doSwing(g:Game,a:Attack){
     }
   }
   for(const q of g.shots){
-    if(q.life<=0||!breakable(q)||q.delay>0)continue
+    if(q.life<=0||q.fromHero||q.delay>0)continue
+    const trim=s.weapon==='snips'&&q.parryable
+    if(!trim&&!breakable(q))continue
     if(hit(r,box(q.x-q.radius,q.y-q.radius,2*q.radius,2*q.radius))){
       scatter(g,q,'blade')
+      if(trim&&!a.hits.has('trim.2')){
+        const second=a.hits.has('trim.1')
+        a.hits.add(second?'trim.2':'trim.1')
+        p.mp=Math.min(mpMax(s),p.mp+3)
+        g.sound('snip',q.x,.58,second?1.51:1.22)
+        g.ring(q.x,q.y,'#9affec',11,.202,.84)
+        g.burst(q.x,q.y,'#ffcf75',5,52,'petal',-1.51,2.04,91,2,.324)
+      }
     }
   }
 }
 export function touchObjects(g:Game,r:Rect,taken:Set<string>,magic:boolean){
   for(const o of g.room.objects){
-    if(taken.has(o.id)||g.broken.has(o.id))continue
+    if(taken.has(o.id)||g.broken.has(o.id)||o.hidden&&!g.visible(o))continue
     if(o.kind==='gong'&&!magic&&o.style==='together'&&hit(r,box(o.x-14,o.y-40,28,32))){
       taken.add(o.id);hitGong(g);continue
     }

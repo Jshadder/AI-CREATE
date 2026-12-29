@@ -1,0 +1,10 @@
+# The three return letters use one stick reversal, a long gap and the
+# upper yardarms. The same inputs also work before gaining wing / thread.
+:waylight @rest warp.atrium
+:atrium w185 j117 j249 j361 j239 j111 W83,0,0,260 !oarSky v L
+:vespers w684 W131 !oarWest W677 R
+:atrium w88 v v w236 @rest warp.lantern
+:lantern L
+:masts w858 W798 W620 W170 !oarSalt W693 j815 R
+:lantern w278 @lanternpost !gotSnips w223 @rest skip
+

@@ -5,6 +5,7 @@ import type {Game} from './game.ts'
 import type {ObjectDef} from './model.ts'
 import {lampOn,canReachLamp,rekindle} from './wick.ts'
 import {driftAway,penDown,lastStroke,staging} from './sending.ts'
+import {unmoored} from './correspondence.ts'
 import {beat} from './companion.ts'
 
 function ribbon(c:Ctx,x:number,y:number,t:number,d:number,len:number,breeze=0){
@@ -99,6 +100,23 @@ export function paperLamp(c:Ctx,g:Game,o:ObjectDef,t:number){
   if(lit){
     glow(c,x,y,close?42:royal?41:34,col,close?.93:.53+phase*.043)
     if(!dim)glow(c,x,y-1,16,'#fff59c',.5)
+  }
+  if(o.style==='post'){
+    const flying=g.pulses[o.id+'.pennant']||0
+    const received=g.lamps.post.has(o.id)||spent
+    const h=sat(1-flying/.57)
+    const yy=y+17+phase*1.46-(flying?17*h*h:0)
+    if(!received){
+      ln(c,x,y+10,x-2.1,yy+2,'#e08e4c',.87)
+      ln(c,x+.9,y+10,x-1.1,yy+2,'#ffe9b3',.57)
+      sprite(c,'return'+[0,1,2,3,2,1][Math.floor(mod(t*5.2+o.x,6))],x,yy+10,1,.48)
+    }else if(flying){
+      sprite(c,'return'+Math.min(3,Math.floor(h*4)),x+35*h*h,yy+10,1,.48+.41*h,undefined,sat((1-h)*2.3))
+    }else{
+      diamond(c,x,y+16,2.74,'#bafff1','#144451',.78)
+      star(c,x,y+16,2.12,'#ffffff')
+    }
+    if(close)glow(c,x,y+18,13,'#fff4d7',.36)
   }
   if(royal){
     for(const d of [-1,1])ribbon(c,x+d*9,y+6,t,d,18+phase*2)
@@ -221,7 +239,20 @@ export function writing(c:Ctx,g:Game,o:ObjectDef,t:number){
 export function lanternStand(c:Ctx,g:Game,o:ObjectDef,t:number){
   const x=o.x,y=o.y,f=g.s.flags
   const wave=Math.sin(2.7*t)
-  if(o.style==='window'){
+  if(o.style==='dock'){
+    const n=3-unmoored(g.s).length,ready=n===3&&!f.gotSnips
+    const h=y-4+wave*1.12
+    ellipse(c,x,y-1,23,2,'#281026bf')
+    for(let i=0;i<7;i++){
+      const dx=mod(i*8.7+t*7,45)
+      ln(c,x-24+dx,y-(i%3)*1.75,x-20+dx,y-(i%3)*1.75,'#91f1e8ba',.63)
+    }
+    if(ready)glow(c,x,h-9,34,'#ffe077',.58)
+    if(n>1)sprite(c,'return2',x-12,h-3,-1,.52)
+    if(n>2)sprite(c,'return3',x+12,h-3,1,.66)
+    sprite(c,'return'+[0,1,2,3,2,1][Math.floor(mod(t*5.2,6))],x,h,1,n?.88:.65,undefined,n?1:.56)
+    if(ready||!n)star(c,x,h-27,3.6+.92*wave,'#ffffca',t*.43)
+  }else if(o.style==='window'){
     glow(c,x,y-34,52,'#65cfea',f.wick?.27:.6)
     sprite(c,'standWindow',x,y)
     c.save()

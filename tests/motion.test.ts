@@ -132,7 +132,7 @@ import {strikeStart} from '../src/timing.ts'
 import {orbit} from '../src/swordwind.ts'
 import type {Weapon,Attack} from '../src/model.ts'
 
-test('All ten weapons show their first active pose on the actual attack tick',()=>{
+test('All weapons show their first active pose on the actual attack tick',()=>{
  for(const weapon of Object.keys(weapons) as Weapon[]){
    for(const [kind,axis] of [['cut',0],['low',Key.down],['upper',Key.up]] as const){
      const s=fresh();s.flags.opened=true;s.weapon=weapon

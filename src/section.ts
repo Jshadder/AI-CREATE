@@ -115,9 +115,10 @@ export function section(ui:Stage,r:Room,exit:()=>void){
       const color=o.style==='next'?'#ffe9cc':o.value&&s.flags[o.value]?'#a5f6d6':'#ffad57'
       glow(c,x,y,6,color,.43)
       diamond(c,x,y,2.36,color,C.ink,.7,1.18)
+      if(o.style==='post'&&!s.flags[o.value!])icon(c,84,x,y+5.8,8.96)
     }
     if(o.kind==='lanternpost'&&o.style!=='wings'){
-      const lit=o.style==='window'?s.flags.wick:s.flags.sentLamp
+      const lit=o.style==='window'?s.flags.wick:o.style==='dock'?s.flags.gotSnips:s.flags.sentLamp
       diamond(c,x,y-7,4.33,lit?C.mint:C.gold,C.ink,.85,1.11)
       dot(c,x,y-7,1.84,C.night)
     }

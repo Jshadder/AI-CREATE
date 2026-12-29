@@ -143,7 +143,7 @@ export async function startStudio(){
         for(const r of waiting.values())prefetch(r)
         waiting.clear()
         sendNext()
-        for(let i=0;i<scarfAnchors.length;i++)castQueue.set('hero'+i,.53)
+        for(let i=0;i<scarfAnchors.length;i++)castQueue.set(i>=160?'offering'+(i-160):'hero'+i,.53)
         for(let i=0;i<8;i++)castQueue.set('guidefish'+i,.32)
         paintNext()
       }
@@ -162,9 +162,10 @@ export function prefetch(r:Room,settings?:Tone,density=3,saved=false){
   if(settings&&artist&&streamArt())queueMural(r,plan(r,settings,density,vista))
   if(key==='quayside')anticipatePicture('quietferry')
   if(key==='mirror')for(const pic of ['rivalry','lifeboat','twoHands','veilChoice'])anticipatePicture(pic)
-  if(key==='lantern')anticipatePicture('handoff')
+  if(key==='lantern')for(const pic of ['handoff','foldedPost'])anticipatePicture(pic)
   if(key==='waylight'||key==='undersill'||key==='skypond')anticipatePicture('twoNames')
   if(key==='skypond'||key==='mirror')anticipatePicture('flyaway')
+  if(key==='skypond')anticipatePicture('foldedPost')
   if(key==='lamproom')anticipatePicture('chrysalis')
   if(key==='iris'||key==='lamproom')anticipatePicture('trimmer')
   if(artist&&!ready){waiting.set(key,r);return}

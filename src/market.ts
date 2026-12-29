@@ -32,6 +32,7 @@ const burnish:Record<Weapon,string>={
   baton:'排练散了，影子还要再跳一曲。这棒子怪得很。',
   bluefin:'小心磕碰。青花瓷上的两尾鱼会咬我。',
   reed:'我没敢磨掉那两道刻痕。把松了的红线，给你重新系了一遍。',
+  snips:'你妹妹剪过我整匹的云锦。只给我赔了一只小纸船。',
   glass:'别在太阳底下拔剑。会照见两个你，我怕认错了。'
 }
 type Row={id:Reward;name:string;meta:string;sold?:boolean;locked?:boolean}

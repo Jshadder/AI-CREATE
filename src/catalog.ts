@@ -38,6 +38,7 @@ export const weapons:Record<Weapon,Entry & {power:number; speed:number; reach:nu
   bluefin:{name:'鲤切',detail:'窑火淬炼的青花瓷刀。连击末段唤出两尾游鱼，追击近处的敌人。',power:19,speed:.97,reach:55,crit:9,gain:6,icon:69,color:'#80c9ff'},
   tutor:{name:'听潮匕',detail:'旧水手学舍的传习短剑，格返追击更强。命中后趁剑尖闪金光换装，可与另一把武器合鸣。',power:11,speed:1.22,reach:40,crit:13,gain:6,icon:6,color:'#ffe689'},
   reed:{name:'苇间书',detail:'末击与反击会在原地留下一剑。下一拍，有人接上。',power:14,speed:1.07,reach:53,crit:8,gain:4,icon:72,color:'#96f7bb'},
+  snips:{name:'裁潮',detail:'纸船里藏的裁衣剪。斩断金圈飞弹可回复 3 点灵力，每剑至多两枚。',power:15,speed:1.09,reach:49,crit:10,gain:4,icon:83,color:'#ffcd81'},
   glass:{name:'黎明玻璃',detail:'两道重叠的刃。生命过半时，末击迸发穿透的月光。',power:18,speed:1.06,reach:52,crit:10,gain:6,icon:5,color:'#a4f7f9'},
 }
 export const arts:Record<Art,Entry & {cost:number,cd:number,base:number}> = {
@@ -84,6 +85,7 @@ export const rewards:Record<Reward,Entry> = {
   ore:{name:'星铁',detail:'熔炉凝结的稀有铁矿，可在灯市为佩剑调律。',icon:49,color:'#dfc0fc'}
 }
 export function entry(id:string):Entry {
+  if(id==='postcard')return {name:'纸船里的信',detail:'纸底还藏着一行铅笔字。',color:'#ffe4ad',icon:84}
   if(id==='letter')return {name:'折好的两张票',detail:'提词人正在等着。',color:'#ffe5bc',icon:56}
   return (rewards as Record<string,Entry>)[id] || (powers as Record<string,Entry>)[id] || {name:id,detail:'',color:'#ffe0a0',icon:43}
 }

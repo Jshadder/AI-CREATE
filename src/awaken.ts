@@ -31,6 +31,7 @@ function plate(ui:Stage,title:string){
   c.imageSmoothingEnabled=true
   if(k==='wick')backdrop(c,'twoNames',x,y,w,h,true,.67)
   else if(k==='moon')backdrop(c,'handoff',x,y,w,h,true,.5)
+  else if(k==='snips')backdrop(c,'foldedPost',x,y,w,h,true,.49)
   else if(k==='reed')backdrop(c,'letters',x,y,w,h,true,.54)
   else if(img){
     const b=img.width/2,cut=3+12*(1-ease(age/.82))

@@ -1,13 +1,13 @@
 const run=require('./study.cjs'),assert=require('node:assert/strict')
 run(async({page,at,advance,shot,tap})=>{
-  const list=['fork','needle','sabre','dirge','coral','baton','bluefin','tutor','reed','glass']
-  const timing=[100,81,70,94,109,71,73,97,89,91]
+  const list=['fork','needle','sabre','dirge','coral','baton','bluefin','tutor','reed','snips','glass']
+  const timing=[100,81,70,94,109,71,73,97,89,113,91]
   await at(list=>{begin('breakwater',211,222,52,{inventory:[...list,'tide']});advance(22);go('inventory')},list)
   const snapshot=()=>at(()=>JSON.stringify([s,p,g.time]))
   const old=await snapshot()
   for(const [n,k] of list.entries()){
     await at(n=>{u.select(n);a.draw()},n)
-    if([0,7,8].includes(n))await shot('shelf'+n)
+    if([0,7,8,9,10].includes(n))await shot('shelf'+n)
     await tap('i')
     assert.equal(await at(()=>u.top.brass?.weapon),k)
     await shot(k,timing[n]-3)

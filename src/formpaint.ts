@@ -83,6 +83,24 @@ export function formMark(c:Ctx,r:ZoneHit,t:number,fine:boolean){
       }
       star(c,mx,y+h-3,1+3*q,'#ffed96',t*3)
     }else torrent(c,r,'fire',u,t,fine)
+  }else if(k==='snips'){
+    const end=r.line!,dx=end.x2-x,dy=end.y2-y,L=Math.hypot(dx,dy)
+    c.translate(x,y);c.scale(d,1);c.rotate(Math.atan2(dy,Math.abs(dx)))
+    if(before){
+      ln(c,0,0,L*q,0,col+'b8',.62)
+      const z=L*q*.48
+      ln(c,z-7,-1.58,z+7,-1.58,'#fff7ca',.78)
+      star(c,L*q,0,1.56+1.77*q,col,-t*4)
+      if(dy>0)sprite(c,'cutlery',-6+q*12,0,1,.42+.12*q,undefined,.58+q*.42)
+    }else{
+      const head=L*(.68+.32*ease(sat(u*3.19)))
+      if(fine)glow(c,L*.5,0,21*v,col,.44)
+      polygon(c,[-4,0,L*.65,-6*v,head+4,0,head*.72,2*v],col+'ad')
+      ln(c,-4,0,head,0,'#fffadd',2.28*v)
+      ln(c,L*.2,2*v,head,0,col,1.35*v)
+      star(c,head,0,7.5*v,col,u*.6)
+      for(let j=0;j<4;j++)diamond(c,head*.41+12*j,((j%2)*2-1)*(4+u*7),1.91*v,'#ffebc2',col)
+    }
   }else if(k==='oath'){
     const end=r.line!,dx=end.x2-x,dy=end.y2-y
     const a=Math.atan2(dy,Math.abs(dx)),reach=Math.hypot(dx,dy)

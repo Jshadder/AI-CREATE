@@ -3,7 +3,7 @@ import type {Weapon,Attack,Art,Save} from './model.ts'
 // A small, versioned impression of a duel. Record decisions at action start,
 // not controller identifiers, key presses or per-frame state. Each record is
 // short enough to travel in the regular save and the validated JSON export.
-const steel:Weapon[]=['fork','needle','sabre','dirge','coral','glass','baton','bluefin','tutor','reed']
+const steel:Weapon[]=['fork','needle','sabre','dirge','coral','glass','baton','bluefin','tutor','reed','snips']
 const cuts:Attack['kind'][]=['cut','rise','finish','low','upper','dive','fall','counter']
 const calls:Art[]=['tide','petal','ember','hymn','mirror','squall']
 const sign='foil1/'
@@ -19,7 +19,7 @@ export class Swordbook{
     if(n<0||k<0||!Number.isFinite(delay))return
     this.last=time
     if(this.list.length===24)this.list.shift()
-    this.list.push(n+k.toString(36)+delay.toString(36))
+    this.list.push(n.toString(36)+k.toString(36)+delay.toString(36))
   }
   commit(s:Save){
     if(!this.list.length)return
@@ -30,9 +30,9 @@ export class Swordbook{
 export function impressions(s:Pick<Save,'events'>){
   const code=s.events.find(e=>e.startsWith(sign))?.slice(sign.length)
   const notes:Stroke[]=[]
-  if(!code||!/^([0-9][0-9a-l][0-9a-z]){1,24}$/.test(code))return notes
+  if(!code||!/^([0-9a][0-9a-l][0-9a-z]){1,24}$/.test(code))return notes
   for(let i=0;i<code.length;i+=3){
-    const weapon=steel[Number(code[i])],k=parseInt(code[i+1],36)
+    const weapon=steel[parseInt(code[i],36)],k=parseInt(code[i+1],36)
     notes.push({weapon,kind:cuts[k%8],skill:k>=8&&k<16?weapon:undefined,art:calls[k-16],delay:parseInt(code[i+2],36)/20})
   }
   return notes

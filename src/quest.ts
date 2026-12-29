@@ -1,5 +1,6 @@
 import type {Save,Reward} from './model.ts'
 import {direction,waypoints} from './story.ts'
+import {remaining,unmoored,address} from './correspondence.ts'
 import {promisedLight} from './paper.ts'
 import {rooms,world,worldCell} from './world.ts'
 import {zones} from './catalog.ts'
@@ -56,6 +57,7 @@ export function journalEntries(s:Save,room:string,guide=true){
       const [hint,stage]=promisedLight(s)
       list.push(['灯纸的背面',hint,'fei',stage,s.flags.sentLamp?hint:''])
     }
+    if(s.flags.sentLamp)list.push(['纸船里的信',address(s),'postcard','回信  '+(3-unmoored(s).length)+' / 3',s.flags.gotSnips?'左边口袋里有把剪子。右边是姜糖，糖纸上也打着一个没解开的结。':''])
     if(s.flags.inviteLetter||s.flags.replyLetter){
       const n=+!!s.flags.inviteLetter + +!!s.flags.replyLetter
       const hint=s.flags.invitation?'将两张票带回提线剧院的缝衣间。':n===2?'把请柬和回信交给天风船坞飞鸟驿亭里的邮差。':s.flags.inviteLetter?'往东去天风船坞，寻找白隼藏在逆风眼深处的回信。':'去书阁西侧的提线剧院。谢幕长廊里还留着一封请柬。'
@@ -86,6 +88,7 @@ const treasureLocations=rooms.flatMap(r=>r.objects.filter(o=>o.reward).map(o=>({
 function nextMarks(s:Save,id:string){
   const f=s.flags
   if(id==='twin')return oldFriend(s)[2]
+  if(id==='postcard')return remaining(s)
   if(id==='fei')return promisedLight(s)[2]
   if(id==='cat'){
     if(!s.seen.school)return ['lantern']

@@ -76,6 +76,10 @@ class Draft {
   wick(x:number,y:number,key?:string,style?:string,require?:string){
     return this.object('votive',x,y,{value:key,style,require})
   }
+  flotilla(value:string,...a:[number,number][]){
+    for(const [x,y] of a)this.object('votive',x,y,{value,style:'post',hidden:'sentLamp'})
+    return this
+  }
   wickRoute(...a:[number,number][]){for(const [x,y] of a)this.wick(x,y);return this}
   star(x:number,y:number){return this.object('star',x,y)}
   stars(...p:[number,number][]){for(const [x,y] of p)this.star(x,y);return this}
