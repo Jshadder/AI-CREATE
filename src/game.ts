@@ -973,7 +973,7 @@ export class Game extends Effects {
     this.useBuffer=Math.max(0,this.useBuffer-dt)
     if(this.lamps.sending)sendLantern(this,dt)
     this.objectStep(f);this.updateDrops(dt)
-    this.camera.update(p,this.room,dt,Math.abs(p.idleLook)>.36?sign(p.idleLook):0)
+    this.camera.update(p,this.room,dt,Math.abs(p.idleLook)>.36?sign(p.idleLook):0,this.list)
     this.reveal()
     if(this.dirty&&(this.writeIn-=dt)<=0)this.commit()
     this.onStep?.(this)

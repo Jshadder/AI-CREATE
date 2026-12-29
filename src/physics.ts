@@ -1,4 +1,4 @@
-import { H, W, box, clamp, hit, lerp, TAU, sat, sign, DT } from './math.ts'
+import { H, W, box, clamp, hit, lerp, TAU, sat, smooth, sign, DT } from './math.ts'
 import type { Body, Platform, Surface, Hazard, Room, Hero, Save, Exit, Settings } from './model.ts'
 import { owns } from './save.ts'
 
@@ -199,25 +199,77 @@ function stageX(x:number,r:Room,offset:number){
 export class Camera {
   x=0;y=0;lead=0;targetY=0;look=0;float=0;shock=0;landing=0
   oldX=0;oldY=0
+  private launch=0
+  private followDrop=0
+  private glide=99
+  private pan=0
   snap(b:Hero,r:Room){
     this.x=clamp(stageX(b.x,r,W*.03),0,r.w-W);this.y=clamp(b.y-190,0,r.h-H)
     this.oldX=this.x;this.oldY=this.targetY=this.y;this.look=this.lead=this.float=this.landing=this.shock=0
+    this.launch=b.y;this.followDrop=this.pan=0;this.glide=99
   }
-  update(b:Hero,r:Room,dt:number,look:number){
+  update(b:Hero,r:Room,dt:number,look:number,list?:Platform[]){
     this.oldX=this.x;this.oldY=this.y
-    this.lead=lerp(this.lead,Math.abs(b.vx)>62?b.face*34:b.face*10,1-Math.exp(-dt*4.6))
-    const ox=stageX(b.x,r,this.lead)
-    this.x=lerp(this.x,clamp(ox,0,r.w-W),1-Math.exp(-dt*11.7))
-    if(Math.abs(this.x-ox)<.14)this.x=ox
-    const track=b.y-this.targetY
+    // Follow momentum instead of the last facing while attacking or
+    // turning. Small reversals do not swing the whole room around.
+    const v=b.vx,fast=smooth((Math.abs(v)-195)/185)
+    const forward=lerp(b.face*7,clamp(v*.213,-46,46),smooth(Math.abs(v)/36))
+    this.lead=lerp(this.lead,forward,1-Math.exp(-dt*(4.3+fast*3.9)))
+    const ox=clamp(stageX(b.x,r,this.lead),0,r.w-W)
+    this.pan=lerp(this.pan,clamp((ox-this.x)*(11.7+2.1*fast),-592,592),1-Math.exp(-dt*44))
+    this.x+=this.pan*dt
+    if(Math.abs(this.x-ox)<.04&&Math.abs(this.pan)<2){this.x=ox;this.pan=0}
+    // Short hops on a single shelf stay inside the stationary band.
+    // Once the player drops below take-off, expose the next landing.
+    // Closing the band again is deliberately slower than opening it.
+    if(b.grounded)this.launch=b.y
+    const down=b.vy>60&&!b.grounded
+    let across=down?smooth((b.y-this.launch)/28):0
+    if(list&&down&&across<1&&b.y>this.launch-84&&!b.swim&&!b.dive){
+      // A short jump may land back on the very same shelf. Scout just
+      // ahead of the boots before opening up space underneath.
+      const fall=clamp((this.launch-b.y+9)/Math.max(231,b.vy),.024,.139)
+      const support=floorAt(list,b.x+b.vx*fall,b.y,Math.min(this.launch+14-b.y,88),b.w*.5)
+      if(!support||b.dropThrough&&support.oneWay)across=smooth((b.y-this.launch+74)/76)
+    }
+    let drop=b.swim?sat(.5+b.vy/350):b.dive?1:across*smooth((b.vy-60)/235)
+    // Ease back into the ground framing before contact. Following a
+    // full-speed dive past the landing point makes the view bounce.
+    let settle=Infinity
+    if(list&&down&&!b.swim&&this.followDrop>.09){
+      const landing=floorAt(list,b.x+b.vx*.072,b.y,96,b.w*.42)
+      if(landing&&!(b.dropThrough&&landing.oneWay)){
+        drop*=smooth((landing.y-b.y-7)/87)
+        settle=landing.y-190
+      }
+    }
+    this.followDrop=lerp(this.followDrop,drop,1-Math.exp(-dt*(drop>this.followDrop?16.8:10.8)))
+    const rise=b.hook?136:b.wings||b.vy< -409?106:99
+    const up=b.vy< -30&&!b.grounded
+    this.glide=lerp(this.glide,up?rise:99,1-Math.exp(-dt*18))
+    const high=this.glide,low=195-this.followDrop*85
     if(b.grounded)this.targetY=b.y-190
-    else if(track<95)this.targetY=b.y-95
-    else if(track>197)this.targetY=b.y-197
-    this.targetY=clamp(this.targetY,0,r.h-H)
-    const falling=b.vy>185
+    else if(b.swim)this.targetY=b.y-154+clamp(.205*b.vy,-33,44)
+    else {
+      this.targetY=clamp(this.targetY,b.y-low,b.y-high)
+      // Crest a staircase with the player. The next shelf is often
+      // only 6px below the apex, with another jump already buffered.
+      if(list&&b.y<this.launch-22&&b.vy> -131&&!b.dropThrough&&!b.dive&&!b.hook){
+        const time=clamp((138-b.vy)*.00056,.008,.139)
+        const shelf=floorAt(list,b.x+b.vx*time,b.y,39,b.w*.39)
+        if(shelf&&shelf.y<this.launch-22){
+          const lift=smooth((b.vy+131)/185)*smooth((40+b.y-shelf.y)/31)
+          this.targetY=Math.min(this.targetY,lerp(b.y-high,shelf.y-188,lift))
+        }
+      }
+    }
+    this.targetY=clamp(this.targetY,0,Math.min(r.h-H,settle))
     this.look=lerp(this.look,look*65,1-Math.exp(-dt*6.5))
-    this.y=lerp(this.y,clamp(this.targetY+this.look,0,r.h-H),1-Math.exp(-dt*(falling?19:10)))
-    this.y=clamp(this.y,b.y-H+37,b.y-44)
+    const aim=clamp(this.targetY+this.look,0,r.h-H)
+    const pace=b.grounded?10.2:down?14+this.followDrop*6:14
+    const desired=clamp((aim-this.y)*pace,-545,b.dive?653:515)
+    this.float=lerp(this.float,desired,1-Math.exp(-dt*37))
+    this.y=clamp(this.y+this.float*dt,b.y-H+56,b.y-60)
     this.x=clamp(this.x,0,r.w-W);this.y=clamp(this.y,0,r.h-H)
     this.shock=Math.max(0,this.shock-dt*35);this.landing=lerp(this.landing,0,dt*19)
   }
