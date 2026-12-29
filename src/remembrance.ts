@@ -1,4 +1,5 @@
 import type {Flags,Line,Save} from './model.ts'
+import {showing,insideOut} from './doorstep.ts'
 import {readParcel} from './correspondence.ts'
 import {paperWindow,paperTop,paperAfter} from './paper.ts'
 import type {Movement} from './movements.ts'
@@ -12,6 +13,8 @@ interface Episode {
   lines:(s:State)=>Line[]
 }
 const chapters={
+  showing:{title:'朝东的窗',room:'配钥匙的小铺',art:'locksmith',movement:'full',lines:()=>showing},
+  insideOut:{title:'谁在敲门',room:'门的另一面',art:'firstHome',movement:'full',lines:()=>insideOut},
   waterWindow:{title:'戳破的纸灯',room:'水窗驿',art:'twoNames',movement:'full',lines:paperWindow},
   twoNames:{title:'一盏灯两个人',room:'写在背面',art:'twoNames',movement:'full',lines:paperTop},
   flyaway:{title:'最后一笔',room:'写在背面',art:'flyaway',movement:'full',lines:paperAfter},

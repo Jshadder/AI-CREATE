@@ -57,7 +57,7 @@ function chooseMusic(ui:Stage){
   }
   if(p.reeds||p.view==='dialogue'&&p.then==='reeds'){theme='promise';movement='friendship'}
   if(p.view==='dialogue'&&p.lines.some(l=>l.art==='letters')&&p.then!=='reeds'){theme='promise';movement='window'}
-  if(p.memory){movement=p.memory.movement;theme=movement==='full'?'lamplit':'promise'}
+  if(p.memory){movement=p.memory.movement;theme=p.memory.id==='showing'||p.memory.id==='insideOut'?'doorstep':movement==='full'?'lamplit':'promise'}
   if(p.view==='music'){advanceRecord(ui);theme=scores[p.index];movement='full'}
   if(p.view==='tickets'){theme='solitude';movement='visitor'}
   if(p.reverse){theme='promise';movement=p.reverse.result>=0?'window':p.reverse.story?'friendship':'rival'}

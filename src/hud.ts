@@ -1,3 +1,4 @@
+import {nextStep} from './duet.ts'
 import {slips} from './correspondence.ts'
 import {staging} from './sending.ts'
 import {meterLine} from './letterspace.ts'
@@ -69,8 +70,8 @@ function prompts(ui:Stage,cx:number,cy:number){
   actionHint(ui,cx,cy)
   const a=g.lockScore
   const message=a?.response?'两柄剑在同一拍落下':a?.high&&p.y>174?'{jump} 跃上短台    ·    {parry} 在金环内格返':a&&(g.s.mode==='story'||a.misses>=3)?'可按住 {parry}  等绯的剑光到来':'剑光靠近金环时按 {parry} 格返'
-  if(!g.fight&&!g.victory)mapPhrases(ui)
-  const notice=a?{text:message,time:1}:g.info.time>0?g.info:g.tip
+  if(!g.fight&&!g.victory&&!g.duo)mapPhrases(ui)
+  const notice=a?{text:message,time:1}:g.info.time>0?g.info:g.duo?{text:nextStep(g,g.duo),time:1}:g.tip
   if(notice.time>0&&!g.fight&&notice.text&&!g.lamps.post.size&&!g.pulses['post.arrival']){
     const w=keyText(c,notice.text,pad,0,0,8.65,C.white,'center',338,false)+39
     const y=248
@@ -203,12 +204,14 @@ export function hud(ui:Stage,cx:number,cy:number){
   c.save()
   if(g.travel)c.globalAlpha=g.travel.full?Math.abs(1-2*g.travel.t/g.travel.duration):.88
   if(!g.fight&&g.p.x-cx<168&&g.p.y-cy<75)c.globalAlpha*=.53
+  if(g.duo?.fei.y&&g.duo.fei.x<166&&g.duo.fei.y<81)c.globalAlpha*=.31
   heroBar(ui)
   c.restore()
   if(g.travel)return
   if(!g.fight&&!g.victory&&(ui.settings.minimap||g.s.bearing&&g.settings.guide)){
     c.save()
     if(g.p.x-cx>379&&g.p.y-cy<72)c.globalAlpha=.38
+    if(g.duo&&g.duo.fei.x>381&&g.duo.fei.y<86)c.globalAlpha*=.29
     if(ui.settings.minimap)mini(ui)
     else courseCue(ui)
     c.restore()

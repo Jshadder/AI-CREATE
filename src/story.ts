@@ -1,12 +1,16 @@
 import type { Save, BossKind, NPC, Line, ObjectDef, Ability } from './model.ts'
 import { npcNames, bosses } from './catalog.ts'
 import {meeting,handoff,theDuel,lastGuard,separation,theCrown} from './vows.ts'
+import {keyTrail} from './doorstep.ts'
 import {promisedLight} from './paper.ts'
 import {world} from './builders.ts'
 import { owns } from './save.ts'
 export const title='沉钟夜曲'
 export const titleLatin='DROWNED VESPERS'
 export const memories:Record<string,[string,string,string?]>={
+  halfPrice:['铺子里的价目表','配钥匙，铜匙三铢，银匙五铢。头一回搬家，送一把备用的。','末尾有一行小字。门里门外各有一道锁。请两位客人一同来取。'],
+  oilKey:['掌柜的嘱咐','下雨天转不动，把钥匙在掌心里焐热了再试。','请勿用剑。上回来修锁的姑娘，整扇门都抱来了。'],
+  lingering:['量窗纸','东窗，四尺七寸。窗下钉块三尺长的板子，给鸟歇脚。','窗帘要透光。镜子先不用买了。'],
   vellum:['岬上的灯市','灯纸、竹篾、线和一把小刀，都在纸坊领。写好名字，带到岬角来。','每盏灯只许填一个名字。墨洇了就翻过来重写。'],
   windowLamp:['灯铺的窗','风大的时候，别把窗户朝海面开。','木头下面有个小闩。把它拨开，就能把窗开到水底下。'],
   wrongSide:['一张废纸','纸上有个歪歪扭扭的「弥」。写到最后一点，笔尖把纸戳穿了。','从窟窿里透进来一点红。翻过去一看，纸已经被人补好了。'],
@@ -215,6 +219,10 @@ export function talk(g:Save,o:ObjectDef):{lines:Line[],then?:string} {
   }
 }
 export function direction(s:Save,room?:string):[string,string]{
+  if(room&&world[room]?.tune==='doorstep'&&!s.flags.frontDoor){
+    const [hint,stage]=keyTrail(s)
+    return [stage,hint]
+  }
   if(room&&world[room]?.zone==='lamplit'&&!s.flags.sentLamp){
     const [hint,stage]=promisedLight(s)
     return [stage,hint]

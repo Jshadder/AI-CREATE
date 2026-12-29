@@ -378,6 +378,33 @@ export class Pilot {
     this.receive()
     this.held=0
   }
+  // The game still exposes Miro as the camera target while Fei acts.
+  // Steer with the same acceleration-aware braking as ordinary walking.
+  swapPerson(){
+    const d=this.g.duo
+    if(!d)this.fail('No gate in this room')
+    const side=d.top
+    this.tap(K.art)
+    this.until(()=>side!==d.top,0,25,'Control did not pass to partner')
+  }
+  friendAt(x:number,hop=false,stab=false){
+    const g=this.g,d=g.duo
+    if(!d?.top)this.fail('First pass control to Fei')
+    const a=d.fei
+    if(hop&&this.held&K.jump)this.idle(1)
+    for(let j=0;j<270;j++){
+      if((!hop||j>4)&&Math.abs(a.x-x)<2.7&&Math.abs(a.vx)<15&&a.grounded&&!a.dash&&!g.timeStop){
+        if(hop)this.idle(1)
+        return
+      }
+      const brake=a.vx*Math.abs(a.vx)/(a.grounded?6540:2360),dist=x-a.x
+      let bits=Math.abs(dist)<1.54||brake*dist>0&&Math.abs(dist)<Math.abs(brake)+1?0:horizontal(dist)
+      if(hop)bits|=K.jump
+      if(stab&&j===7)bits|=K.attack
+      this.frame(bits)
+    }
+    this.fail('Fei at '+r(a.x)+','+r(a.y)+' wanted '+x)
+  }
   run(ops:string){
     for(const token of ops.trim().split(/\s+/).filter(Boolean)){
       const m=token.match(/^(\D+?)(-?[0-9]+)?(?:,([0-9]+))?(?:,([0-9]+))?(?:,([0-9]+))?$/)
@@ -400,6 +427,8 @@ export class Pilot {
       else switch(k){
         case 'w':case 'm':this.walk(n,false);break
         case 'a':this.walk(n,true);break
+        case 'pass':this.swapPerson();break
+        case 'walk':case 'hop':case 'stab':this.friendAt(n,k!=='walk',k==='stab');break
         case 'practice':this.learn();break
         case 'answer':this.respond();break
         case 'sword':this.returnSword();break

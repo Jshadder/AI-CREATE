@@ -1,5 +1,6 @@
 // Section view of a surveyed room. Geometry is the authored collision map,
 // clipped by visited cells. This panel never loads a Game or advances time.
+import {deck,locks} from './alley.ts'
 import type {Stage} from './ui.ts'
 import type {Room,Save} from './model.ts'
 import {world,coords,worldCell,isTreasure} from './world.ts'
@@ -97,6 +98,38 @@ export function section(ui:Stage,r:Room,exit:()=>void){
     }
     ln(c,x,y,x+w,y,col,a.oneWay?1.17:1.33)
   }
+  const pair=locks[r.id],live=here?g.duo:undefined
+  if(pair){
+    const clear=!!s.flags[pair.latch]
+    ln(c,xx(0),yy(deck),xx(W),yy(deck),C.gold,1.49)
+    for(const [x,h] of pair.hurdles||[])rect(c,xx(x-13),yy(deck-h),26*scale,h*scale,C.rim)
+    for(const [i,v] of pair.treadles.entries()){
+      const here=live?.bars[i]
+      const y=yy(v.onTop?deck:222),Y=yy(!v.onTop?deck:222),x=xx(v.at),X=xx(v.gate)
+      const open=clear||here&&!here.wall.active
+      if(!v.onTop&&!open)rect(c,X-3,yy(10),6,Y-yy(10),C.ruby+'cb')
+      const color=open?C.mint:C.gold
+      c.save();c.setLineDash([1.3,1.48])
+      ln(c,x,y,X,Y-21,color+'a6',.74)
+      c.restore()
+      ln(c,x-11,y,x+11,y,color,2.55)
+      star(c,x,y-4,4.68,color)
+      diamond(c,X,Y-21,2.32,color)
+    }
+    for(const top of [true,false]){
+      const at=top?pair.top:pair.bottom
+      if(!at)continue
+      const x=xx(at[0]),y=yy(at[1]),on=clear||(top?live?.upper:live?.lower)
+      ring(c,x,y,6,on?C.mint:top?C.amber:'#84edfe',.94)
+      if(on)dot(c,x,y,2.52,C.mint)
+      else diamond(c,x,y,2.52,top?C.amber:'#84edfe')
+    }
+    if(live){
+      const x=xx(live.fei.x),y=yy(live.fei.y-live.fei.h*.53)
+      glow(c,x,y,14,'#ff7f46',.68);dot(c,x,y,3.35,C.ink);dot(c,x,y,2.6,C.amber)
+      if(live.top)polygon(c,[x-2.87,y-7.6,x+2.87,y-7.6,x,y-4.4],C.vellum)
+    }
+  }
   for(const a of r.hazards){
     const x=xx(a.x),y=yy(a.y)
     if(a.kind==='thorn'||a.kind==='spike'||a.kind==='magma')rect(c,x,y,Math.max(a.w*scale,2),Math.max(a.h*scale,1.42),'#f26178a2')
@@ -156,7 +189,7 @@ export function section(ui:Stage,r:Room,exit:()=>void){
     const x=xx(g.p.x),y=yy(g.p.y-g.p.h*.53)
     glow(c,x,y,13,'#fff5c9',.81)
     dot(c,x,y,3.02,C.ink);dot(c,x,y,2.31,'#fffee1')
-    polygon(c,[x-2.77,y-7.3,x+2.77,y-7.3,x,y-4.2],C.white)
+    if(!live?.top)polygon(c,[x-2.77,y-7.3,x+2.77,y-7.3,x,y-4.2],C.white)
   }
   c.restore()
   panel(c,322,44,143,156,C.edge,.85)
@@ -178,10 +211,10 @@ export function section(ui:Stage,r:Room,exit:()=>void){
   }
   const sel=selected?selected.known?selected.open?'确认可查看相邻房间':'机关尚未开启，可查看相邻房间':'另一端仍在潮雾中':'尚未发现相邻出口'
   text(c,sel,461,214,7.74,C.sub,'right',140)
-  const tags=[['● 自身',C.white],['◆ 灯台',C.mint],['○ 机关','#efbcff'],['★ 牵星点',C.gold],['◆ 危险与封印',C.ruby]]
+  const tags=pair?[['● 弥洛',C.white],['● 绯',C.amber],['★ 踏板',C.gold],['○ 日月轮',C.mint],['◆ 闸门',C.ruby]]:[['● 自身',C.white],['◆ 灯台',C.mint],['○ 机关','#efbcff'],['★ 牵星点',C.gold],['◆ 危险与封印',C.ruby]]
   let x=18
   for(const [k,v] of tags){text(c,k,x,214,7.67,v);x+=k.length>5?72:51}
-  text(c,chart?'已探索范围还有 '+count+' 处宝藏。':'佩戴绣图罗盘，可查看已探索范围内遗漏的宝藏。',18,230,7.91,C.gold,'left',296)
+  text(c,pair?'绯走在上层，弥洛在水下。两道剑光能解开门上的锁。':chart?'已探索范围还有 '+count+' 处宝藏。':'佩戴绣图罗盘，可查看已探索范围内遗漏的宝藏。',18,230,7.91,C.gold,'left',296)
   text(c,'示意图显示机关初始位置',461,230,7.51,C.sub,'right')
   const cycle=(d:number)=>{if(known.length){p.step=mod(p.step+d,known.length);ui.click('cursor')}}
   ui.onMenu=ui.onBack=ui.onPage=exit

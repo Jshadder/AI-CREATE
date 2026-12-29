@@ -1,3 +1,4 @@
+import {frenchDoor,walkway,secondFigure,diadem} from './keypaint.ts'
 import {writing} from './lamppaint.ts'
 import {lanternLens} from './sending.ts'
 import {passage,doorPan} from './passage.ts'
@@ -54,6 +55,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   if(a.ground)c.drawImage(a.ground,0,0,r.w,r.h)
   liveSurfaces(c,g,t,cx,cy)
   hazards(c,g,t,cx,cy)
+  if(r.tune==='doorstep')frenchDoor(c,g,t)
   objects(c,g,t,cx,cy)
   // On limited devices the architecture can use fewer pixels without
   // throwing away any samples in the player, enemies or precision cues.
@@ -66,10 +68,12 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
     if(lens){c.translate(lens.x,lens.y);c.scale(lens.scale,lens.scale)}
     c.save();c.translate(-cx,-cy)
   }
+  if(g.duo)walkway(c,g,g.duo,t)
   particles(c,g,true)
   castArea(c,g,t,true)
   if(r.id==='tideglass')sluicePartner(c,g,t)
   if(r.id==='breakwater'&&g.s.flags.safeHarbor)meetingPoint(c,g,t,cx)
+  if(g.duo)secondFigure(c,g,g.duo,t)
   paintPartner(c,g,t)
   paintPilot(c,g)
   enemies(c,g,t,cx,cy)
@@ -84,6 +88,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   renewal(c,g,false)
   castArea(c,g,t,false)
   particles(c,g,false)
+  if(g.duo)diadem(c,g,g.duo,t)
   if(g.lockScore)sluiceGleam(c,g,t)
   if(g.rhythmEnd>g.time)beatCue(c,g,t)
   c.restore()

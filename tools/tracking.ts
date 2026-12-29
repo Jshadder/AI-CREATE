@@ -61,7 +61,7 @@ p.onStep=(g,i)=>{
     }
  }
 }
-let route='harbor garden forge reef return library silver dawn dusk finale theatre airships reprise blue school headland lanterns fold'
+let route='harbor garden forge reef return library silver dawn dusk finale theatre airships reprise blue school headland lanterns fold alley'
 if(quick)route='harbor garden forge'
 for(const file of route.split(' ')){
   for(const line of readFileSync('tests/'+file+'.route','utf8').split('\n')){

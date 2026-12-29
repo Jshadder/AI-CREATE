@@ -29,6 +29,7 @@ export function songStats(s:Save,a:Art){
   ]
 }
 export function detail(s:Save,k:string){
+  if(k==='moon'&&s.flags.safeHarbor&&s.flags.frontDoor)return '贴身闪避缓时。格返、贴身闪避或第三剑命中，绯会追击。'+(s.events.includes('nocturne/5/7')?'命中恢复 5 点共鸣。':'')
   if(k==='moon'&&s.flags.safeHarbor&&s.events.includes('nocturne/5/7'))return '贴身闪避会缓时。格返或贴身闪避引来绯的追击，命中恢复 5 点共鸣。'
   return k==='moon'&&s.flags.safeHarbor?'贴身闪避会缓时。格返或贴身闪避时，绯会追上一剑。':entry(k).detail
 }

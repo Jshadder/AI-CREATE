@@ -211,7 +211,7 @@ export function liveSurfaces(c:Ctx,g:Game,t:number,cx:number,cy:number) {
       else fracture(c,g,s,ctx=>carpGate(ctx,s,t))
       continue
     }
-    if(machine(c,g,s,t)||!s.active)continue
+    if(s.style==='duet'||machine(c,g,s,t)||!s.active)continue
     if(s.kind==='lift'){
       c.save();c.translate(snap(x),snap(y))
       planking(c,'lift',0,0,w)
@@ -419,6 +419,7 @@ export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
         for(let i=0;i<12;i++)diamond(c,x+Math.cos(t*.12+i*TAU/12)*58,y-83+Math.sin(t*.12+i*TAU/12)*58,1.7,'#fff8ce')
       }
     }
+    if(kind==='lever'&&(o.value==='brassBit'||o.value==='silverBit'))continue
     if(kind==='lever'){
       const ok=s.flags[o.value!]
       glow(c,x,y-11,18,ok?'#8effd6':'#ff7140',.5)

@@ -1,3 +1,5 @@
+import {type Duet,join,relay,resolveDuet} from './duet.ts'
+import {showing,insideOut,atDoor,atCounter} from './doorstep.ts'
 import {lightPaper,raisePaper,sendLantern,atWindow} from './sending.ts'
 import {Lamplights,lampsStep} from './wick.ts'
 import {Swordbook} from './swordbook.ts'
@@ -85,6 +87,7 @@ export class Game extends Effects {
   lockMisses=0
   lamps=new Lamplights()
   swordbook?:Swordbook
+  duo?:Duet
   partner:Partner|null=null
   pilot:Pilot|null=null
   lesson:Lesson|null=null
@@ -206,6 +209,7 @@ export class Game extends Effects {
     this.pilot=null
     this.swordbook=undefined
     this.lamps=new Lamplights()
+    this.duo=join(this,r)
     this.partner=companion(this)
     this.lockScore=null;this.lockMisses=0
     this.reveal()
@@ -244,6 +248,7 @@ export class Game extends Effects {
     if(o.hidden&&!owns(this.s,o.hidden))return false
     if(o.kind==='lanternpost'&&o.style==='wings')return !this.s.flags.lampholder
     if(o.kind==='lift'&&o.style==='mirror'&&this.boss)return false
+    if(o.kind==='friend'&&o.style==='door')return true
     if(o.kind==='friend'&&o.style==='reed')return !!this.s.flags.safeHarbor
     if(o.kind==='friend')return this.partner?.mode===o.style
     if(o.kind==='envelope')return !this.s.flags[o.style==='reply'?'replyLetter':'inviteLetter']
@@ -427,6 +432,12 @@ export class Game extends Effects {
       this.partner=companion(this)
       keep(this.s,'twelve')
       this.queue({type:'dialogue',lines:homeward(this.s),then:'together'})
+      this.commit(true)
+      return
+    }
+    if(k==='brassBit'||k==='silverBit'){
+      this.toast(k==='brassBit'?'日纹铜匙':'月纹银匙',this.s.flags.brassBit&&this.s.flags.silverBit?'两把钥匙都在手里了。该去敲门了。':'钥匙铺的吊梯落下了。','key',3.1)
+      this.sound('relic',o.x,.61,k==='brassBit'?1.24:.98)
       this.commit(true)
       return
     }
@@ -780,6 +791,26 @@ export class Game extends Effects {
     switch(o.kind){
       case 'lanternpost':lightPaper(this,o);return
       case 'friend':{
+        if(o.style==='guest'){
+          if(s.flags.spareRoom)this.queue({type:'dialogue',lines:atCounter(s)})
+          else{
+            this.turnOn('spareRoom');keep(s,'showing');this.commit(true)
+            this.queue({type:'dialogue',lines:showing})
+          }
+          return
+        }
+        if(o.style==='door'){
+          if(s.flags.brassBit&&s.flags.silverBit&&!s.flags.frontDoor){
+            this.turnOn('frontDoor');keep(s,'insideOut')
+            this.partner=companion(this)
+            this.queue({type:'dialogue',lines:insideOut})
+            this.sound('pairKnock',o.x)
+            this.castLights.door=1.15
+            this.toast('合击 · 应门','佩戴月蚀怀表，连斩第三剑命中时，绯也会接剑。','moon',5,'#ffd7b2')
+            this.commit(true)
+          }else this.queue({type:'dialogue',lines:atDoor(s)})
+          return
+        }
         if(o.style==='reed')this.queue({type:'dialogue',lines:inviteReeds(s),then:'reeds'})
         else if(o.style==='meal'){this.turnOn('meal');keep(s,'lunch');this.queue({type:'dialogue',lines:meal})}
         else if(o.style==='oath'&&this.partner?.mode==='oath'&&leaveSword(s)){
@@ -842,7 +873,7 @@ export class Game extends Effects {
     if(!o)return ''
     switch(o.kind){
       case 'lanternpost':return atWindow(this,o)
-      case 'friend':return o.style==='reed'?this.s.flags.reedMatch?'再和绯过招':'赴芦花渡之约':o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
+      case 'friend':return o.style==='door'?'敲门':o.style==='guest'?'问绯在找什么':o.style==='reed'?this.s.flags.reedMatch?'再和绯过招':'赴芦花渡之约':o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
       case 'rest':return !this.s.flags[o.id]?'点亮灯台':this.unlocked().length>1?'休息与传送':'休息与记录'
       case 'save':return '歇息'
@@ -852,7 +883,7 @@ export class Game extends Effects {
       case 'sign':return '读路牌'
       case 'memory':return memories[o.value!]?.[0]||'阅读'
       case 'lift':return !owns(this.s,o.require)?'查看机关':'去往'+world[o.to!].name
-      case 'lever':return o.value==='safeHarbor'?'合力牵缆':'拉动把手'
+      case 'lever':return o.value==='brassBit'?'取下铜钥匙':o.value==='silverBit'?'取下银钥匙':o.value==='safeHarbor'?'合力牵缆':'拉动把手'
       case 'bell':return o.style==='answer'?'唤绯应剑':'敲钟'
       case 'portal':return o.style==='boat'?(this.room.id==='breakwater'?'驶向无名海':'返回外港'):'触碰第十三钟'
       case 'end':return '奏响终曲'
@@ -990,20 +1021,24 @@ export class Game extends Effects {
     for(const k in this.pulses)if((this.pulses[k]-=dt)<=0)delete this.pulses[k]
     for(const k in this.castLights)if((this.castLights[k]-=dt)<=0)delete this.castLights[k]
     this.updateFx(dt)
+    if(this.duo)f=relay(this,this.duo,f,dt)
     bindInput(this,f)
-    threadStep(this,f,dt)
+    if(!this.duo)threadStep(this,f,dt)
     if(this.victory)return
     updatePlatforms(this.list,this.time,s,this.pulses,p,dt)
     if(this.lesson)lessonStep(this,dt)
     if(s.flags.wick)lampsStep(this,f,dt)
     simulateHero(this,f,dt)
-    this.checkExit()
+    if(this.duo)resolveDuet(this,this.duo,dt)
+    if(this.duo?.top){
+      p.x=clamp(p.x,8,this.room.w-8)
+    }else this.checkExit()
     if(this.travel||this.victory)return
     this.hazardCheck()
     if(this.dead||this.respawnTimer)return
     sluiceStep(this,dt)
     companionStep(this,dt)
-    pilotStep(this,dt)
+    if(!this.duo)pilotStep(this,dt)
     if(this.victory)return
     simulateMobs(this,dt)
     squallStep(this,dt)

@@ -21,7 +21,7 @@ const route=(name:string)=>{
   return pilot
 }
 test('Fresh start, both branches, optional fights, every collectible, all endings and New Game Plus',()=>{
- const p=route('harbor garden forge reef return library silver dawn dusk finale theatre airships reprise blue school headland lanterns fold')
+ const p=route('harbor garden forge reef return library silver dawn dusk finale theatre airships reprise blue school headland lanterns fold alley')
  const {s,g}=p
  for(const r of rooms)assert.ok(s.seen[r.id],'Missing room '+r.id)
  for(const k of Object.keys(mapAt))assert.ok(s.map[k],'Missing map cell '+k)
@@ -39,6 +39,8 @@ test('Fresh start, both branches, optional fights, every collectible, all ending
  assert.ok(s.flags.wick&&s.flags.tideKey&&s.flags.petalKey&&s.flags.summitLift&&s.flags.postGate&&s.flags.flyback)
  assert.ok(s.flags.sentLamp&&s.flags.lastStroke&&s.inventory.includes('amber'))
  assert.ok(s.flags.oarSky&&s.flags.oarWest&&s.flags.oarSalt&&s.flags.gotSnips)
+ assert.ok(s.flags.brassBit&&s.flags.silverBit&&s.flags.frontDoor)
+ for(const k of ['spareRoom','firstSun','firstMoon','starLock','clasp','halfHour','rainStash'])assert.ok(s.flags[k],k)
  assert.ok(s.inventory.includes('snips'))
  assert.ok(s.inventory.includes('tutor')&&s.reserve.includes('tutor'))
  assert.equal(s.weapon,'bluefin')

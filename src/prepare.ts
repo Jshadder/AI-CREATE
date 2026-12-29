@@ -81,8 +81,8 @@ function prepareCast(r:Room){
       if(!hasPose(key,rim)&&!sent.has(key))queue.set(key,rim)
     }
   }
-  if(['breakwater','masts','docks','lantern','customs','quayside','haven'].includes(r.id)){
-    for(const i of [0,1,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,32,25,33,26,27,31]){
+  if(r.scheme==='duet'||r.id==='lockshop'||r.id==='inside'||['breakwater','masts','docks','lantern','customs','quayside','haven'].includes(r.id)){
+    for(const i of [0,1,2,3,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,32,25,33,26,27,31]){
       const k='fei'+i
       if(!hasPose(k,.268)&&!sent.has(k))queue.set(k,.268)
     }
@@ -163,6 +163,7 @@ export function prefetch(r:Room,settings?:Tone,density=3,saved=false){
   anticipatePicture(vista)
   if(settings&&artist&&streamArt())queueMural(r,plan(r,settings,density,vista))
   if(key==='quayside')anticipatePicture('quietferry')
+  if(key==='inside')anticipatePicture('firstHome')
   if(key==='mirror')for(const pic of ['rivalry','lifeboat','twoHands','veilChoice'])anticipatePicture(pic)
   if(key==='lantern')for(const pic of ['handoff','foldedPost'])anticipatePicture(pic)
   if(key==='waylight'||key==='undersill'||key==='skypond')anticipatePicture('twoNames')

@@ -1,0 +1,23 @@
+# Lend the second blade to the other player. Either key unlocks the lift.
+:lantern w222 @rest warp.lowbell
+:lowbell w406 @lockshop
+:lockshop w212 @friend !spareRoom w284 @halfPrice L
+:swallows pass walk129 x !firstSun pass L
+:chainwalk w304 pass walk399 hop290 walk130 x !starLock pass L
+:glassSteps pass walk330 pass w401 j294 w158 pass hop229 walk115 x pass w132 x !clasp L
+:brassKey w266 @oilKey w178 @brassBit !brassBit w88 @undertow
+:undertow @brassKey
+:brassKey w350 @tidalCut
+:tidalCut w203 x-20 !rainStash w95 @cache w385 j445 j605 w622
+i22 J623 w621 !tidalCut.5 D852 R
+:hinge a242 j355 J481 w483 J625 D846 R
+:inside w244 @friend w387 @save w95 @lockshop
+:lockshop R
+:needleStreet pass walk147 pass w362 x !firstMoon R
+:shutters w147 pass walk225 hop334 walk367 stab367 pass w228 j327 w346 x13 !halfHour R
+:ironKey w227 @lingering w352 @silverBit !silverBit w115 @orchards
+:orchards J874 w869 @cache D655 J513 w478 u-354 J181 L
+:abacus J349 w348 j211 d94 L
+:inside w244 @friend !frontDoor w90 @lockshop
+:lockshop w118 @lowbell
+:lowbell w214 @rest skip

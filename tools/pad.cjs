@@ -213,7 +213,7 @@ function steps(){
    for(const field of ['level','xp','coins','ore','health','soul','vials','shards','scales','names','verses','sigils','deaths','kills','parries','duets','reserve','tracking','bestChain','current','weapon','art','charms','rank','inventory','map','records','known','endings']){
      ok(JSON.stringify(s[field])===JSON.stringify(result[field]),'mismatch '+field+' '+JSON.stringify(s[field])+' vs '+JSON.stringify(result[field]))
    }
-   for(const field of ['reedMatch','reedPerfect','safeHarbor','returnedSword'])ok(!!s.flags[field]===!!result.flags[field],'mismatch '+field)
+   for(const field of ['reedMatch','reedPerfect','safeHarbor','returnedSword','brassBit','silverBit','frontDoor','halfHour'])ok(!!s.flags[field]===!!result.flags[field],'mismatch '+field)
    ok(route.join(',')===visits.join(','),'route mismatch')
    ok(sensor.rumble>0,'no vibration commands')
    ok(ui.audio.errors.size===0,'audio error')

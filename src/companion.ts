@@ -14,7 +14,7 @@ export interface Answer {
   target?:Mob;power:number;fromX:number;fromY:number
 }
 export interface Partner {
-  mode:'shore'|'meal'|'ferry'|'oath'|'charm'|'camp'
+  mode:'shore'|'meal'|'ferry'|'oath'|'charm'|'camp'|'guest'|'door'
   x:number;y:number;d:number;cel:number
   pace:number;age:number;cool:number;land:number;ground:boolean
   hilt?:ObjectDef;returned?:number
@@ -41,6 +41,9 @@ export function companion(g:Game,disarmed?:Mob):Partner|null{
     cel=leaveSword(g.s)?47:2
   }else if(r==='quayside'&&f.safeHarbor){
     mode='camp';x=153;y=200;d=1;cel=7
+  }else if(r==='lockshop'||r==='inside'&&f.frontDoor){
+    mode=r==='lockshop'?'guest':'door'
+    x=r==='lockshop'?216:281;y=222;cel=0;d=-1
   }else if(f.safeHarbor&&r!=='mirror'&&has(g.s,'moon')){
     mode='charm'
   }else return null
@@ -65,7 +68,7 @@ export function answer(g:Game,m:Mob|undefined,cause:'sword'|'parry'|'dodge'){
   if(!a&&g.s.flags.safeHarbor&&has(g.s,'moon'))a=g.partner=companion(g)
   if(!a||a.strike||a.cool>0||a.mode!=='shore'&&a.mode!=='charm')return
   const spirit=a.mode==='charm'
-  if(spirit&&(!has(g.s,'moon')||cause==='sword'))return
+  if(spirit&&(!has(g.s,'moon')||cause==='sword'&&(!g.s.flags.frontDoor||g.p.swing?.kind!=='finish'||g.p.swing.skill)))return
   // No strike through the ceiling of another room, or after its target
   // is gone. The single riposte cannot trigger itself.
   const p=g.p
@@ -179,5 +182,8 @@ export function companionStep(g:Game,dt:number){
       a.d=g.p.x>a.x?1:-1
       a.cel=Math.floor(a.age*1.89)%2
     }
+  }else if(a.mode==='guest'||a.mode==='door'){
+    a.d=g.p.x>a.x?1:-1
+    a.cel=a.mode==='guest'&&a.age%7>5?3:Math.floor(a.age*1.95)%2
   }else if(a.mode==='ferry')a.d=g.p.x>a.x?1:-1
 }

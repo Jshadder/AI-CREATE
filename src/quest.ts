@@ -1,4 +1,5 @@
 import type {Save,Reward} from './model.ts'
+import {keyTrail} from './doorstep.ts'
 import {direction,waypoints} from './story.ts'
 import {remaining,unmoored,address} from './correspondence.ts'
 import {promisedLight} from './paper.ts'
@@ -63,6 +64,10 @@ export function journalEntries(s:Save,room:string,guide=true){
       const hint=s.flags.invitation?'将两张票带回提线剧院的缝衣间。':n===2?'把请柬和回信交给天风船坞飞鸟驿亭里的邮差。':s.flags.inviteLetter?'往东去天风船坞，寻找白隼藏在逆风眼深处的回信。':'去书阁西侧的提线剧院。谢幕长廊里还留着一封请柬。'
       list.push(['第一排的客人',hint,'prima','信件  '+n+' / 2',s.flags.encore?'木鸟终于等到谢幕。罗衣把顶针戒留给了我。':''])
     }
+    if(s.flags.safeHarbor&&s.flags.keeper){
+      const [hint,stage]=keyTrail(s)
+      list.push(['谁在敲门',hint,'fei',stage,s.flags.frontDoor?hint:''])
+    }
     if(s.flags.oath||s.flags.sawBoat||s.flags.parted||s.flags.twin){
       const [hint,stage]=oldFriend(s)
       list.push(['靠窗的位子',hint,'twin',stage,s.flags.safeHarbor?(s.flags.reedMatch?'两把练习剑上，都有她亲手系的红绳。':'十二个人都上了岸。去来潮长堤西头找绯过招。')+'戴上月蚀怀表，格返或贴身闪避时，绯还会接上第二剑。':''])
@@ -72,6 +77,7 @@ export function journalEntries(s:Save,room:string,guide=true){
 // The journal and the map share one set of completion conditions. IDs are
 // independent from list indices, since new quests insert themselves mid-list.
 export function questID(q:Quest){
+  if(q[0]==='谁在敲门')return 'doorstep'
   return q[2]==='painter'&&q[0]==='碗底游鱼'?'bowl':q[2]
 }
 export function activeQuest(s:Save,room:string){
@@ -87,6 +93,7 @@ const loot:Record<string,Reward>={light:'name',diver:'scale',child:'verse',ink:'
 const treasureLocations=rooms.flatMap(r=>r.objects.filter(o=>o.reward).map(o=>({r,o,cell:worldCell(r,o.x,o.y-2)})))
 function nextMarks(s:Save,id:string){
   const f=s.flags
+  if(id==='doorstep')return keyTrail(s)[2]
   if(id==='twin')return oldFriend(s)[2]
   if(id==='postcard')return remaining(s)
   if(id==='fei')return promisedLight(s)[2]
@@ -140,6 +147,7 @@ export function objectives(s:Save,room:string):[string,string]{
 export function mapMarks(s:Save,room:string){
   const q=activeQuest(s,room)
   if(q)return questClue(s,q)
+  if(world[room]?.tune==='doorstep'&&!s.flags.frontDoor)return {targets:keyTrail(s)[2],cells:[] as string[]}
   if(world[room]?.zone==='lamplit'&&!s.flags.sentLamp)return {targets:promisedLight(s)[2],cells:[] as string[]}
   if(s.flags.twin&&['ruin','mirror','tideglass','quayside','oldstairs'].includes(room)){
     if(!s.flags.safeHarbor)return {targets:s.flags.holdWest?['quayside']:['tideglass'],cells:[] as string[]}

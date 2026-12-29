@@ -38,6 +38,10 @@ export class Touchpad {
   }
   visible({key}:Button){
     const ui=this.stage,drill=ui.top.reverse||ui.top.brass||ui.top.reeds||ui.top.rehearsal||ui.top.etude||ui.top.watch,s=drill?.g.s??ui.s
+    if(!drill&&ui.g?.duo){
+      if(key==='trace'||key==='hook')return false
+      if(ui.g.duo.top)return ['map','menu','jump','attack','art','dash'].includes(key)
+    }
     if(ui.top.brass&&(key==='hook'||key==='trace'))return false
     if(ui.top.reverse||ui.top.reeds)return key==='map'||key==='menu'||key==='parry'||key==='attack'||key==='dash'||key==='jump'
     if(ui.top.watch){
