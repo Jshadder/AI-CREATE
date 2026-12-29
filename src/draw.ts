@@ -1,4 +1,6 @@
 import {arrived,atTitle,firstRooms} from './loading.ts'
+import {Gallery} from './gallery.ts'
+import {previews} from './folio.ts'
 import {clamp, rgb, sat, TAU, tint} from './math.ts'
 import {frames as mainFrames} from './frames.ts'
 import {gestures} from './gestures.ts'
@@ -39,13 +41,21 @@ export function unpack(data:string):ArrayBuffer{
   for(let i=0;i<raw.length;i++)dst[i]=raw.charCodeAt(i)
   return dst.buffer
 }
-function imageResource(name:string){
+const stored=new Map<string,Blob>()
+function payload(name:string,reusable=false){
+  const memory=stored.get(name)
+  if(memory)return memory
   const bank=window.__res
-  if(!bank?.[name])return url(name)
+  if(!bank?.[name])return
   const data=bank[name],split=data.indexOf(',')
   const body=new Blob([unpack(data.slice(split+1))],{type:data.slice(5,data.indexOf(';'))})
   delete bank[name]
-  return URL.createObjectURL(body)
+  if(reusable)stored.set(name,body)
+  return body
+}
+function imageResource(name:string,reusable=false){
+  const blob=payload(name,reusable)
+  return blob?URL.createObjectURL(blob):url(name)
 }
 export function rect(c:Ctx,x:number,y:number,w:number,h:number,color:Paint){
   c.fillStyle=color;c.fillRect(R(x),R(y),R(w),R(h))
@@ -172,7 +182,8 @@ export class Inset {
   }
 }
 const lamps=new Map<string,Plate>()
-export const images:Record<string,HTMLImageElement|ImageBitmap>={}
+type Picture=HTMLImageElement|ImageBitmap|HTMLCanvasElement
+export const images:Record<string,Picture>={}
 let atlas:CanvasImageSource
 const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:company[k]?images.company:atlas
 type Cutout={picture:Plate;w:number;h:number}
@@ -206,19 +217,66 @@ export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
   images.craft=craft
 }
 type Progress=(i:number,n:number)=>void
-const pictures=()=>(window.__list||[]).filter(f=>/\.(png|webp|jpg)$/.test(f))
-async function imageFile(f:string){
-  await arrived(f)
+// The tab icon already lives in <link rel=icon>. Awaiting it here would
+// accidentally hold the first room behind every late painting in HTML.
+const pictures=()=>(window.__list||[]).filter(f=>f!=='sprite/icon.png'&&/\.(png|webp|jpg)$/.test(f))
+const stem=(f:string)=>f.substring(f.lastIndexOf('/')+1,f.lastIndexOf('.'))
+const locations=new Map<string,string>()
+const samples=new Map<string,Picture>()
+// A still image remains available after its first full-resolution copy
+// has been evicted. The compressed blob costs much less than a 6 MB surface.
+async function picture(f:string,reusable=false):Promise<Picture>{
+  if(!stored.has(f))await arrived(f)
+  if((reusable||f.startsWith('bg/'))&&typeof createImageBitmap!=='undefined'){
+    try{
+      // A decoded immutable image can be passed to the background painter.
+      // Keep file: builds entirely in memory, including after LRU eviction.
+      const body=payload(f,true)??(location.protocol!=='file:'?await (await fetch(url(f))).blob():null)
+      if(body)return await createImageBitmap(body)
+    }catch{/* Older engines can use the HTMLImageElement path below. */}
+  }
   const img=new Image()
-  const src=imageResource(f)
+  const src=imageResource(f,reusable)
   img.src=src
   try{await img.decode()}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
-  const name=f.substring(f.lastIndexOf('/')+1,f.lastIndexOf('.'))
-  images[name]=img
   if(f.startsWith('sprite/')&&typeof createImageBitmap!=='undefined'){
-    try{images[name]=await createImageBitmap(img)}catch{}
+    try{return await createImageBitmap(img)}catch{}
   }
-  if(name==='atlas')atlas=images[name]
+  return img
+}
+async function imageFile(f:string){
+  const name=stem(f)
+  const img=await picture(f)
+  images[name]=img
+  if(name==='atlas')atlas=img
+}
+const library=new Gallery<Picture>(
+  name=>picture(locations.get(name)!,true),12_000_000,2,
+  name=>console.warn('Full picture unavailable, using preview:',name))
+export function pictureReady(name:string){return locations.has(name)?library.peek(name):images[name]}
+export function streamArt(){return locations.size>0}
+export function whenPictureReady(cb:()=>void){library.complete=cb}
+export function libraryInfo(){return library.info}
+export function anticipatePicture(name:string,now=false){
+  if(locations.has(name))library.request(name,now)
+}
+function proof(name:string){
+  let cached=samples.get(name)
+  if(!cached){
+    const [x,y,w,h]=previews[name]
+    const q=small(w,h)
+    q.drawImage(images.sight,x,y,w,h,0,0,w,h)
+    cached=seal(q)
+    while(samples.size>=12)samples.delete(samples.keys().next().value!)
+    samples.set(name,cached)
+  }
+  return cached
+}
+function hang(f:string){
+  const name=stem(f)
+  locations.set(name,f)
+  Object.defineProperty(images,name,{enumerable:true,configurable:true,
+    get:()=>library.get(name)||proof(name)})
 }
 const fonts=[['Vesper','vesper'],['Tide','tide'],['Diary','diary'],['Roman','roman']]
 async function addFace([name,file]:string[]){
@@ -238,9 +296,10 @@ export async function titleArt(on:Progress){
   await Promise.all([...all.map(f=>imageFile(f).then(tick)),...fonts.map(pair=>addFace(pair).then(tick))])
   if(!images.logotype||!images.cover)throw Error('缺少封面。')
 }
-export async function worldArt(on:Progress){
+export async function worldArt(on:Progress,full=false){
   const later=pictures().filter(f=>!atTitle(f))
-  const all=firstRooms.filter(f=>later.includes(f)).concat(later.filter(f=>!firstRooms.includes(f)))
+  const defer=!full?later.filter(f=>Object.hasOwn(previews,stem(f))):[]
+  const all=firstRooms.filter(f=>later.includes(f)).concat(later.filter(f=>!firstRooms.includes(f)&&!defer.includes(f)))
   let i=0
   // Bound the number of concurrent WebP decodes on smaller devices. The
   // stream is in this same order, including terrain before the other rooms.
@@ -253,11 +312,12 @@ export async function worldArt(on:Progress){
     }
   }
   await Promise.all(Array.from({length:limit},decode))
-  if(!atlas)throw Error('缺少画集。')
+  if(!atlas||defer.length&&!images.sight)throw Error('缺少画集。')
+  for(const f of defer)hang(f)
 }
 export async function loadImages(on:Progress){
   await titleArt(on)
-  await worldArt(on)
+  await worldArt(on,true)
 }
 // One sheet of fixture and ledge art shared by live scenery and the
 // offline room painter. Keep the top of every platform on its collider.

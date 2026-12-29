@@ -114,7 +114,9 @@ function viewer({list,step,width,record,test}){
     const errors=[]
     p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
     await p.addInitScript(install)
-    await p.goto(url)
+    const pageURL=new URL(url)
+    pageURL.searchParams.set('fullArt','1')
+    await p.goto(pageURL.href,{timeout:120000})
     await p.waitForFunction(()=>window.__dv,null,{timeout:95000})
     await p.evaluate(steps)
     const n=list.map(c=>c.skip||0)

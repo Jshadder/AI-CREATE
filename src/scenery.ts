@@ -3,7 +3,9 @@ import {machine,conveyance,leash,part} from './clockwork.ts'
 import {names} from './names.ts'
 import type { Ctx } from './draw.ts'
 import { airAndSilk,footlights } from './loompaint.ts'
-import { canvas, snap, plate, detail, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
+import {emitters,flame,projection,viewName,gutter} from './mural.ts'
+import {readyMural} from './prepare.ts'
+import { canvas, snap, type Plate, detail, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon,iconSprite } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef } from './model.ts'
 import { W,H,TAU,clamp,rnd,seed,mod,tint,lerp,sat,sign } from './math.ts'
 import { zones, entry } from './catalog.ts'
@@ -20,83 +22,23 @@ const rng=rnd(1747)
 const motes=Array.from({length:119},(_,i)=>({
   x:rng()*W,y:rng()*H,phase:rng()*TAU,speed:14+47*rng(),size:1.1+rng()*2.4,n:i
 }))
-let vignette:HTMLCanvasElement
-function paintVignette(c:Ctx,alpha=1) {
-  if(!vignette){
-    const d=plate(W,H)
-    d.save();d.translate(W*.5,H*.46);d.scale(W/H*1.1,1.05)
-    const f=d.createRadialGradient(0,0,45,0,0,201)
-    f.addColorStop(0,'#04051b00');f.addColorStop(.5,'#04051b08');f.addColorStop(.8,'#06071838');f.addColorStop(1,'#03041198')
-    rect(d,-W,-H,W*2,H*2,f);d.restore()
-    rect(d,0,0,W,43,gradient(d,0,0,0,43,'#02061c63','#02061c00'))
-    rect(d,0,H-39,W,39,gradient(d,0,H-39,0,H,'#01041400','#01041678'))
-    vignette=d.canvas
-  }
-  const old=c.globalAlpha;c.globalAlpha=old*sat(alpha);c.drawImage(vignette,0,0,W,H);c.globalAlpha=old
-}
-// Bake the filtered downsample and darkness at authored zoom. Camera scrolling
-// then moves one native-size image instead of resampling a painting per frame.
-const murals=new Map<string,{picture:HTMLCanvasElement;shade:number;source:CanvasImageSource;dim:boolean}>()
 // Preserve the opaque screen on still camera frames. Animated lamps,
 // motes and silhouettes are drawn onto the foreground surface.
-const retained=new WeakMap<Ctx,{img:HTMLCanvasElement;x:number;y:number}>()
+const retained=new WeakMap<Ctx,{img:Plate;x:number;y:number}>()
 export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,still?:Art,opaque?:Ctx){
   const rear=opaque||c
   if(!opaque)retained.delete(c)
-  const vista=r.id==='quayside'&&g.s.flags.safeHarbor?'quietferry':r.vista||r.zone
-  const a=images[vista]||images[r.zone],rng=rnd(seed(r.id))
-  const long=r.w>W||r.h>H
-  const boss=!!r.boss
-  const factor=r.id==='oriole'?1.018:r.id==='rushes'?1.036:r.id==='breakwater'?1.092:boss?1.015:long?1.162+rng()*.057:1.075
-  const scaleX=r.id==='oriole'||r.id==='rushes'?.5:r.id==='breakwater'?.975:r.id==='atrium'?.5:.28+rng()*.46
-  const width=R(W*factor),height=R(H*factor)
-  const px=snap((W-width)*(r.w>W?cx/(r.w-W)*.89+.05:scaleX))
-  const py=snap((H-height)*(r.h>H?cy/(r.h-H):.225+rng()*.48))
-  if(a){
-    const flip=r.id!=='oriole'&&r.id!=='rushes'&&r.id!=='breakwater'&&r.id!=='atrium'&&!boss&&rng()<.405
-    const light=r.id==='breakwater'?.11:r.zone==='garden'?.26:r.zone==='tower'?.28:r.zone==='foundry'?.19:r.zone==='nave'?.19:.18
-    const shade=clamp(light+(r.dark||0)+(1-g.settings.brightness)*.57,.01,.62)
-    // A single opaque blit performs the mural, tint, edge shading and
-    // (in a fixed arena) the entire static stage. Add enough bleed for
-    // landing recoil so a camera kick cannot expose stale pixels.
-    const gutter=8,dim=g.settings.light
-    let base=murals.get(r.id)
-    const w=still?W+gutter*2:width,h=still?H+gutter*2:height
-    const density=rear.canvas.width/W
-    if(!base||base.shade!==shade||a!==base.source||dim!==base.dim||base.picture.width!==Math.ceil(w*density)){
-      const d=plate(w,h,false,density)
-      if(still){
-        rect(d,0,0,w,h,pal[r.zone].void)
-        d.translate(gutter,gutter)
-      }
-      d.save()
-      d.imageSmoothingEnabled=true;d.imageSmoothingQuality='medium'
-      if(flip){d.translate(still?W:width,0);d.scale(-1,1)}
-      d.drawImage(a,still?px:0,still?py:0,width,height)
-      d.restore()
-      const ww=still?W:width,hh=still?H:height
-      rect(d,-gutter,-gutter,w+2*gutter,h+2*gutter,'rgba(5,8,28,'+shade+')')
-      rect(d,0,0,ww,hh,gradient(d,0,hh*.22,0,hh,'#07102500','#09102706','#080a1c61','#040612a1'))
-      if(still){
-        d.imageSmoothingEnabled=density<3
-        d.drawImage(still.middle,0,0,W,H)
-        d.imageSmoothingEnabled=false
-        if(dim)emitters(d,r,still,0,0,0,true)
-      }
-      d.save()
-      d.scale(ww/W,hh/H)
-      paintVignette(d,r.zone==='deep'?1:.86)
-      d.restore()
-      base={picture:d.canvas,shade,source:a,dim}
-      if(murals.size>=5)murals.delete(murals.keys().next().value!)
-      murals.set(r.id,base)
-    }
+  const vista=viewName(r,g.s.flags.safeHarbor)
+  const {px,py,width,height,flip}=projection(r,cx,cy)
+  const base=readyMural(r,g.settings,rear.canvas.width/W,vista,still)
+  if(base){
+    const {w,h}=base.job
     const x=still?-gutter-cx:flip?W-width-px:px,y=still?-gutter-cy:py
     const prior=opaque?retained.get(opaque):undefined
-    if(!prior||prior.img!==base.picture||x!==prior.x||y!==prior.y){
+    if(!prior||prior.img!==base.pic||x!==prior.x||y!==prior.y){
       if(x>0||y>0||x+w<W||y+h<H)rect(rear,0,0,W,H,pal[r.zone].void)
-      rear.drawImage(base.picture,x,y,w,h)
-      if(opaque)retained.set(opaque,{img:base.picture,x,y})
+      rear.drawImage(base.pic,x,y,w,h)
+      if(opaque)retained.set(opaque,{img:base.pic,x,y})
     }
   }else{
     retained.delete(rear)
@@ -185,17 +127,6 @@ function factors(z:Zone){
   if(z==='nave'||z==='tower')return -.52
   return .48
 }
-function flame(c:Ctx,x:number,y:number,t:number,col:string,s=1){
-  const a=Math.sin(t*8.17+x*.45)*s,b=Math.sin(t*12+y)*s
-  glow(c,x,y,24*s,col,.35+.086*b)
-  polygon(c,[x-2*s,y+1,x-3*s,y-3,x+a,y-5*s,x+b*1.94,y-11*s-a,x+3*s,y-2,x+2*s,y],col)
-  ellipse(c,x,y-2*s,1.34*s,2.9*s,'#fff9c3',a*.31)
-}
-function wheel(c:Ctx,x:number,y:number,size:number,angle:number,alpha=.61) {
-  c.save();c.translate(R(x),R(y));c.rotate(angle);c.globalAlpha*=alpha
-  tile(c,'objects10',-size*.5,-size*.5,size,size)
-  c.restore()
-}
 // Keep parallax, changing platforms, wind, water and hazards at full rate.
 const silhouettes=new WeakMap<Art,HTMLCanvasElement>()
 export function structure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,light=false,fixed=false){
@@ -217,28 +148,6 @@ export function structure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,light=
 function paintStructure(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,all:boolean){
   c.drawImage(a.middle,0,0,r.w,r.h)
   emitters(c,r,a,t,cx,cy,all)
-}
-function emitters(c:Ctx,r:Room,a:Art,t:number,cx:number,cy:number,all:boolean){
-  for(const l of a.lights){
-    const {kind,x,y,phase,size}=l
-    if(!all&&(x+size<cx||x-size>cx+W||y+size<cy||y-size>cy+H))continue
-    const f=.58+.065*Math.sin(t*8.6+phase)+.038*Math.cos(t*21.119+phase)
-    if(kind==='gear'){
-      wheel(c,x,y,size,t*(x%2===0?.17:-.19)+phase,.58)
-      continue
-    }
-    const col=kind==='fire'?'#ff6521':'#ffad44'
-    c.save();c.globalCompositeOperation='lighter'
-    glow(c,x,y,size,col,f*.72)
-    if(kind==='lantern'||kind==='fire')glow(c,x,y,size*.39,'#ffeab4',f*.81)
-    else for(let i=-2;i<=2;i++)flame(c,x+i*4,y+Math.abs(i)*2,t+i*2,'#ffbb57',.49)
-    c.restore()
-  }
-  if(r.scheme==='spire'||r.h>H){
-    for(let yy=H;yy<r.h;yy+=H){
-      rect(c,0,yy-15,r.w,38,gradient(c,0,yy-15,0,yy+23,'#0b0a1c00','#0c102742','#0b0b2200'))
-    }
-  }
 }
 export function doors(c:Ctx,g:Game,t:number,cx:number,cy:number){
   const r=g.room,p=pal[r.zone]

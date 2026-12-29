@@ -6,6 +6,9 @@ export const firstRooms=['fx/field.wav','snd/overture.mp3',
   'sprite/atlas.webp','art/masonry.webp','art/craft.webp','bg/quay.webp','art/characters.webp',
   'art/mirageFace.webp','art/pledge.webp','sprite/gestures.webp','sprite/company.webp',
   'sprite/bestiary.webp','art/insignia.webp','art/machines.webp','art/whitecaps.webp',
+  'sprite/sight.webp','art/colonnade.webp','art/ordnance.webp','sprite/bossFrames.webp',
+  'art/intermission.webp','art/paper.webp','art/keepsakes.webp','art/phonograph.webp',
+  'art/villains.webp','art/wings.webp','art/porcelainFaces.webp','art/brasspad.webp','art/torrents.webp',
   'snd/promise.mp3','air/shore.mp3','snd/quay.mp3']
 
 declare global {

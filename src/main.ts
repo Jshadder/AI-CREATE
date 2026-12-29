@@ -8,10 +8,10 @@ import {type Movement,concert} from './movements.ts'
 import {Game,battleTheme} from './game.ts'
 import {C,measure,text,panel,rule,keyText,wrap} from './letter.ts'
 import type {Music} from './model.ts'
-import {titleArt,worldArt,backdrop,diamond,star,ln,darken,rect,stroke,gradient} from './draw.ts'
+import {titleArt,worldArt,anticipatePicture,libraryInfo,backdrop,diamond,star,ln,darken,rect,stroke,gradient} from './draw.ts'
 import {SceneQuality} from './quality.ts'
 import {paintLevel} from './render.ts'
-import {startStudio,prefetch,prepStats} from './prepare.ts'
+import {startStudio,prefetch,prepStats,muralStatus} from './prepare.ts'
 import {hud} from './hud.ts'
 import {recital,recap,interval,counter} from './recital-paint.ts'
 import {RecitalGame} from './recital.ts'
@@ -110,25 +110,30 @@ export class App {
   pending:string[]=[]
   get g(){return this.ui.game}
   get waiting(){return !this.ui.loaded&&!!this.g&&this.ui.top.view!=='story'}
+  prepare(r:typeof world[string]){
+    const ui=this.ui
+    prefetch(r,ui.settings,this.scenery.density(ui.settings,ui.nativeSize),this.g?.s.flags.safeHarbor)
+  }
   warm() {
     const g=this.g
     if(!g||!this.ui.loaded)return
     const page=this.ui.top
     if(page.view==='tickets'||page.watch){
       const index=page.watch?page.watch.leg+1:page.index
-      if(index<itinerary.length&&this.frameNo%7===0)prefetch(path[itinerary[index]].room)
+      if(index<itinerary.length&&this.frameNo%7===0)this.prepare(path[itinerary[index]].room)
       return
     }
     if(this.lastId!==g.room.id){
+      anticipatePicture(g.room.vista||g.room.zone,true)
       this.pending=[]
       this.lastId=g.room.id
       for(const e of g.room.exits)if(e.to!==g.lastRoom)this.pending.push(e.to)
     }
     if(g.travel){
-      if(g.travel.t<.04)prefetch(world[g.travel.destination])
+      if(g.travel.t<.04)this.prepare(world[g.travel.destination])
     }else if(this.pending.length&&this.frameNo%12===0&&g.time>.22){
       const id=this.pending.shift()!
-      prefetch(world[id])
+      this.prepare(world[id])
     }
   }
   update(dt:number){
@@ -315,7 +320,7 @@ export class App {
     document.documentElement.dataset.loaded='yes'
     if(__DEV__){
       const w=window as any
-      w.__dv={app:this,prepStats,Game,world,rooms,fresh,defaults,kindOf,storeItems,Key}
+      w.__dv={app:this,prepStats,libraryInfo,anticipatePicture,prefetch,muralStatus,Game,world,rooms,fresh,defaults,kindOf,storeItems,Key}
     }
   }
 }
@@ -325,10 +330,10 @@ async function boot(){
   const app=new App()
   app.mount()
   try{
-    await worldArt((i,n)=>{app.ui.progress=i/n})
+    await worldArt((i,n)=>{app.ui.progress=i/n},__DEV__&&new URLSearchParams(location.search).has('fullArt'))
     void startStudio()
-    prefetch(app.g?.room||world.breakwater)
-    prefetch(world.masts)
+    app.prepare(app.g?.room||world.breakwater)
+    app.prepare(world.masts)
     app.ready()
   }catch(e){
     app.alive=false

@@ -13,7 +13,9 @@ async function run(code){
     const page=await browser.newPage({viewport:{width,height:Math.round(9*width/16)}})
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
     page.on('console',m=>{if(m.type()==='error')console.log('Console',m.text().slice(0,200))})
-    await page.goto(process.env.URL||'http://127.0.0.1:3000/')
+    const address=new URL(process.env.URL||'http://127.0.0.1:3000/')
+    if(!process.env.STREAM)address.searchParams.set('fullArt','1')
+    await page.goto(address.href,{timeout:120000})
     await page.waitForFunction(()=>!!window.__dv?.app,null,{timeout:120000})
     await page.evaluate(()=>{
       const a=__dv.app,u=a.ui

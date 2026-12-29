@@ -49,6 +49,10 @@ const args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-
   if(process.env.WARM)await page.waitForTimeout(Number(process.env.WARM))
   const report={}
   for(const id of rooms){
+   if(process.env.PREPARE){
+     await page.evaluate(k=>__dv.app.prepare(__dv.world[k]),id)
+     await page.waitForFunction(k=>!__dv.prepStats.supported||__dv.muralStatus().finished.includes(k),id,{timeout:12000})
+   }
    if(process.env.WARM)await page.evaluate(r=>{begin(r);for(let i=0;i<24;i++)__dv.app.advance(1/60)},id)
    const info=await page.evaluate(([r,len,auto])=>new Promise(resolve=>{
     const {app,Key}=__dv,ui=app.ui,g=app.g,p=g.p
@@ -87,7 +91,7 @@ const args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-
    console.log(id+'  '+(1000*len/info.wall).toFixed(1)+'fps  late '+info.miss+'  stalled '+info.stalled+'  update '+info.update.p95+'   draw '+info.draw.p95+'   total p50 p95 p99 max',info.total.p50,info.total.p95,info.total.p99,info.total.max,JSON.stringify(info.layers))
    report[id]=info
   }
-  console.log(await page.evaluate(()=>__dv.prepStats))
+  console.log(await page.evaluate(()=>({...__dv.prepStats,library:__dv.libraryInfo?.(),canvases:__dv.muralStatus?.()})))
   fs.mkdirSync('test-results/bench',{recursive:true})
   fs.writeFileSync('test-results/bench/'+id+'.json',JSON.stringify(report,null,2))
  }finally{await browser.close()}

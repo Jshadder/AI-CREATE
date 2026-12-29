@@ -39,7 +39,7 @@ for(const k of series){
     }
   },methods)
   await page.goto('http://127.0.0.1:3000/')
-  await page.waitForFunction(()=>window.__dv?.app)
+  await page.waitForFunction(()=>window.__dv?.app,null,{timeout:120000})
   await page.evaluate(()=>{
     const {app:a,world}=__dv,u=a.ui
     a.manual=true

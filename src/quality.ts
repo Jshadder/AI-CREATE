@@ -62,7 +62,10 @@ export class SceneQuality {
     const jitter=this.squares/n-mean*mean
     const mixed=jitter>.000027&&(this.late/n<.95||this.stalled/n>.14)
     const overload=this.busy/n>.25||mixed
-    if(this.late/n>.248&&mean>.021&&overload){
+    // Periodic three-to-five frame freezes can cost more input latency
+    // than a large number of isolated dropped refreshes.
+    const freezes=this.stalled/n>.112&&mean>.0238&&mixed
+    if(freezes||(this.late/n>.248&&mean>.021&&overload)){
       if(this.level>2&&cap>2){
         this.level=2;this.cool=.823
       }else if(!this.soft&&ink>2&&(mean>.0232||this.stalled/n>.09)){

@@ -2,6 +2,7 @@
 // use exactly the same source as the main-thread compatibility path.
 import {makeRoomArt} from './terrain.ts'
 import {sheets,images,makePose} from './draw.ts'
+import {paintMural} from './mural.ts'
 import {makeWave} from './foley.ts'
 declare const __EFFECT_IDS__:string[]
 const post=(message:any,items:Transferable[]=[])=>{
@@ -23,11 +24,20 @@ self.onmessage=e=>{
     Object.assign(images,e.data.pages)
     post({kind:'ready'})
     nextSound()
-  }else if(kind==='pose'){
-    const {key,rim}=e.data
-    const pic=makePose(key,rim)
-    if(pic&&'close' in pic)post({kind,key,rim,pic},[pic])
-    else post({kind,key,rim})
+  }else if(kind==='poses'){
+    const poses:{key:string;rim:number;pic:ImageBitmap}[]=[]
+    for(const [key,rim] of e.data.batch){
+      const pic=makePose(key,rim)
+      if(pic&&'close' in pic)poses.push({key,rim,pic})
+    }
+    post({kind,poses},poses.map(p=>p.pic))
+  }else if(kind==='mural'){
+    const {job,src,still}=e.data
+    try{
+      const pic=paintMural(r,job,src,still)
+      post({kind,id:r.id,job,pic},[pic as ImageBitmap])
+    }catch{post({kind,id:r.id,job})}
+    finally{src.close();still?.middle.close()}
   }else if(kind==='room'){
     const q=makeRoomArt(r)
     const a=q.middle as unknown as OffscreenCanvas,b=q.ground as unknown as OffscreenCanvas

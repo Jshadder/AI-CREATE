@@ -26,16 +26,38 @@ function locket(c:Ctx,scale:number,x:number,y:number) {
   c.drawImage(art,x-23,y-23,46,46)
 }
 
+// Keep the jewels and the portrait in front of both liquid surfaces.
+// Regenerating a fraction of an MP should only move the blue glass.
 const cache=new WeakMap<Stage,Inset>()
 const rails=new WeakMap<Stage,Inset>()
 export function heroBar(ui:Stage) {
   const {view:c,g,s,sz,vitals:v}=ui,p=g.p,a=hpMax(s),b=mpMax(s)
   const low=p.hp>0&&p.hp<a*.25
-  const count=flaskMax(s),f=s.flags
-  const moving=low||p.formCD>0||p.spellCD>0||g.needleCool>0||g.swapTimer>0||g.trace||p.drink>0||v.life.active||v.resonance.active||v.bottleAge<.56||v.experience.active||v.levelAge<1
-  if(moving)gauges(ui,c,a,b,low)
+  const count=flaskMax(s),f=s.flags,fee=cost(s)
+  const reduced=ui.settings.flash<=.15||ui.settings.light
+  const len=89+Math.min(22,(a-100)*.112),mpLen=64+Math.min(22,(b-68)*.24)
+  const animateLife=v.life.active,full=!v.resonance.active&&v.resonance.value>=b
+  let frame=rails.get(ui)
+  if(!frame||frame.c.canvas.width!==202*sz){
+    frame=new Inset(202,32,sz)
+    rails.set(ui,frame)
+  }
+  const base=[len,mpLen,animateLife?'':v.life.value,full].join('|')
+  c.drawImage(frame.redraw(base,d=>{
+    const x=36,y=10.73,bottom=21.34,h=6.36,mh=3.7
+    d.fillStyle=gradient(d,7,7,len+91,7,'#030612ed','#050a19e1','#05091cbf','#060c2284','#0c172700')
+    d.fillRect(12,8,len+72,19)
+    chasedRail(d,x,y,len,h)
+    chasedRail(d,x,bottom,mpLen,mh)
+    if(!animateLife)enamel(d,x,y,len,h,v.life,reduced,1,8)
+    if(full)enamel(d,x,bottom,mpLen,mh,v.resonance,reduced)
+  }),0,0,202,32)
+  if(animateLife)enamel(c,36,10.73,len,6.36,v.life,reduced,1,8)
+  if(!full)enamel(c,36,21.34,mpLen,3.7,v.resonance,reduced)
+  const moving=low||p.formCD>0||p.spellCD>0||g.needleCool>0||g.swapTimer>0||g.trace||p.drink>0||animateLife||v.bottleAge<.56||v.experience.active||v.levelAge<1
+  if(moving)gauges(ui,c,len,mpLen,b,low)
   else{
-    const key=[R(p.hp*10),a,R(p.mp*10),b,s.level,s.xp,count,p.vials,s.art,cost(s),s.weapon,s.reserve.length,
+    const key=[v.life.numeral,len,Math.floor(p.mp/fee),b,s.level,v.experience.ratio,count,p.vials,s.art,fee,s.weapon,
       f.drift,p.dashCooldown>0||p.dashAir&&!p.grounded&&!has(s,'lark'),f.wing,p.wings,f.thread,p.hookCD>0,
       p.swim,formReady(s.weapon,p.mp,p.formCD),f.trace,f.carp&&!!g.room.pools,p.swim&&p.rushCD>0].join(',')
     let entry=cache.get(ui)
@@ -43,7 +65,7 @@ export function heroBar(ui:Stage) {
       entry=new Inset(202,50,sz)
       cache.set(ui,entry)
     }
-    c.drawImage(entry.redraw(key,d=>gauges(ui,d,a,b,false)),0,0,202,50)
+    c.drawImage(entry.redraw(key,d=>gauges(ui,d,len,mpLen,b,false)),0,0,202,50)
   }
   const x=23.25,y=20.9
   if(!ui.settings.light){
@@ -63,25 +85,11 @@ export function heroBar(ui:Stage) {
     c.restore()
   }
 }
-function gauges(ui:Stage,c:Ctx,a:number,b:number,low:boolean){
+function gauges(ui:Stage,c:Ctx,len:number,mpLen:number,b:number,low:boolean){
   const {s,g,vitals:v}=ui,p=g.p
   const t=g.animTime
-  const len=89+Math.min(22,(a-100)*.112),mpLen=64+Math.min(22,(b-68)*.24)
   const x=36,y=10.73,bottom=21.34,h=6.36,mh=3.7
   const reduced=ui.settings.flash<=.15||ui.settings.light
-  let frame=rails.get(ui)
-  if(!frame||frame.c.canvas.width!==202*ui.sz){
-    frame=new Inset(202,32,ui.sz)
-    rails.set(ui,frame)
-  }
-  c.drawImage(frame.redraw(len+'|'+mpLen,d=>{
-    d.fillStyle=gradient(d,7,7,len+91,7,'#030612ed','#050a19e1','#05091cbf','#060c2284','#0c172700')
-    d.fillRect(12,8,len+72,19)
-    chasedRail(d,x,y,len,h)
-    chasedRail(d,x,bottom,mpLen,mh)
-  }),0,0,202,32)
-  enamel(c,x,y,len,h,v.life,reduced,1,8)
-  enamel(c,x,bottom,mpLen,mh,v.resonance,reduced)
   // Marks remain fixed while the liquid retreats. They show how many
   // complete casts can be made without looking down at a number.
   const fee=cost(s)

@@ -24,7 +24,7 @@ fs.mkdirSync(out,{recursive:true})
     page.on('pageerror',e=>{throw e})
     await page.route('http://127.0.0.1:3000/',r=>r.fulfill({status:200,body:code,contentType:'text/html; charset=utf-8'}))
     await page.goto('http://127.0.0.1:3000/')
-    await page.waitForFunction(()=>window.__dv)
+    await page.waitForFunction(()=>window.__dv,null,{timeout:120000})
     await page.evaluate(()=>{
       const a=__dv.app
       a.manual=true
