@@ -1,3 +1,4 @@
+import {staging} from './sending.ts'
 import {meterLine} from './letterspace.ts'
 import {hits,chain,notices,actionHint,windNotice} from './readout.ts'
 import type { Stage } from './ui.ts'
@@ -150,6 +151,18 @@ export function bloodMarks(ui:Stage,cx:number,cy:number,g=ui.g,vitals=ui.vitals)
 export function hud(ui:Stage,cx:number,cy:number){
   const c=ui.view,g=ui.g
   if(g.dead)return
+  const lens=g.lamps.sending&&staging(g)
+  if(lens?.holding){
+    if(lens.zoom){
+      c.save();c.globalAlpha*=lens.zoom
+      rect(c,0,0,480,270,gradient(c,0,0,0,270,'#100a2b9e','#110e2500','#17091800','#15051767'))
+      rect(c,0,0,480,lens.zoom*9,'#07091a')
+      rect(c,0,270-lens.zoom*9,480,lens.zoom*9,'#07091a')
+      c.restore()
+    }
+    actionHint(ui,cx,cy)
+    return
+  }
   bloodMarks(ui,cx,cy)
   c.save()
   if(g.travel)c.globalAlpha=g.travel.full?Math.abs(1-2*g.travel.t/g.travel.duration):.88

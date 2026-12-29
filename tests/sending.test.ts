@@ -135,3 +135,38 @@ test('Changing the order of duel and lamp keeps the actual encounter and the pha
     assert.ok(theDuel(s).some(l=>l.art==='flyaway'))
   }
 })
+
+import {staging,lanternLens} from '../src/sending.ts'
+test('During release both people have separate poses. The focus pull never moves or locks the player',()=>{
+  for(const side of [-1,1])for(const apart of [false,true])for(const light of [false,true]){
+    const g=first(apart)
+    g.settings.light=light
+    const s=g.s
+    s.flags.wick=s.flags.lampholder=true
+    const x=507-side*27
+    g.enter('skypond',x,222);ticks(g);use(g);read(g,'raiseLamp')
+    const a=new Set<number>(),b=new Set<number>()
+    let close=false
+    for(let i=0;i<441;i++){
+      if(i===203)use(g,Key.up)
+      const v=staging(g)!
+      assert.equal(v.side,side)
+      assert(v.holding);assert.equal(g.p.x,x)
+      assert.equal(v.absent,apart)
+      a.add(v.pose);b.add(v.friend)
+      const lens=lanternLens(g,g.camera.x)
+      if(lens){
+        close=true
+        assert(!light)
+        assert(lens.scale>1&&lens.scale<=1.92)
+        assert(lens.y<=0&&lens.x<=0)
+        assert(lens.scale*480+lens.x>=479.999&&lens.scale*270+lens.y>=269.999)
+      }
+      ticks(g,1)
+    }
+    assert.equal(close,!light)
+    assert.equal(a.size,8);assert.equal(b.size,8)
+    g.step(DT,{...empty,press:Key.jump,held:Key.jump})
+    assert(g.p.vy<0&&!staging(g)!.holding)
+  }
+})

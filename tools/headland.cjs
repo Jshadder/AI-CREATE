@@ -74,6 +74,19 @@ run(async({at,shot,advance,tap,page})=>{
    await tap('Enter');await advance(12);await tap('Enter')
    await shot('window2',42)
  }
+ if(wants('offer')){
+   for(const [name,x,away] of [['watch',507,false],['sooner',531,true]]){
+     await at(([x,away])=>{
+       begin('skypond',x,222,87,{level:9,flags:{oath:true,drift:true,wick:true,lampholder:true,parted:away}})
+       g.after('raiseLamp')
+     },[x,away])
+     await shot(name+'0',9);await shot(name+'1',19)
+     if(!away){await shot(name+'2',31);await shot(name+'3',42)}
+     await tap('e')
+     await shot(name+'4',5);await shot(name+'5',15)
+     await shot(name+'6',30);await shot(name+'7',52)
+   }
+ }
  if(wants('send')){
    await at(()=>{
      begin('skypond',481,222,87,{level:9,flags:{oath:true,drift:true,wick:true,lampholder:true}})

@@ -1,6 +1,7 @@
 import type {Stage} from './ui.ts'
 import type {Game} from './game.ts'
 import type {Msg,Mob} from './model.ts'
+import {lanternLens} from './sending.ts'
 import {combatNumber} from './figures.ts'
 import {bossName} from './boss.ts'
 import {sat,smooth,clamp,ease} from './math.ts'
@@ -119,8 +120,9 @@ export function actionHint(ui:Stage,cx:number,cy:number){
   if(!label)return
   const str='{use} '+label
   const w=keyText(c,str,pad,0,0,8.31,C.white,'center',143,false,'field')+21
-  const x=clamp(o.x-cx,w*.5+8,472-w*.5)
-  const y=clamp(o.y-cy-(o.kind==='rest'?88:o.kind==='lanternpost'?92:o.kind==='bell'?73:65),55,220)
+  const lens=g.lamps.sending&&lanternLens(g,cx)
+  const x=clamp(lens?lens.x+(o.x-cx)*lens.scale:o.x-cx,w*.5+8,472-w*.5)
+  const y=clamp(lens?lens.y+(o.y-cy-84)*lens.scale:o.y-cy-(o.kind==='rest'?88:o.kind==='lanternpost'?92:o.kind==='bell'?73:65),55,220)
   const t=ui.t,alpha=ui.settings.light?1:ease((g.time-g.focusAt+.029)*7.44)
   const special=o.kind==='lanternpost'||o.kind==='bell'||o.kind==='friend'||o.kind==='end'
   const shade=special?'#ffbba5':o.kind==='rest'||o.kind==='save'?'#a3ffe5':'#f3c989'

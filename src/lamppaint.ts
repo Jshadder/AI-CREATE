@@ -4,7 +4,7 @@ import {mod,lerp,clamp,smooth,sat,TAU,sign} from './math.ts'
 import type {Game} from './game.ts'
 import type {ObjectDef} from './model.ts'
 import {lampOn,canReachLamp,rekindle} from './wick.ts'
-import {driftAway,penDown,lastStroke} from './sending.ts'
+import {driftAway,penDown,lastStroke,staging} from './sending.ts'
 import {beat} from './companion.ts'
 
 function ribbon(c:Ctx,x:number,y:number,t:number,d:number,len:number,breeze=0){
@@ -141,40 +141,81 @@ export function paperLamp(c:Ctx,g:Game,o:ObjectDef,t:number){
     star(c,x,y-1,3.38+phase,'#daafd5',.25)
   }
 }
-function writing(c:Ctx,g:Game,o:ObjectDef,t:number){
+export function writing(c:Ctx,g:Game,o:ObjectDef,t:number){
   const a=g.lamps.sending!
-  const q=smooth((a.age-penDown)/(lastStroke-penDown))
+  const q=smooth((a.age-penDown)/(lastStroke-penDown)),z=staging(g)!
   const u=sat(a.released/driftAway),up=u*u*(2-u)
-  const x=o.x+u*(47+Math.sin(t*2.1)*12),y=o.y-35-up*205+Math.sin(t*3)*1.3
-  const z=1-.83*up
-  c.save()
-  c.translate(x,y);c.scale(z,z);c.globalAlpha*=sat((1-u)*9)
-  glow(c,0,0,45,'#ffbe53',.49+.24*q)
+  const s=z.side,dim=g.settings.light
+  const x=o.x+u*(34+Math.sin(t*2.1)*11),y=o.y-z.y-up*167+(dim?0:Math.sin(t*3)*.56)
+  const shrink=1-.72*up
   const fly=a.released>=0
-  ribbon(c,0,12,t,-1,a.ready?11:14+13*u,up*19)
-  sprite(c,'votiveDay',0,0,1,1.17)
-  if(!fly){
-    rect(c,-10,-2.67,20,6.6,'#7c3624b0')
-    rect(c,-10,-3.2,20,5.88,'#fff2ba')
-    ln(c,-7,-1,6*q-7,-1,'#993943',.97)
-    ln(c,-4,.8,lerp(-4,7,sat((q-.25)/.75)),.8,'#893643',.79)
-    if(q>0)star(c,q*16-8,-.2,2,'#fff')
-    if(a.ready){
-      glow(c,8,0,9,'#ffcf70',.63)
-      star(c,8,-1,3.2,'#fffde9')
+  const v=smooth(a.age/.32)*sat((1-u)*1.79)
+  // The air on the other side of the paper briefly holds her outline.
+  const xx=o.x+s*20
+  if(!z.absent){
+    glow(c,xx,o.y-25,38,'#ffc59d',.22*v)
+    sprite(c,'brush'+z.friend,xx,o.y,-s,1,undefined,v*(g.s.flags.safeHarbor?.99:.83))
+    sprite(c,'brush'+z.friend,xx,o.y,-s,1,'#ffefce',v*(g.s.flags.safeHarbor?.021:.107))
+  }else{
+    for(let j=0;j<4;j++){
+      const h=mod(j/4+t*.8,1)
+      ellipse(c,xx,o.y-2,h*17,h*2.8,'#d7feff19')
+      star(c,xx+5*Math.sin(t+j*3),o.y-5-h*33,1.75*(1-h),'#ffe7b7',h)
     }
   }
-  c.restore()
-  if(!g.settings.light){
-    const s=sign(o.x-g.p.x)
-    const xx=o.x+s*26
-    const v=sat(a.age*3.34)*sat((1-u)*1.68)
-    sprite(c,'fei'+(u>.22?2:3),xx,o.y,-s,1,undefined,v*.66)
-    sprite(c,'fei'+(u>.22?2:3),xx,o.y,-s,1,'#ffa898',v*.16)
-    for(let j=0;j<6;j++){
-      const k=mod(u*3.5+j*.15,1)
-      star(c,x+Math.sin(j*3+k*4)*9,y+11+k*19,k*2*u,'#ffd786')
+  c.save()
+  c.translate(x,y);c.scale(shrink,shrink);c.globalAlpha*=sat((1-u)*9)
+  glow(c,0,0,45,'#ffbe53',.57+.17*q)
+  ribbon(c,0,11,t,-1,a.ready?12:18+23*u,up*19)
+  sprite(c,'votiveDay',0,0,1,.97)
+  if(!fly||u<.21){
+    c.save()
+    if(fly)c.globalAlpha*=1-smooth(u/.207)
+    // Write the character in its actual stroke order. The tip of
+    // each stroke carries one fleck of wet ink.
+    const paper=gradient(c,-6,-4,5,8,'#d87826','#ffca65','#fff2b2','#ffdf83','#e47127')
+    polygon(c,[-5.7,-5.5,-4.36,-6.51,4.36,-6.51,5.7,-5.5,5.7,4.04,4.9,5.13,-4.9,5.13,-5.7,4.04],paper,'#9c3f23',.48)
+    ln(c,-5,-5.38,4.94,-5.38,'#e8782a',.27)
+    ln(c,-5,4.55,4.94,4.55,'#d08429',.33)
+    c.translate(0,-.47)
+    const paths=[
+      [-3.1,-3.9,-4.53,-1.4,-2.4,-1.6],[-2.1,-2.6,-4.4,.8,-1.91,.14],
+      [-4.49,3.26,-1.9,2.08],[-.1,-3.91,-.1,3.88],[-1.82,-2.1,-.1,-2.1],
+      [-1.82,-.15,-.1,-.15],[-1.82,2,-.1,1.85],[1.84,-3.88,1.84,4.02],
+      [1.95,-2.1,4.17,-2.1],[1.95,-.15,4.17,-.15],[1.84,1.93,4.6,1.93]]
+    c.save()
+    c.transform(.89,.016,-.062,.91,.09,0)
+    let hx=-3,hy=-3.9
+    for(let i=0;i<paths.length&&i<q*paths.length;i++){
+      const a=paths[i],n=a.length/2-1,progress=(q*paths.length-i)*n
+      for(let k=0;k<n&&k<progress;k++){
+        const j=k*2,f=sat(progress-k)
+        hx=lerp(a[j],a[j+2],f);hy=lerp(a[j+1],a[j+3],f)
+        const x0=a[j],y0=a[j+1],dx=hx-x0,dy=hy-y0
+        const w=i===3||i===7?.383:.316,sx=dy*w/(Math.hypot(dx,dy)||1),sy=-dx*w/(Math.hypot(dx,dy)||1)
+        polygon(c,[x0-1.19*sx,y0-1.19*sy,x0+sx*.62,y0+sy*.62,hx+sx*1.08,hy+sy*1.08,hx-sx*.84,hy-sy*.84],i%2?'#6a1629':'#842334')
+      }
     }
+    if(q>0&&q<1)star(c,hx,hy,1.33,'#fff',0,.18)
+    c.restore()
+    if(a.ready){
+      glow(c,7,0,9,'#ffcf70',.63)
+      star(c,7,-1,1.69,'#fffde9',q,.24)
+    }
+    c.restore()
+  }
+  if(fly&&!a.ready){
+    // If he lets go a beat early her last stroke follows it up.
+    const tail=19+35*smooth(u*3)
+    c.beginPath();c.moveTo(0,7)
+    c.bezierCurveTo(-6,17,Math.cos(t*4)*11,tail*.76,Math.sin(t*4.21)*12,tail)
+    c.strokeStyle='#8a152e';c.lineWidth=1.08;c.stroke()
+    c.strokeStyle='#ffd493';c.lineWidth=.39;c.stroke()
+  }
+  c.restore()
+  if(!dim)for(let j=0;j<9;j++){
+    const k=mod(u*3.5+j*.15,1)
+    star(c,x+Math.sin(j*3+k*4)*9,y+11+k*19,k*1.97*sat(u*5),'#ffd786')
   }
 }
 export function lanternStand(c:Ctx,g:Game,o:ObjectDef,t:number){
@@ -201,7 +242,7 @@ export function lanternStand(c:Ctx,g:Game,o:ObjectDef,t:number){
     star(c,x-6,y-38,3.68,'#fffbcf')
   }else{
     sprite(c,'standBook',x-3,y)
-    if(g.lamps.sending)writing(c,g,o,t)
+    if(g.lamps.sending)return
     else if(!f.sentLamp){
       glow(c,x,y-41,35,'#ffb548',.51)
       sprite(c,'votiveDay',x-4,y-43+wave)

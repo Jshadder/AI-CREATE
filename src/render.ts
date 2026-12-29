@@ -1,3 +1,5 @@
+import {writing} from './lamppaint.ts'
+import {lanternLens} from './sending.ts'
 import {passage} from './passage.ts'
 import {mirrorOfReeds} from './reflection.ts'
 import {meetingPoint} from './reedpaint.ts'
@@ -27,6 +29,8 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   c.save()
   c.setTransform(density,0,0,density,0,0)
   c.imageSmoothingEnabled=false
+  const lens=g.lamps.sending&&lanternLens(g,cx)
+  if(lens){c.translate(lens.x,lens.y);c.scale(lens.scale,lens.scale)}
   // Fixed-view chambers are flattened once. The camera can still kick,
   // and emitters, moving surfaces and attacks stay live.
   const fixed=r.w===W&&r.h===H
@@ -58,6 +62,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
     const ink=c.canvas.width/W
     c.save();c.setTransform(ink,0,0,ink,0,0)
     c.imageSmoothingEnabled=ink!==TEXELS
+    if(lens){c.translate(lens.x,lens.y);c.scale(lens.scale,lens.scale)}
     c.save();c.translate(-cx,-cy)
   }
   particles(c,g,true)
@@ -72,6 +77,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   if(player)player(c,t)
   else if(p.swim)paintFish(c,g,t)
   else avatar(c,g,t)
+  if(g.lamps.sending)writing(c,g,g.lamps.sending.stand,t)
   renewal(c,g,false)
   castArea(c,g,t,false)
   particles(c,g,false)

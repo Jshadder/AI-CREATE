@@ -17,6 +17,7 @@ import {ribbons} from './ribbon.ts'
 import {castLine} from './tether.ts'
 import {heroFrame} from './cels.ts'
 import {listen} from './timing.ts'
+import {staging} from './sending.ts'
 import {beat} from './companion.ts'
 import {gleamBlade} from './blade.ts'
 import {swordWind} from './swordwind.ts'
@@ -89,8 +90,14 @@ export function avatar(c:Ctx,g:Game,time:number) {
   let x=snap(p.x),y=snap(p.y)
   const n=p.pose==='guard'&&p.counter>.42?74:heroFrame(p.pose,p.age,p.run,g.s.weapon,p.swing?!p.swing.ground:!p.grounded)
   const key='hero'+n
-  shadow(c,g,x,y,20)
+  const stage=g.lamps.sending&&staging(g)
+  shadow(c,g,stage?.holding?stage.x:x,y,20)
   if(g.respawnTimer>0)return
+  if(stage?.holding){
+    ribbons(c,g,stage.x,y,160+stage.pose,time,stage.side)
+    figure(c,'offering'+stage.pose,snap(stage.x),y,stage.side)
+    return
+  }
   if(p.hook)castLine(c,g,n,x,y,dir)
   for(const a of g.trail){
     const u=1-a.age/a.life
