@@ -18,6 +18,7 @@ import {castLine} from './tether.ts'
 import {heroFrame} from './cels.ts'
 import {listen} from './timing.ts'
 import {staging} from './sending.ts'
+import {phrased} from './breath.ts'
 import {beat} from './companion.ts'
 import {gleamBlade} from './blade.ts'
 import {swordWind} from './swordwind.ts'
@@ -27,6 +28,8 @@ export function mobFrame(m:Mob){
   const a=m.anim
   const phase=m.age*9.1
   if(m.boss)return act(m)
+  const detail=phrased(m)
+  if(detail!==undefined)return detail
   if(m.kind==='dart'){
     if(m.stun>0||a==='hurt')return 7
     if(m.state==='wind')return m.time<m.next*.18?1:4
@@ -45,26 +48,24 @@ export function mobFrame(m:Mob){
     if(m.kind==='blade')return m.state==='attack'?[4,3,5,2][Math.floor(m.age*26)%4]:Math.floor(m.age*17)%4
     const progress=sat(m.time/Math.max(m.next,.001))
     if(a==='wind'){
-      if(m.kind==='moth'||m.kind==='harpy'||m.kind==='raptor')return progress<.35?0:progress<.63?4:2
-      if(m.kind==='wisp'||m.kind==='jelly'||m.kind==='pod'||m.kind==='coil')return progress<.28?4:progress<.54?1:2
+      if(m.kind==='harpy'||m.kind==='raptor')return progress<.35?0:progress<.63?4:2
+      if(m.kind==='jelly'||m.kind==='pod'||m.kind==='coil')return progress<.28?4:progress<.54?1:2
       return progress<.23?1:2
     }
     if(a==='attack'){
-      if(m.kind==='shell'||m.kind==='wisp'||m.kind==='gunner')return progress>.48?5:3
-      if(m.kind==='crab'||m.kind==='mimic'||m.kind==='hound')return m.vy<0?3:5
-      if(m.kind==='moth'||m.kind==='harpy'||m.kind==='eel'||m.kind==='raptor')return m.vy>67?5:3
+      if(m.kind==='mimic'||m.kind==='hound')return m.vy<0?3:5
+      if(m.kind==='harpy'||m.kind==='eel'||m.kind==='raptor')return m.vy>67?5:3
       return progress<.31||progress>.83?3:5
     }
     if(a==='recover'&&m.time<.094)return 2
     if(a==='fly'||monsters[m.kind].fly&&m.state==='recover'){
-      const cycle=m.age*(m.kind==='moth'?24:m.kind==='jelly'?8:15)
+      const cycle=m.age*(m.kind==='jelly'?8:15)
       return [0,1,2,1,0,4][Math.floor(cycle)%6]
     }
     if(a==='walk'){
       return [1,0,4,0][Math.floor(m.stride)]
     }
     if(m.kind==='pod')return [0,1,4,1][Math.floor(m.age*2.3)%4]
-    if(m.kind==='crab')return [0,1,0,4][Math.floor(m.age*1.8)%4]
     return 0
   }
   if(m.kind==='blade')return Math.floor(m.age*15)%4
@@ -189,6 +190,17 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true
     if(m.kind==='twin')partnerEcho(c,m,x,y,f)
     if(telegraph&&m.state==='wind'&&m.glow>0)attackPath(c,g,m,x,y,t)
     figure(c,k,x,y,d,scale,m.boss?.39:.264)
+    if(m.kind==='wisp'&&m.stun<=0){
+      const u=[16,17,20,25,11,16,11,12,13,11,18,15][f]
+      const v=[12,20,31,19,14,12,13,8,11,11,27,3][f]
+      const lit=m.state==='wind'?sat(m.time/m.next):0
+      glow(c,x+u*d,y-v,9+lit*9,'#55ffde',.26+.36*lit)
+    }
+    if(m.kind==='gunner'&&f===11){
+      const age=m.time>=.24?m.time-.24:m.time
+      const size=sat(1-age*14)
+      if(size){glow(c,x+d*28,y-30,16+size*6,'#ff8432',.68*size);star(c,x+d*28,y-30,5*size,'#fff3ac')}
+    }
     if(m.kind==='lamplighter'&&m.stun<=0){
       const tip=[13,16,12,21,22,39,23,26][f],h=[11,14,14,19,17,17,39,7][f]
       glow(c,x+tip*d,y-h,10+1.1*Math.sin(t*21),'#ff8525',.29)

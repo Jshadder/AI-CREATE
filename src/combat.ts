@@ -379,12 +379,16 @@ export function simulateShots(g:Game,dt:number){
     }
     if(q.delay>0){
       q.delay-=dt
-      if(q.volley&&q.delay<=0)g.sound('shoot',q.x,.54,1.08)
+      if(q.volley&&q.delay<=0){
+        if(q.kind==='cannon')g.sound('gun.after',q.x,.68,1.13)
+        else g.sound('shoot',q.x,.54,1.08)
+      }
       continue
     }
     q.age+=dt;q.spin+=dt*8;q.trail-=dt
     if(q.kind==='anchor'&&q.aim&&!q.fromHero&&q.age>q.t){
       // The Warden reels the grapnel back. It is safe once he catches it.
+      if(q.age-dt<=q.t)g.sound('capstan',q.x,.79,.96)
       if(q.age<q.t+.155)q.vx=0
       else{
         const source=g.mobs.find(m=>m.id===q.owner)

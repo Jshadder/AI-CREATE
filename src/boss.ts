@@ -278,7 +278,7 @@ function launch(g:Game,m:Mob,b:BossKind){
         // A low, returning chain is jumpable and can be sent back for damage.
         enemyShot(g,m,tip,y,198,'anchor',{radius:9,t:clamp(reach/198,.312,1.51),aim:{x,y},life:3.36},x,y)
         if(hard)enemyShot(g,m,m.aim.x,Math.min(F-53,m.aim.y),155,'bell',{radius:7,delay:.38})
-        g.sound('gear',m.x,.61,.79)
+        g.sound('payOut',m.x,.74,.92)
         m.next=.487
       }
       break

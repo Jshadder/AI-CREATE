@@ -71,6 +71,7 @@ test('Every boss cue agrees with the damage sources actually created by its AI',
 })
 
 import {blocking,act} from '../src/acting.ts'
+import {undertow} from '../src/undertow.ts'
 import {beacons} from '../src/beacons.ts'
 import {company} from '../src/company.ts'
 import {bossFrames} from '../src/bossFrames.ts'
@@ -90,9 +91,9 @@ test('All 54 boss moves have authored anticipation, release and grounded end cel
     count+=seq.wind.length
     for(const list of [seq.rest,seq.stride,seq.change,seq.tired,...seq.wind,...seq.release]){
       assert(list.length>=4)
-      for(const key of list)assert(frames[k+key]||bossFrames[k+key]||company[k+key]||beacons[k+key],k+' frame '+key)
+      for(const key of list)assert(frames[k+key]||bossFrames[k+key]||company[k+key]||beacons[k+key]||undertow[k+key],k+' frame '+key)
     }
-    for(let i=0;i<(k==='lampholder'?18:12);i++)assert((frames[k+i]||bossFrames[k+i]||beacons[k+i])[6]===3,k+' missing full resolution cel '+i)
+    for(let i=0;i<(k==='lampholder'||k==='warden'?18:12);i++)assert((frames[k+i]||bossFrames[k+i]||beacons[k+i]||undertow[k+i])[6]===3,k+' missing full resolution cel '+i)
     const [, , ,h, ,oy,d]=bossFrames[k+11]||beacons[k+11]
     assert(Math.abs(h-oy)/d<=3.1,k+' end frame should touch ground')
   }
@@ -152,4 +153,33 @@ test('An aerial finishing blow lands both combatants before the dialogue, with e
     assert.equal(g.boss,null)
     assert.equal(g.commands.filter(c=>c.type==='dialogue').length,1)
   }
+})
+
+import {phrased} from '../src/breath.ts'
+test('Every extra step and recovery drawing is reachable, with the firing hand and the second cannon shot aligned',()=>{
+  const g=new Game(fresh())
+  for(const kind of ['crab','moth','pike','shell','wisp','gunner'] as const){
+    const m=spawnMob(g,{id:'unit.'+kind,kind,x:120,y:222})
+    const seen=new Set<number>()
+    for(const anim of ['idle','walk','fly','wind','attack','recover']){
+      m.anim=anim;m.state=anim;m.next=anim==='attack'&&kind==='gunner'?.396:1
+      for(let j=0;j<=240;j++){
+        const t=j/240
+        Object.assign(m,{age:t*5,stride:t*4,time:t*m.next,vy:(t-.5)*341})
+        seen.add(phrased(m)!)
+      }
+    }
+    for(let n=8;n<12;n++)assert.ok(seen.has(n)&&undertow[kind+n],kind+n)
+    m.stun=.087;assert.equal(phrased(m),6)
+    if(kind==='gunner'){
+      Object.assign(m,{state:'attack',stun:0,time:.232,next:.396})
+      assert.equal(phrased(m),2);m.time=.24;assert.equal(phrased(m),11)
+    }
+  }
+  const k=spawnMob(g,{id:'first',x:217,y:222,kind:'warden'})
+  Object.assign(k,{state:'wind',time:.51,next:.705,act:2})
+  assert.equal(act(k),15)
+  Object.assign(k,{state:'attack',time:0,next:.487})
+  assert.equal(act(k),16)
+  k.time=.403;assert.equal(act(k),17)
 })

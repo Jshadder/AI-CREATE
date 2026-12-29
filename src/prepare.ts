@@ -1,4 +1,5 @@
 import type { Room } from './model.ts'
+import {undertow} from './undertow.ts'
 import {scarfAnchors} from './cels.ts'
 import {anticipatePicture,images,installPose,hasPose,pictureReady,whenPictureReady,streamArt,release,type Plate} from './draw.ts'
 import {paintMural,plan,viewName,type Tone,type Mural} from './mural.ts'
@@ -74,7 +75,8 @@ function prepareCast(r:Room){
   const queue=r.id===live||r.boss?urgent:castQueue
   for(const {kind} of r.spawns){
     const boss=isBoss(kind)
-    for(let i=0;i<(kind==='twin'?28:kind==='lampholder'?18:boss?12:8);i++){
+    const n=kind==='twin'?28:kind==='lampholder'||undertow[kind+17]?18:boss||undertow[kind+11]?12:8
+    for(let i=0;i<n;i++){
       const key=kind+i,rim=boss?.39:.264
       if(!hasPose(key,rim)&&!sent.has(key))queue.set(key,rim)
     }
@@ -148,9 +150,9 @@ export async function startStudio(){
         paintNext()
       }
     }
-    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade,beacons]=await Promise.all(
-      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons'].map(n=>createImageBitmap(images[n])))
-    const pages={gestures,bestiary,bossFrames,company,colonnade,beacons}
+    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade,beacons,undertow]=await Promise.all(
+      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow'].map(n=>createImageBitmap(images[n])))
+    const pages={gestures,bestiary,bossFrames,company,colonnade,beacons,undertow}
     artist?.postMessage({kind:'init',atlas,masonry,craft,pages},[atlas,masonry,craft,...Object.values(pages)])
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}

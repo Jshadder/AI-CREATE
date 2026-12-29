@@ -13,14 +13,14 @@ export interface Sequence {
 }
 export const blocking:Record<BossKind,Sequence>={
   warden:{
-    rest:[0,0,0,0,0,1,1,0],stride:[1,0,6,0],change:[5,10,0,7,4,4,7,1],
+    rest:[0,0,0,0,0,1,1,0],stride:[12,0,6,12,0,13],change:[5,10,0,7,4,4,7,1],
     wind:[
       [0,1,2,2,2,2,2,2],[1,2,7,7,4,4,4,4],
-      [0,0,6,1,1,1,1,2],[0,1,1,7,7,7,7,2]
+      [0,0,13,13,15,15,15,15],[0,1,14,7,7,7,7,2]
     ],
     release:[
-      [3,3,3,3,8,8,1,1],[8,9,9,9,9,9,5,5],
-      [3,3,3,8,8,1,0,0],[3,3,3,8,8,7,2,3,3,8]
+      [3,3,3,3,8,8,14,14],[8,9,9,9,9,9,5,5],
+      [16,16,16,16,16,16,17,17],[3,3,3,8,14,7,2,2,3,8]
     ],tired:[9,5,5,5,5,5,5,1]
   },
   orchid:{
@@ -150,6 +150,7 @@ export function act(m:Mob){
     return sample(seq.release[m.act],t)
   }
   if(m.state==='recover'){
+    if(name==='warden'&&m.act===2)return t<.77?17:0
     if(m.anim==='hurt')return sample(seq.tired,t)
     if(t<.265&&seq.release[m.act])return sample(seq.release[m.act],.92+.08*t)
   }

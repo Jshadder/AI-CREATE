@@ -7,8 +7,9 @@ import {gestures} from './gestures.ts'
 import {bestiary} from './bestiary.ts'
 import {bossFrames} from './bossFrames.ts'
 import {company} from './company.ts'
+import {undertow} from './undertow.ts'
 import {beacons} from './beacons.ts'
-const frames={...mainFrames,...gestures,...bestiary,...bossFrames,...company,...beacons}
+const frames={...mainFrames,...gestures,...bestiary,...bossFrames,...company,...beacons,...undertow}
 import {pieces,type Engraving} from './engraving.ts'
 import {badges} from './aria.ts'
 import {entry} from './catalog.ts'
@@ -186,7 +187,7 @@ const lamps=new Map<string,Plate>()
 type Picture=HTMLImageElement|ImageBitmap|HTMLCanvasElement
 export const images:Record<string,Picture>={}
 let atlas:CanvasImageSource
-const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:company[k]?images.company:beacons[k]?images.beacons:atlas
+const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:company[k]?images.company:beacons[k]?images.beacons:undertow[k]?images.undertow:atlas
 type Cutout={picture:Plate;w:number;h:number}
 const motifs=new Map<string,Cutout>()
 let motifPixels=0

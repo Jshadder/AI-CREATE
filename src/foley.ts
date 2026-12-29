@@ -145,6 +145,23 @@ export function makeWave(name:string) {
       break
     case 'dodge':rush(.86,.71);wind(1175,204,.143,.23);break
     case 'phase':case 'lunge':rush(1.07,.73);wind(650,160,.263,.76,.032,.041);layer(387,119,.29,.111,0,.02);break
+    case 'payOut':
+      // Free links strike the lip of the drum closer together as the
+      // cast accelerates. A different, falling rattle warns of the return.
+      wind(5600,1629,.271,.26,0,.063);layer(416,129,.194,.062)
+      for(const at of [0,.083,.145,.192,.231,.264,.292]){
+        metal(1130+random()*640,.355,at)
+        wind(3421,1742,.036,.26,at,.0017)
+      }
+      break
+    case 'capstan':
+      rumble(.184,.39)
+      for(const at of [0,.042,.098,.176,.268]){
+        metal(1095+random()*615,.489-at*.43,at)
+        layer(836,483,.178,.039,at,.007)
+        wind(4102,703,.052,.17,at,.001)
+      }
+      break
     case 'hook':wind(1994,391,.28,.26);metal(1616,.47,.029);layer(920,251,.21,.092,0,.003,3);break
     case 'flap':wind(163,1002,.228,.28);wind(1130,162,.166,.39,.035);break
     case 'swing':case 'swing2':case 'slash':rush(1,name==='swing'?1.08:name==='swing2'?1.29:.94);tone(1784,.194,.028,.055);break

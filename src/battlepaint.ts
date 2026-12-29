@@ -4,6 +4,7 @@ import { TAU, W,H, sat,clamp,lerp,mod,sign, ease, tint } from './math.ts'
 import type { Game } from './game.ts'
 import type { Particle, Shot, ZoneHit } from './model.ts'
 
+import {act} from './acting.ts'
 import {formMark} from './formpaint.ts'
 import {foil} from './fencing.ts'
 import {beat} from './companion.ts'
@@ -369,7 +370,9 @@ function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
 function grapnel(c:Ctx,g:Game,q:Shot){
   const m=g.boss
   if(!m||m.dead)return
-  const x=m.x+sign(q.x-m.x)*12,y=m.y-25,d=Math.hypot(x-q.x,y-q.y)
+  const f=m.kind==='warden'?act(m):0
+  const x=m.x+(f===16?36*m.face:f===17?31*m.face:sign(q.x-m.x)*12)
+  const y=m.y-(f===16?52:f===17?47:25),d=Math.hypot(x-q.x,y-q.y)
   const n=Math.ceil(d/5),a=Math.atan2(q.y-y,q.x-x)
   for(let i=0;i<n;i++){
     const u=i/n,xx=lerp(x,q.x,u),yy=lerp(y,q.y,u)+Math.sin(Math.PI*u)*Math.min(6,d/24)

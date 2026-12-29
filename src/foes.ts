@@ -57,7 +57,7 @@ export function closeHit(g:Game,m:Mob,reach:number,h:number,yOffset=0,delay=0,du
   const left=m.face>0?m.x-7:m.x-reach
   const color=parryable?monsters[m.kind].color:'#ff5b60'
   const r=danger(g,left,m.y-h-yOffset,reach+7,h,m.pow*scale,name,m.id,delay,duration,color,parryable,false,m.face)
-  g.sound(m.boss?'bossSlash':'slash',m.x,m.boss?.94:.64)
+  g.sound(m.boss?'bossSlash':m.kind==='pike'||m.kind==='shell'?'slash.'+m.kind:'slash',m.x,m.boss?.94:.64)
   return r
 }
 const strikeRange:Record<MinionKind,number>={
@@ -139,7 +139,7 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       const speed=k==='crab'?121:k==='hound'?223:163
       m.vy=k==='hound'?-173:-131;m.vx=m.face*speed
       m.contact=1;m.next=k==='hound'?.358:.286
-      g.sound('lunge',m.x,.65,k==='crab'?1.21:.91)
+      g.sound(k==='crab'?'lunge.scuttle':'lunge',m.x,.65,k==='crab'?1.21:.91)
       break
     }
     case 'pierrot':{
@@ -205,18 +205,18 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
     }
     case 'gunner':
       enemyShot(g,m,m.aim.x,m.aim.y,198,'cannon',{radius:6})
-      enemyShot(g,m,m.aim.x,m.aim.y-21,183,'cannon',{radius:6,delay:.24})
+      enemyShot(g,m,m.aim.x,m.aim.y-21,183,'cannon',{radius:6,delay:.24,volley:true})
       g.sound('gun',m.x);g.burst(x,y,'#ffd680',8,124,'streak',m.face>0?0:Math.PI,.95);m.next=.396;break
     case 'jelly':
       danger(g,m.x-52,m.y-66,104,105,m.pow,'shock',m.id,0,.22,'#ffa9ef')
       g.ring(m.x,m.y-14,'#ffd4ff',59,.3)
       g.sound('electric',m.x);break
-    case 'wisp':enemyShot(g,m,m.aim.x,m.aim.y,127,'ember',{homing:.75,radius:6});g.sound('shoot',x,.62);break
+    case 'wisp':enemyShot(g,m,m.aim.x,m.aim.y,127,'ember',{homing:.75,radius:6});g.sound('shoot.vigil',x,.62);break
     case 'dart':case 'moth':case 'harpy':case 'gargoyle':case 'eel':case 'raptor':case 'blade':{
       const v=velocity(m)
       m.vx=v.vx;m.vy=v.vy;m.next=v.time
       m.contact=k==='blade'?2:1
-      g.sound(k==='gargoyle'?'heavy':'flap',m.x,.57)
+      g.sound(k==='gargoyle'?'heavy':k==='moth'?'flap.moth':'flap',m.x,.57)
       break
     }
   }
@@ -340,7 +340,14 @@ export function simulateMobs(g:Game,dt:number){
     moveMob(g,m,dt)
     if(m.anim==='walk'||m.anim==='step'){
       const stride=m.kind==='hound'?27:m.boss?34:21
+      const before=m.stride
       m.stride=(m.stride+4*Math.abs(m.x-oldX)/stride)%4
+      if(near&&m.grounded&&m.anim==='walk'&&Math.floor(m.stride/2)!==Math.floor(before/2)){
+        const volume=sat(1-Math.abs(m.x-p.x)/282)
+        const pitch=m.stride>=2?.96:1.06
+        if(m.kind==='warden')g.sound('step.warden',m.x,.42*volume,pitch*.81)
+        else if(m.kind==='pike'||m.kind==='gunner'||m.kind==='shell')g.sound('step.iron',m.x,.245*volume,pitch)
+      }
     }
     if(m.dead||m.stun>0||m.state==='sleep'||m.state==='change'||m.safe>0||m.state==='warp')continue
     if(m.contact>0&&hit(hull(m),p.parry>0?box(p.x-17,p.y-41,34,42):core(p))){
