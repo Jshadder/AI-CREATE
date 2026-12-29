@@ -93,7 +93,11 @@ test('All 54 boss moves have authored anticipation, release and grounded end cel
       assert(list.length>=4)
       for(const key of list)assert(frames[k+key]||bossFrames[k+key]||company[k+key]||beacons[k+key]||undertow[k+key],k+' frame '+key)
     }
-    for(let i=0;i<(k==='lampholder'||k==='warden'?18:12);i++)assert((frames[k+i]||bossFrames[k+i]||beacons[k+i]||undertow[k+i])[6]===3,k+' missing full resolution cel '+i)
+    assert.equal(new Set(seq.wind.map(q=>q.at(-1))).size,seq.wind.length,k+' should read independently of the icon')
+    for(let i=0;i<(k==='twin'?28:18);i++){
+      const key=k+i
+      assert.equal((frames[key]||bossFrames[key]||beacons[key]||company[key]||undertow[key])[6],3,k+' missing full resolution cel '+i)
+    }
     const [, , ,h, ,oy,d]=bossFrames[k+11]||beacons[k+11]
     assert(Math.abs(h-oy)/d<=3.1,k+' end frame should touch ground')
   }

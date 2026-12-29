@@ -6,6 +6,8 @@ import type {View} from './ui.ts'
 import {Key,tapped} from './controls.ts'
 import {type Movement,concert} from './movements.ts'
 import {Game,battleTheme} from './game.ts'
+import {rehearse,patterns} from './boss.ts'
+import {act} from './acting.ts'
 import {C,measure,text,panel,rule,keyText,wrap} from './letter.ts'
 import type {Music} from './model.ts'
 import {titleArt,worldArt,anticipatePicture,libraryInfo,backdrop,diamond,star,ln,darken,rect,stroke,gradient} from './draw.ts'
@@ -320,7 +322,7 @@ export class App {
     document.documentElement.dataset.loaded='yes'
     if(__DEV__){
       const w=window as any
-      w.__dv={app:this,prepStats,libraryInfo,anticipatePicture,prefetch,muralStatus,Game,world,rooms,fresh,defaults,kindOf,storeItems,Key}
+      w.__dv={app:this,rehearse,patterns,act,prepStats,libraryInfo,anticipatePicture,prefetch,muralStatus,Game,world,rooms,fresh,defaults,kindOf,storeItems,Key}
     }
   }
 }

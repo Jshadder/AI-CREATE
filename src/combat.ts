@@ -1,3 +1,4 @@
+import {volleySound} from './casting.ts'
 import {perform,flourish,answerForm,follow,formHit,returnEdge} from './bladecraft.ts'
 import {forms} from './forms.ts'
 import {meterLine} from './letterspace.ts'
@@ -382,7 +383,7 @@ export function simulateShots(g:Game,dt:number){
       q.delay-=dt
       if(q.volley&&q.delay<=0){
         if(q.kind==='cannon')g.sound('gun.after',q.x,.68,1.13)
-        else g.sound('shoot',q.x,.54,1.08)
+        else g.sound(volleySound(q),q.x,.54,1.08)
       }
       continue
     }

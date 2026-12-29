@@ -1,3 +1,4 @@
+import {casting,releasePoint} from './casting.ts'
 import {altitude,velocity} from './flight.ts'
 import type { Game } from './game.ts'
 import type { Mob, MobDef, MinionKind, Shot, Species, Body } from './model.ts'
@@ -44,14 +45,24 @@ export function enemyShot(g:Game,m:Mob,tx:number,ty:number,speed:number,kind='or
   return fireShot(g,mx,my,tx,ty,speed,m.pow,kind,false,c,{owner:m.id,...props})
 }
 export function arc(g:Game,m:Mob,n:number,a:number,span:number,speed:number,kind:string,props:Partial<Shot>={},x=m.x,y=m.y-m.h*.55){
+  const cast=m.boss?casting(m,kind):undefined
+  if(cast){
+    // Radial fans retain their absolute rotation. Aimed salvos keep
+    // their original angular offset from the locked target.
+    const aimed=span<Math.PI
+    const offset=a-Math.atan2(m.aim.y-(m.y-m.h*.5),m.aim.x-m.x)
+    const p=releasePoint(m,cast)
+    x=p.x;y=p.y
+    if(aimed)a=Math.atan2(m.aim.y-y,m.aim.x-x)+offset
+  }
   for(let i=0;i<n;i++){
     const t=n===1?a:a+span*(i/(n-1)-.5)
     const q=enemyShot(g,m,x+Math.cos(t)*100,y+Math.sin(t)*100,speed,kind,props,x,y)
     // One cue per release. Delayed waves should neither stack on the
     // initial shot nor be audible after a phase change clears the volley.
-    if(i===0&&q.delay>0)q.volley=true
+    if(q.delay>0)q.volley=i===0
   }
-  if((props.delay??0)<=0)g.sound(m.kind==='quill'||m.kind==='chorus'||m.kind==='lionfish'?'shoot.'+m.kind:'shoot',x,.54)
+  if((props.delay??0)<=0)g.sound(cast?.voice||(m.kind==='quill'||m.kind==='chorus'||m.kind==='lionfish'?'shoot.'+m.kind:'shoot'),x,.54)
 }
 export function closeHit(g:Game,m:Mob,reach:number,h:number,yOffset=0,delay=0,duration=.122,parryable=true,name='slash',scale=1){
   const left=m.face>0?m.x-7:m.x-reach

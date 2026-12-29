@@ -160,7 +160,9 @@ export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
   const r=q.radius,k=q.kind,col=q.fromHero&&q.reflected?'#82ffed':q.color
   const a=heading(q)
   const frame=glyph(q),echo=!!q.reflected
-  if(q.delay>.33)return
+  // A delayed fan occupies one point until it opens. The leading
+  // missile owns the wind-up so its light never stacks nine times.
+  if(q.delay>.33||q.delay>0&&q.volley===false)return
   c.save();c.translate(snap(q.x),snap(q.y))
   if(q.delay>0) {
     const u=sat(1-q.delay*3.1)
