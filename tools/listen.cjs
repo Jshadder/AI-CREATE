@@ -71,7 +71,7 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
        ok(c.offset===0&&c.id===id,'restart '+id)
        ok(a.position.get(id)===gameAt,'independent campaign head '+id)
      }
-     ok(count===20&&new Set(tracks.map(t=>t.id)).size===count,'20 unique tracks')
+     ok(count===23&&new Set(tracks.map(t=>t.id)).size===count,'23 unique tracks')
      for(let j=0;j<count+4;j++)tap(13)
      const c=await next()
      ok(c.id===tracks[3].id,'rapid skips and wrapping')

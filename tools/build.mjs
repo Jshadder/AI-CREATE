@@ -13,7 +13,9 @@ const types={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff'
 export async function compile(dev=false,single=!dev){
  const files=(await fs.readdir(source,{recursive:true})).map(k=>k.split(sep).join('/')).filter(k=>types[extname(k)]).sort()
  const studio=(await build({entryPoints:[resolve(root,'src/studio-worker.ts')],minify:true,format:'iife',write:false,bundle:true,target:'es2021',legalComments:'none'})).outputFiles[0].text
- const bundle=await build({entryPoints:[resolve(root,'src/main.ts')],minify:!dev,write:false,format:'iife',define:{__DEV__:JSON.stringify(dev),__STUDIO__:JSON.stringify(studio)},charset:'utf8',bundle:true,target:['safari15.4','chrome97','firefox97'],legalComments:'none',sourcemap:dev?'inline':false})
+ const mp3=(await fs.readFile(resolve(root,'tools/score/score.wasm'))).toString('base64')
+ const music=(await build({entryPoints:[resolve(root,'src/score-worker.ts')],define:{__MP3__:JSON.stringify(mp3)},minify:true,format:'iife',write:false,bundle:true,target:'es2021',legalComments:'none'})).outputFiles[0].text
+ const bundle=await build({entryPoints:[resolve(root,'src/main.ts')],minify:!dev,write:false,format:'iife',define:{__DEV__:JSON.stringify(dev),__STUDIO__:JSON.stringify(studio),__SCORE__:JSON.stringify(music)},charset:'utf8',bundle:true,target:['safari15.4','chrome97','firefox97'],legalComments:'none',sourcemap:dev?'inline':false})
  const code=bundle.outputFiles[0].text
  const license=await fs.readFile(resolve(source,'font/OFL.txt'),'utf8')
  let page=(await fs.readFile(resolve(root,'src/index.html'),'utf8')).replace('/*@assets*/',()=> 'window.__list='+JSON.stringify(files)+';').replace('/*@license*/',()=>license.replaceAll('--','–')).replace('/*@code*/',()=>code.replace(/<\/script/gi,'<\\/script'))

@@ -267,8 +267,14 @@ export class Game extends Effects {
     }
     return m
   }
+  battleCue(){
+    const b=this.boss
+    // A rematch goes straight into combat. Starting the area theme for the
+    // few frames before the barrier closes can interrupt the very first beat.
+    return !!b&&(this.fight||this.bossArrival>0&&!!this.s.seen['boss.'+b.kind])
+  }
   music():Music {
-    if(this.fight&&this.boss)return battleTheme(this.boss.kind)
+    if(this.battleCue())return battleTheme(this.boss!.kind)
     if(this.room.id==='mirror'||this.room.id==='tideglass'||this.room.id==='quayside')return 'promise'
     if(this.partner?.mode==='meal'||this.room.id==='breakwater'&&this.partner?.mode==='shore')return 'promise'
     if(this.s.flags.eclipse&&this.room.zone==='deep')return 'dawn'

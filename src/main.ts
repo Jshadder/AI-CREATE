@@ -80,8 +80,9 @@ function chooseMusic(ui:Stage){
   }else if(g.travel&&!g.travel.done){
     const r=world[g.travel.destination]
     const music=['mirror','tideglass','quayside'].includes(r.id)?'promise':r.tune||r.zone
-    if(music!==theme)ui.audio.anticipate(music)
-    if(r.boss&&!g.s.flags[r.boss])ui.audio.anticipate(battleTheme(r.boss))
+    const next=r.boss&&!g.s.flags[r.boss]?r.boss:undefined
+    if(music!==theme&&(!next||!g.s.seen['boss.'+next]))ui.audio.anticipate(music)
+    if(next)ui.audio.anticipate(battleTheme(next))
   }
 }
 const playBackdrop=new Set<View>(['padcheck','play','dialogue','pause','interval','get','death'])

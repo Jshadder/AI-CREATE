@@ -17,7 +17,7 @@ export type Nocturne=keyof typeof nocturne
 export type Movement='full'|keyof typeof moments|Nocturne
 
 export function concert(g:Game):Movement{
-  if(g.fight&&g.boss?.kind==='twin')return 'rival'
+  if(g.boss?.kind==='twin'&&g.battleCue())return 'rival'
   if(g.room.id==='mirror'&&g.s.flags.twin||g.s.flags.safeHarbor&&g.room.id==='quayside')return 'window'
   return 'friendship'
 }

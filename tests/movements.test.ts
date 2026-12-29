@@ -68,3 +68,28 @@ test('Four branches of the watch memory start at the correct attacks and have in
   assert.equal(startAt('solitude','full'),0)
   assert(fadeTime('solitude','still','solitude')<.3)
 })
+
+test('A repeat duel or recital has a single downbeat even before the arena locks',()=>{
+  const s=fresh()
+  s.flags.opened=true
+  const g=new Game(s)
+  for(const id of ['heart','mirror']){
+    g.enter(id,211,222)
+    const foe=g.boss!
+    assert.ok(foe)
+    assert.ok(!g.battleCue())
+    s.seen['boss.'+foe.kind]=true
+    g.enter(id,211,222)
+    assert.equal(g.fight,false)
+    assert.ok(g.battleCue())
+    const first=concert(g)
+    const tune=g.music()
+    if(id==='mirror')assert.equal(first,'rival')
+    assert.equal(tune,battleTheme(foe.kind))
+    g.beginBoss()
+    assert.equal(g.music(),tune)
+    assert.equal(concert(g),first)
+    g.onBossFall(g.boss!)
+    assert.ok(!g.battleCue())
+  }
+})

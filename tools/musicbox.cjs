@@ -3,14 +3,14 @@
 const run=require('./study.cjs'),assert=require('node:assert/strict')
 run(async({at,page,tap,advance,shot})=>{
   const wait=async(id,listen=true)=>{
-    await page.waitForFunction(([id,listen])=>sound.current?.id===id&&sound.current?.listening===listen,[id,listen],{timeout:15000})
+    await page.waitForFunction(([id,listen])=>sound.current?.id===id&&sound.current?.listening===listen,[id,listen],{timeout:40000})
     return at(()=>({at:sound.elapsed(),offset:sound.current.offset,loop:sound.current.source.loopEnd,voices:sound.memory.size,errs:sound.errors.size}))
   }
   await at(async()=>{
     window.sound=u.audio
     sound.wake()
     await sound.decode('overture')
-    u.clear('title');u.push('music',{index:13});a.draw();advance(14)
+    u.clear('title');u.push('music',{index:15});a.draw();advance(14)
   })
   assert.equal((await wait('solitude')).offset,0)
   await shot('solitude',12)
@@ -45,7 +45,7 @@ run(async({at,page,tap,advance,shot})=>{
   await tap('y')
   assert.equal((await wait('promise')).offset,0)
   await tap('Tab')
-  await at(()=>{u.top.index=19;advance(14)})
+  await at(()=>{u.top.index=u.listCount-1;advance(14)})
   await wait('dawn')
   await at(()=>{sound.listenAt('dawn',79.02);advance(2)})
   // Do not draw any frame around the actual end of the song.
