@@ -73,38 +73,47 @@ export function chain(ui:Stage,cx:number,cy:number){
 }
 // The vanes meet on release, exactly as in the water-mirror study. The
 // projected warning on the floor still owns the timing of distant hits.
+const cues=new WeakMap<Stage,Inset>()
 export function windNotice(ui:Stage,b:Mob){
   const c=ui.view
   if(!ui.settings.hint||b.state!=='wind'||!b.next)return
   const red=b.glow===2
   const title=bossName(b),note=b.kind==='lampholder'&&b.act===3?'踏灯':b.kind==='lampholder'&&b.act===4?'先跳':red?'闪避':'可格返',u=sat(b.time/b.next)
   const col=red?'#ff7b81':'#ffcf75',hi=red?'#ffe2cf':'#fff5cd'
-  const t=ui.settings.light?0:smooth((.15-b.next+b.time)/.15)
+  const t=ui.settings.light||ui.settings.flash<=.15?0:smooth((.15-b.next+b.time)/.15)
   const s=red?'#791f32':'#69401e'
   const x=372,y=20,w=98,emblem=x+11
   c.save()
   c.globalAlpha*=.65+.35*ease(b.time*27)
-  rect(c,x-4,y-12,w+7,26,gradient(c,x-4,y,x+w+3,y,'#07071800','#070917ef','#080c1ff4','#060a1bf9','#070b1dd2'))
-  const rail=gradient(c,x,0,x+w,0,col+'00',col,'#f2d7a9',col+'85')
-  ln(c,x+11,y-11,x+w,y-11,rail,.51)
-  ln(c,x+w,y-11,x+w,y+11,col+'82',.52)
-  glow(c,emblem,y,15,col,.34+t*.45)
-  if(red){
-    diamond(c,emblem,y,8.11,'#0d0817',col,.83)
-    diamond(c,emblem,y,6.56,s,'#ea6b5c',.43)
-    for(const d of [-1,1])ln(c,emblem-2.94,y-d*3.02,emblem+2.94,y+d*3.02,hi,1.27)
-  }else{
-    dot(c,emblem,y,7.62,'#070719')
-    ring(c,emblem,y,7.28,col,.72)
-    dot(c,emblem,y,5.85,s)
-    ring(c,emblem,y,6.04,col,.33)
-    star(c,emblem,y,4.9+t*.83,hi,0,.24)
+  let banner=cues.get(ui)
+  if(!banner||banner.c.canvas.width!==112*ui.sz){
+    banner=new Inset(112,36,ui.sz,364,2)
+    cues.set(ui,banner)
   }
-  text(c,title,x+40.5,y-1.83,9.1,C.vellum,'center',35,1.07)
-  diamond(c,x+59.7,y-1.83,1.14,col)
-  text(c,note,x+78.91,y-1.83,8.27,col,'center',32,.96)
   const mx=x+59.4,my=y+7.12
-  ln(c,mx-33,my,mx+33,my,'#583638',1.12)
+  c.drawImage(banner.redraw(title+note+col,c=>{
+    rect(c,x-4,y-12,w+7,26,gradient(c,x-4,y,x+w+3,y,'#07071800','#070917ef','#080c1ff4','#060a1bf9','#070b1dd2'))
+    const rail=gradient(c,x,0,x+w,0,col+'00',col,'#f2d7a9',col+'85')
+    ln(c,x+11,y-11,x+w,y-11,rail,.51)
+    ln(c,x+w,y-11,x+w,y+11,col+'82',.52)
+    glow(c,emblem,y,15,col,.34)
+    if(red){
+      diamond(c,emblem,y,8.11,'#0d0817',col,.83)
+      diamond(c,emblem,y,6.56,s,'#ea6b5c',.43)
+      for(const d of [-1,1])ln(c,emblem-2.94,y-d*3.02,emblem+2.94,y+d*3.02,hi,1.27)
+    }else{
+      dot(c,emblem,y,7.62,'#070719')
+      ring(c,emblem,y,7.28,col,.72)
+      dot(c,emblem,y,5.85,s)
+      ring(c,emblem,y,6.04,col,.33)
+    }
+    text(c,title,x+40.5,y-1.83,9.1,C.vellum,'center',35,1.07)
+    diamond(c,x+59.7,y-1.83,1.14,col)
+    text(c,note,x+78.91,y-1.83,8.27,col,'center',32,.96)
+    ln(c,mx-33,my,mx+33,my,'#583638',1.12)
+  }),364,2,112,36)
+  if(t>0)glow(c,emblem,y,15,col,t*.34)
+  if(!red)star(c,emblem,y,4.9+t*.83,hi,0,.24)
   for(const d of [1,-1]){
     const z=mx+d*33*(1-u)
     ln(c,mx,my,z,my,col,.94)

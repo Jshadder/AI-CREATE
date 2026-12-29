@@ -1,3 +1,4 @@
+import {stagger} from './balance.ts'
 import {volleySound} from './casting.ts'
 import {perform,flourish,answerForm,follow,formHit,returnEdge} from './bladecraft.ts'
 import {forms} from './forms.ts'
@@ -325,7 +326,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
     q.gravity=0;q.wave=0;q.homing=4.8;q.radius+=3;q.color='#ffecae';q.dmg=Math.max(atk(g.s)*1.67,q.dmg*2.65);q.life=1.45;q.age=0;q.pierce=1
     q.hit.clear()
   } else if(m){
-    m.stun=m.boss?.367:.78;m.vx=m.vy=0;m.armor=m.contact=m.glow=0;m.state='recover';m.time=0;m.next=m.boss?.226:.32;m.anim='hurt'
+    stagger(m,'parry');m.vx=m.vy=0;m.armor=m.contact=m.glow=0;m.state='recover';m.time=0;m.next=m.boss?.226:.32;m.anim='hurt'
     g.clearHit(m.id,false)
     hurtMob(g,m,atk(g.s)*1.1,p.face,'reflect',true)
   }

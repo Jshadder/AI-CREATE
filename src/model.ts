@@ -123,6 +123,7 @@ export interface Mob extends Body {
   anim:string; stride:number; flash:number; stun:number; freeze:number; push:number; cooldown:number; contact:number; blink:number
   home:Point; aim:Point; origin:Point; tx:number; ty:number; num:number; fired:number; seen:boolean
   dead:boolean; dying:number; armor:number; glow:number; safe:number
+  stunnedBy?:'parry'|'balance'
   lastParry:number; hitCount:number; stagger:number; curse:number; poison:number; dot:number
 }
 export interface Technique {kind:Species;move:number;phase:number;cycle:number}

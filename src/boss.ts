@@ -1,3 +1,4 @@
+import {stagger,breakableNow} from './balance.ts'
 import {beat} from './companion.ts'
 import {swooping,lockFlight,diveX,diveY,endOfDive} from './flight.ts'
 import type { Game } from './game.ts'
@@ -574,8 +575,8 @@ export function bossAI(g:Game,m:Mob,dt:number){
     g.vibrate(.42,108,'thunder')
     return
   }
-  if(m.stagger>=1&&m.armor===0){
-    m.stagger=0;m.stun=.765;recover(m,.195,'hurt')
+  if(breakableNow(m)){
+    m.stagger=0;stagger(m,'balance');recover(m,.195,'hurt')
     g.sound('break',m.x);g.ring(m.x,m.y-m.h*.5,'#fcedbd',54,.41)
     g.pop(m.x,m.y-m.h-13,'失衡','#ffdfa5',10);g.shake(2.41)
     g.vibrate(.55,105,'thunder');g.freeze(.066)

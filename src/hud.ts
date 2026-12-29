@@ -2,20 +2,17 @@ import {nextStep} from './duet.ts'
 import {slips} from './correspondence.ts'
 import {staging} from './sending.ts'
 import {meterLine} from './letterspace.ts'
-import {hits,chain,notices,actionHint,windNotice} from './readout.ts'
+import {hits,chain,notices,actionHint} from './readout.ts'
 import type { Stage } from './ui.ts'
-import type { Ctx } from './draw.ts'
-import { R,Inset,rect,sprite,ln,star,polygon,diamond,gradient,ring,glow } from './draw.ts'
-import { W,H,clamp,sat,smooth,ease } from './math.ts'
-import { monsters } from './catalog.ts'
-import { phaseCuts } from './boss.ts'
-import { C,text,measure,rule,keyText,caps } from './letter.ts'
+import {bossBar} from './crown.ts'
+import { R,rect,sprite,ln,star,polygon,diamond,gradient,ring,glow } from './draw.ts'
+import { W,H,clamp,sat } from './math.ts'
+import { C,text,rule,keyText } from './letter.ts'
 import { practiceHelp } from './schoolpaint.ts'
 import {mini,courseCue} from './chart.ts'
 
 import {titles} from './landmarks.ts'
 import {heroBar} from './masthead.ts'
-import {goldwork,enamel,chasedRail,setting} from './metal.ts'
 
 function popups(ui:Stage,cx:number,cy:number){
   const {view:c,g}=ui
@@ -81,76 +78,6 @@ function prompts(ui:Stage,cx:number,cy:number){
     keyText(c,notice.text,pad,W*.5,y,8.65,C.vellum,'center',338)
     c.restore()
   }
-}
-let bossPlaque:Inset|undefined
-function bossBar(ui:Stage){
-  const {view:c,g}=ui,b=g.boss
-  if(!b)return
-  const fade=g.victory?sat(g.victory):ease(g.fightTime*3)
-  const life=ui.vitals.enemies.get(b)
-  if(!life||fade<=0)return
-  c.save();c.globalAlpha=fade
-  const name=monsters[b.kind].name
-  const x=110,y=249.75,w=260,mid=y+2.8
-  const h=5.57
-  const sz=ui.sz
-  if(!bossPlaque||bossPlaque.c.canvas.width!==360*sz){
-    bossPlaque=new Inset(360,44,sz,60,226)
-  }
-  const key=b.kind+'|'+life.limit+'|'+life.target
-  const steady=!life.active&&fade>=1
-  const plaque=(c:Ctx)=>{
-    const tx=240-6*smooth(1-fade)
-    rect(c,57,227,366,42,gradient(c,57,229,423,229,'#06091c00','#080e1d9e','#060717ec','#0a101fb6','#06091c00'))
-    caps(c,name,tx,238.49,10.26,C.vellum,'center',1.02,148)
-    const span=Math.min(103,w*.5-measure(c,name,10.3)*.5-name.length*.5-7)
-    for(const d of [-1,1]){
-      const xx=d<0?x:x+w
-      rule(c,d<0?xx+2:xx-span-2,238.9,span,'#daa565',true)
-    }
-    chasedRail(c,x,y,w,h,true)
-    enamel(c,x,y,w,h,life,ui.settings.light||ui.settings.flash<=.15,fade)
-    for(const d of [-1,1]){
-      const xx=d<0?x:x+w
-      goldwork(c,'skull',xx+d*9.77,mid,21)
-      if(life.effect>0)glow(c,xx+d*9.77,mid,14,'#ff5e1d',life.effect*.54)
-    }
-    const yy=y+9.17
-    ln(c,x+1,yy,x+w-1,yy,'#040511',2.55)
-    ln(c,x+1,yy,x+w-1,yy,'#51313a',1.26)
-    for(const cut of phaseCuts(b!.kind)){
-      const xx=x+w*cut
-      ln(c,xx,y-.5,xx,y+h,C.ink,1.2)
-      ln(c,xx+.55,y,xx+.55,y+h,'#ffeebd92',.36)
-      setting(c,xx,y+h+1,1.78,life.ratio>cut?'#ffd878':'#76132f',1.31)
-    }
-  }
-  if(steady){
-    c.drawImage(bossPlaque.redraw(key,plaque),60,226,360,44)
-  }else plaque(c)
-  const yy=y+9.17,u=sat(b.stagger)
-  if(u>0){
-    const xx=x+1+(w-2)*u
-    const col=u>.83?'#fff0b3':'#ffbf65'
-    ln(c,x,yy,xx,yy,gradient(c,x,yy,xx,yy,'#b55f35','#f5ad60',col),1.27)
-    diamond(c,xx,yy,1.59,col)
-    if(u>.83)glow(c,xx,yy,9,'#ffd458',.54+Math.sin(ui.t*8)*.19)
-  }
-  if(b.stun>.08){
-    const w=59
-    rect(c,240-w*.5,219,w,12,gradient(c,211,219,269,219,'#39202900','#6f3030ef','#39202900'))
-    caps(c,'失衡',240,225,7.8,C.gold,'center',1.2)
-  }
-  c.save()
-  if(g.callout.time>0){
-    c.globalAlpha*=sat(g.callout.time*3)
-    rect(c,168,39,144,23,gradient(c,168,0,312,0,'#100b1f00','#180f21dd','#100b1f00'))
-    text(c,g.callout.text,240,50,11.26,C.gold,'center',143,1.27)
-    rule(c,194,59,92,C.rim)
-  }
-  c.restore()
-  windNotice(ui,b)
-  c.restore()
 }
 export function bloodMarks(ui:Stage,cx:number,cy:number,g=ui.g,vitals=ui.vitals){
   const c=ui.view

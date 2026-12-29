@@ -1,3 +1,4 @@
+import {guardianMark} from './metal.ts'
 import {encounter} from './overture.ts'
 import {requestPage,almanac} from './logpaint.ts'
 import {emblems} from './logbook.ts'
@@ -232,7 +233,10 @@ export function codex(ui:Stage){
   glow(c,266,119,46,m.color,.22)
   specimen(c,k,rotatePose(k,choice,p.age),266,121+(m.fly?Math.sin(ui.t*3)*2:0),87,71)
   fillet(c,217,80,98,82);corners(c,'sea',217,80,98,82,14)
-  if(isBoss(k))encounter(ui,k)
+  if(isBoss(k)){
+    encounter(ui,k)
+    guardianMark(c,k,440.5,108.84,20.33)
+  }
   brush(c,m.name,323,90,12.98,m.color,'left',130,.23)
   text(c,zones[room.zone].name,324,108,8.12,C.silver)
   rule(c,323,117,127,C.edge)
@@ -279,12 +283,13 @@ const manualPages:[string,string,string][][]=[
   [['剑击','{attack}','连续三斩。剑光一闪时再次挥剑可打出强化斩。'],
    ['上挑','{up} ＋ {attack}','迎击头顶敌人。蹲下挥剑则可压低身位。'],
    ['下刺','{down} ＋ {attack}','从空中下刺，命中后弹起。获得坠钟后改为猛坠。'],
-   ['闪避','{dash}','短暂无敌。可中断剑招收势，也可穿过敌人。'],
-   ['格返','{parry}','近身看金环收拢，远程等弹丸贴身。格返后接剑追斩。'],
+   ['闪避','{dash}','短暂无敌，可中断剑招。双闪的菱形亮格表示空中剩余次数。'],
+   ['格返','{parry}','金环收拢或飞弹贴身时格返。头像左侧金弧表示可挡的时间。'],
    ['剑式','{skill}','各把剑都有独门招式。选中武器可进试剑台练习。'],
    ['奏术','{art}','消耗共鸣。剑击命中后回充，失去目标时可自由瞄准。'],
    ['药液','{heal}','恢复约一半生命。饮用需要时间，灯台会补满药瓶。']],
   [['黄光与红光','','金光可以格返。红色交叉标志要用闪避或跳跃避开。'],
+   ['失衡','','首领血条下方的金条蓄满，等护甲退去再追击。蓝色倒计时内剑击更重。'],
    ['击碎飞弹','{attack}','带两颗青菱的飞弹能用剑打碎。金色弧光可以格返。'],
    ['灯火','','在灯台休息后再次互动，可在点亮的灯台间传送。'],
    ['暗墙','','松动的砖石会漏光。用剑多试几处看似死路的位置。'],

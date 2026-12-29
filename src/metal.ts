@@ -141,3 +141,18 @@ export function enamel(c:Ctx,x:number,y:number,w:number,h:number,m:Meter,reduced
     c.restore()
   }
 }
+
+const crests={
+  warden:0,orchid:1,anvil:2,siren:3,scribe:4,keeper:5,twin:6,eclipse:7,
+  prima:8,alcyon:9,chilong:10,lampholder:11
+} satisfies Record<import('./model.ts').BossKind,number>
+export function guardianMark(c:Ctx,kind:keyof typeof crests,x:number,y:number,size:number,flip=false){
+  const n=crests[kind],atlas=images.houseSeals
+  if(!atlas)return
+  c.save()
+  c.imageSmoothingEnabled=true
+  c.translate(x,y)
+  if(flip)c.scale(-1,1)
+  c.drawImage(atlas,(n%4)*192,(n>>2)*192,192,192,-size*.5,-size*.5,size,size)
+  c.restore()
+}
