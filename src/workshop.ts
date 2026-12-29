@@ -198,6 +198,8 @@ function rotatePose(k:Species,move:number,time:number){
     if(t<2.87)return sample(seq.release[move],(t-2.12)/.75)
     return sample(seq.rest,(t-2.87)/.68)
   }
+  if(k==='dart')return t<1.08||t>=2.87?sample([0,1,2,3,2,1],mod(time*2.72,1)):t<2.12?4:t<2.49?5:6
+  if(k==='lamplighter')return t<1.08?sample([0,1,2,3],mod(time*1.45,1)):t<1.64?6:t<2.12?4:t<2.55?5:t<2.93?6:0
   const advanced=!!newFoes[k+4]
   if(k==='blade')return Math.floor(time*10)%4
   if(t<1.08||t>=2.87)return monsters[k].fly?sample([0,1,2,1,0,1,2,1],t%1):Math.floor(t*2)%2

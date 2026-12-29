@@ -111,6 +111,16 @@ export function section(ui:Stage,r:Room,exit:()=>void){
       diamond(c,x,y-10,7.53,C.ink,ink,.7,1.08)
       icon(c,73,x,y-10,9.15)
     }
+    if(o.kind==='votive'&&s.flags.wick){
+      const color=o.style==='next'?'#ffe9cc':o.value&&s.flags[o.value]?'#a5f6d6':'#ffad57'
+      glow(c,x,y,6,color,.43)
+      diamond(c,x,y,2.36,color,C.ink,.7,1.18)
+    }
+    if(o.kind==='lanternpost'&&o.style!=='wings'){
+      const lit=o.style==='window'?s.flags.wick:s.flags.sentLamp
+      diamond(c,x,y-7,4.33,lit?C.mint:C.gold,C.ink,.85,1.11)
+      dot(c,x,y-7,1.84,C.night)
+    }
     if(o.kind==='star')star(c,x,y,3.55,'#ffdf8d',.18,.27)
     if(o.kind==='save'||o.kind==='rest'){
       diamond(c,x,y-4.2,3.45,s.flags[o.id]?C.mint:C.sub,C.night,.86,1.36)

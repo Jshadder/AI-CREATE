@@ -1,0 +1,10 @@
+# Approach the upper path from the early garden and see the window from the other side.
+:breakwater w325 D604 R
+:masts w142 D467 D842 R
+:lantern w224 @rest warp.herbarium
+:herbarium R
+:bloom R
+:bower R
+:violetWay w209 @memory w245 j282 j412 j546 w556 v R
+:waylight w210 @rest w319 @lanternpost !wick w105 @undersill
+:undersill w215 @memory R

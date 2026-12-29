@@ -152,7 +152,68 @@ export function particles(c:Ctx,g:Game,under:boolean) {
   c.restore()
   if(!under)struck(c,g)
 }
+function wickCut(c:Ctx,r:ZoneHit,t:number,fine:boolean){
+  const {x,y,w,h}=r,u=sat(r.age/r.delay),live=r.age>=r.delay
+  const a=sat((r.age-r.delay)/r.life)
+  const v=1-a
+  const lane=r.kind==='shears',ceiling=y<2
+  c.save()
+  if(!live)areaOmen(c,r,t)
+  if(lane){
+    const X=x+w*.5
+    if(!live){
+      const trail=1-u
+      ln(c,X,y,X,y+h,'#560d279b',2)
+      for(let i=0;i<4;i++){
+        const at=mod(t*140+56*i,h)
+        diamond(c,X,y+at,1.22,'#ffd493',undefined,1,1.53)
+      }
+      c.translate(X,20+Math.min(29,h*.22)*u);c.rotate(Math.PI)
+      sprite(c,'shears',0,0,1,.92)
+      star(c,0,-9,4.42-2*trail,'#fff6ba')
+    }else{
+      c.globalAlpha*=sat(2.37*v)
+      rect(c,x,y,w,h,gradient(c,x,y,x+w,y,'#ea253616','#ffa346a7','#fffdd7db','#fb53249a','#99002722'))
+      for(const d of [-1,1]){
+        const xx=X+d*(w*.45*v)
+        polygon(c,[xx,y,xx+d*4,y, X,y+h,xx-d*2.21,y+h*.34],'#fffaf4','#ffba62',.72)
+      }
+      star(c,X,y+h*(1-u*.02),13*v,'#fffba4',.45)
+    }
+  }else{
+    const edge=ceiling?y+h:y
+    if(!live){
+      const strength=sat(1-(r.delay-r.age)/.28)
+      const z=ceiling?-1:1
+      for(let i=0;i<5;i++){
+        const k=mod(i*.21+t*.68,1)
+        const X=x+w*(r.dir<0?1-k:k)
+        diamond(c,X,edge+4*z,2.18+strength*.6,'#ff647a','#491233',.61,1.2)
+      }
+      for(const d of [-1,1]){
+        c.save()
+        c.translate(x+w*.5+d*(w*.5-22-14*u),edge+14*z)
+        c.rotate(d*1.57)
+        sprite(c,'shears',0,0,1,.91)
+        star(c,0,8,3+3*strength,'#fff9d9')
+        c.restore()
+      }
+    }else{
+      const Y=ceiling?y:y+h
+      c.globalAlpha*=sat(1.87*v)
+      rect(c,x,y,w,h,gradient(c,x,Y,x,edge,'#bc092a62','#fa644144','#ff945ac7'))
+      const spread=4*Math.sin(v*Math.PI)
+      for(let i=-1;i<=1;i++)ln(c,x,edge-spread*i,x+w,edge+spread*i,i?'#ffcd87':'#fffcd6',i?1.21:2.65)
+      if(fine)for(let j=0;j<10;j++){
+        const xx=x+mod(39.69*j+a*100*r.dir,w)
+        star(c,xx,edge,5*v,'#ffffbb',j)
+      }
+    }
+  }
+  c.restore()
+}
 function zone(c:Ctx,r:ZoneHit,t:number,fine:boolean) {
+  if(r.kind==='wickCut'||r.kind==='shears'){wickCut(c,r,t,fine);return}
   if(r.owner==='form'){formMark(c,r,t,fine);return}
   const k=r.kind.replace('!',''),{x,y,w,h,color:col}=r,xx=x+w*.5,yy=y+h*.5
   const u=sat((r.age-r.delay)/r.life),v=1-u
@@ -351,7 +412,7 @@ export function castArea(c:Ctx,g:Game,t:number,behind:boolean) {
     // Broad curtains of fire and ink lie behind the protagonist even while
     // live. Their bright borders still show through the space around her.
     const k=r.kind.endsWith('!')?r.kind.slice(0,-1):r.kind
-    const backdrop=k==='kiln'||k==='fork'||k==='hymn'||k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
+    const backdrop=k==='wickCut'||k==='shears'||k==='kiln'||k==='fork'||k==='hymn'||k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
     if(r.life>0&&(backdrop||r.age<r.delay)===behind)zone(c,r,t,!g.settings.light)
   }
   if(!behind)for(const q of g.shots)if(q.life>0)missile(c,q,t,!g.settings.light&&g.settings.particles>.34)

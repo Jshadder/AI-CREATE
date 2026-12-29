@@ -9,13 +9,13 @@ import {rooms} from './world.ts'
 import {hpMax,mpMax,flaskMax,enemyMod} from './catalog.ts'
 import {DT,clamp,seed} from './math.ts'
 
-export const order:BossKind[]=['warden','orchid','anvil','siren','scribe','twin','prima','alcyon','chilong','keeper','eclipse']
+export const order:BossKind[]=['warden','orchid','anvil','siren','scribe','twin','prima','alcyon','chilong','lampholder','keeper','eclipse']
 export const rounds=[
   {key:'lights',name:'开场 · 三盏灯',title:'拦住归路的人',list:order.slice(0,3),detail:'从海堤到玻璃温室，最后去迎接锻炉里的重锤。'},
   {key:'names',name:'第二幕 · 回声',title:'失落的名字',list:order.slice(3,6),detail:'海妖、抄写官和镜中客。对付倒影时，留心背后的空当。'},
-  {key:'birds2',name:'幕间 · 三支舞',title:'飞鸟、舞者与游鱼',list:order.slice(6,9),detail:'与人偶和白隼轮番起舞。看清起跳前的落点，避开逆风。'},
-  {key:'struck',name:'终曲 · 第十三响',title:'钟与海',list:order.slice(9),detail:'先接住司钟长的剑，再在无名海里追寻白钟。'},
-  {key:'cycle11',name:'全曲 · 十一重奏',title:'整座城的回声',list:order,detail:'全十一场。依次挑战全部守门人，用有限的药瓶走完这一夜。'}
+  {key:'wings4',name:'幕间 · 四支舞',title:'针、羽、瓷与火',list:order.slice(6,10),detail:'留意提线，逆风与釉水。最后用长明灯绊住剪烛人。'},
+  {key:'struck',name:'终曲 · 第十三响',title:'钟与海',list:order.slice(10),detail:'先接住司钟长的剑，再在无名海里追寻白钟。'},
+  {key:'cycle12',name:'全曲 · 十二重奏',title:'整座城的回声',list:order,detail:'全十二场。依次挑战全部守门人，用有限的药瓶走完这一夜。'}
 ]
 export const conditions:Difficulty[]=['normal','abyss','story']
 export const stageOf=(id:BossKind)=>rooms.find(r=>r.boss===id)!
@@ -107,7 +107,7 @@ export class Recital {
     const fromLeft=(room.spawns.find(m=>m.kind===z)?.x||300)>217
     s.current=room.id;s.start={x:fromLeft?78:402,y:222}
     s.seen['boss.'+z]=true;s.seen['zone.'+room.zone]=true
-    Object.assign(s.flags,{opened:true,drift:true,wing:true,thread:true,plunge:true,chime:true,trace:true,carp:true,slot3:true})
+    Object.assign(s.flags,{opened:true,drift:true,wing:true,thread:true,plunge:true,chime:true,trace:true,carp:true,wick:true,slot3:true})
     s.level=12;s.health=[4,0,3,4][this.kit];s.soul=[1,2,3,2][this.kit];s.shards=9;s.vials=0
     s.weapon=kit.weapon;s.art=kit.art;s.charms=[...kit.charms]
     s.inventory=[...new Set([s.weapon,s.art,...s.charms])]
@@ -121,7 +121,7 @@ export class Recital {
 }
 // Late-game kits would otherwise skip the patterns of the opening encounters.
 // All participants using a given difficulty face identical arrangements.
-const hp:Record<BossKind,number>={warden:1840,orchid:2130,anvil:2420,siren:2650,scribe:2880,twin:2750,prima:3160,alcyon:3530,chilong:3620,keeper:4000,eclipse:4900}
+const hp:Record<BossKind,number>={warden:1840,orchid:2130,anvil:2420,siren:2650,scribe:2880,twin:2750,prima:3160,alcyon:3530,chilong:3620,lampholder:3440,keeper:4000,eclipse:4900}
 export class RecitalGame extends Game {
   run:Recital
   target:BossKind

@@ -2,7 +2,7 @@
 // Uses sharp for downsampling during development, never at runtime.
 const path=require('node:path'),fs=require('node:fs'),sharp=require('sharp')
 const root='game/assets/',dir=root+'sprite/',name='sight.webp'
-const keep=new Set(['binding','brasspad','characters','colonnade','cover','craft','insignia','intermission','keepsakes','logotype','machines','mirageFace','ordnance','paper','phonograph','pledge','porcelainFaces','prologue','sisters','torrents','triptych','villains','whitecaps','wings','masonry'])
+const keep=new Set(['binding','brasspad','characters','colonnade','cover','craft','insignia','intermission','keepsakes','logotype','machines','mirageFace','ordnance','paper','phonograph','pledge','porcelainFaces','wickFace','prologue','sisters','torrents','triptych','villains','whitecaps','wings','masonry'])
 const files=['bg','art'].flatMap(d=>fs.readdirSync(root+d).sort().filter(f=>f.endsWith('.webp')&&!keep.has(f.slice(0,-5))&&f!=='quay.webp').map(f=>d+'/'+f))
 sharp.concurrency(2)
 ;(async()=>{

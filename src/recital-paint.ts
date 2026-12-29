@@ -79,7 +79,7 @@ export function recital(ui:Stage){
     text(c,ready?f.title:'尚未集齐回声',204,y,9.68,C.gold)
     text(c,stages.length+' 场',452,y,8.1,C.mint,'right')
     if(stages.length<=4)text(c,'过关回复三成生命和全部共鸣，每三场补一瓶药。',204,139,7.8,C.silver,'left',248)
-    else paragraph(c,'连续挑战十一位守门人。过关回复三成生命和全部共鸣，每三场补一瓶药。败北后须从头挑战。',204,127,248,7.42,C.silver,10.5,2)
+    else paragraph(c,'连续挑战十二位守门人。过关回复三成生命和全部共鸣，每三场补一瓶药。败北后须从头挑战。',204,127,248,7.42,C.silver,10.5,2)
   }
   rule(c,202,153,253,C.edge)
   if(best&&ready){

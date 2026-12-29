@@ -1,4 +1,5 @@
 import type {Flags,Line,Save} from './model.ts'
+import {paperWindow,paperTop,paperAfter} from './paper.ts'
 import type {Movement} from './movements.ts'
 import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier,reed,afterReeds} from './vows.ts'
 
@@ -10,6 +11,9 @@ interface Episode {
   lines:(s:State)=>Line[]
 }
 const chapters={
+  waterWindow:{title:'戳破的纸灯',room:'水窗驿',art:'twoNames',movement:'full',lines:paperWindow},
+  twoNames:{title:'一盏灯两个人',room:'写在背面',art:'twoNames',movement:'full',lines:paperTop},
+  flyaway:{title:'最后一笔',room:'写在背面',art:'flyaway',movement:'full',lines:paperAfter},
   first:{title:'你接第二下',room:'来潮长堤',art:'pledge',movement:'friendship',lines:()=>meeting},
   lunch:{title:'靠窗的位子',room:'引灯亭',art:'pledge',movement:'friendship',lines:()=>meal},
   watch:{title:'停住的秒针',room:'收名关',art:'handoff',movement:'friendship',lines:()=>handoff},
@@ -25,11 +29,16 @@ const chapters={
 } satisfies Record<string,Episode>
 type ID=keyof typeof chapters
 const keys=['sawBoat','parted','answered','westBell','eastBell','safeHarbor','eclipse','twin'] as const
+// The duel and the launch each use one extra bit. All other chapters
+// still reject anything outside the old eight-bit save format.
+function fields(id:ID){
+  return id==='duel'?[...keys,'sentLamp']:id==='flyaway'?[...keys,'lastStroke']:keys
+}
 const prefix='watch/'
 export function keep(s:Save,id:ID){
   const k=prefix+id+'/'
   if(s.events.some(prev=>prev.startsWith(k)))return
-  const bits=keys.reduce((mask,key,i)=>mask|(+!!s.flags[key]<<i),0)
+  const bits=fields(id).reduce<number>((mask,key,i)=>mask|(+!!s.flags[key]<<i),0)
   s.events.push(k+bits)
 }
 export interface Memory extends Omit<Episode,'lines'>{id:ID;lines:Line[]}
@@ -38,9 +47,11 @@ export function recollections(s:Save):Memory[]{
   for(const key of s.events){
     if(!key.startsWith(prefix))continue
     const parts=key.split('/'),id=parts[1] as ID,bits=Number(parts[2])
-    if(!Object.hasOwn(chapters,id)||!Number.isInteger(bits)||bits<0||bits>255||list.some(row=>row.id===id))continue
+    if(!Object.hasOwn(chapters,id)||parts.length!==3||!/^[0-9]+$/.test(parts[2])||list.some(row=>row.id===id))continue
+    const names=fields(id)
+    if(!Number.isInteger(bits)||bits<0||bits>=1<<names.length)continue
     const chapter=chapters[id],flags:Flags={}
-    for(let i=0;i<keys.length;i++)flags[keys[i]]=!!(bits&(1<<i))
+    for(let i=0;i<names.length;i++)flags[names[i]]=!!(bits&(1<<i))
     const lines=chapter.lines({flags})
     if(lines.length)list.push({...chapter,id,lines})
   }

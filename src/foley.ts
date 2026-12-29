@@ -118,6 +118,28 @@ export function makeWave(name:string) {
       break
     case 'splash':wind(740,2460,.156,.27);wind(1559,410,.119,.38,.013);drop(535,.46,.011);break
     case 'jump':wind(375,1341,.165,.36);layer(198,401,.14,.044,0,.008);wind(2644,5900,.094,.082,.025);break
+    case 'snip':
+      // The long sliding edge precedes the abrupt contact at the stop.
+      wind(2380,6844,.081,.392,0,.018)
+      wind(940,2516,.115,.33,0,.024)
+      wind(6601,1727,.053,.61,.062,.00061)
+      layer(225,120,.107,.19,.066,.001)
+      tone(2610,.27,.113,.065,.00072)
+      tone(4186,.19,.039,.068,.00092)
+      wind(2215,706,.038,.31,.081,.002)
+      break
+    case 'wick':
+      // Paper flexing under the sword tip, a glass clink and a short wash
+      // of air. Leave room for the much lighter answer from the water.
+      wind(1660,6100,.101,.215);wind(451,2370,.218,.274,.016,.011)
+      layer(367,688,.19,.091,0,.007)
+      layer(886,908,.41,.098,.021,.008);layer(2127,2121,.29,.043,.022,.002)
+      layer(3231,3255,.26,.035,.024,.002)
+      drop(1355,.52,.112);break
+    case 'relight':
+      wind(730,188,.31,.117,.013,.07)
+      layer(1768,1788,.31,.055,0,.007)
+      layer(1331,1314,.44,.065,.064,.009);drop(579,.33,.11);break
     case 'wing':case 'bounce':case 'release':
       wind(362,2441,.34,.42);swell(706,.39,.65);glass(7,.82,.2);layer(461,869,.267,.056,0,.019)
       break

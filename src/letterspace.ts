@@ -1,5 +1,6 @@
 import type {Mob,Pop} from './model.ts'
 import {frames} from './frames.ts'
+import {beacons} from './beacons.ts'
 import {bestiary} from './bestiary.ts'
 import {company} from './company.ts'
 import {bossFrames} from './bossFrames.ts'
@@ -11,8 +12,8 @@ const height=new Map<string,number>()
 export function peak(kind:string){
   if(height.has(kind))return height.get(kind)!
   let h=0
-  for(let i=0;i<(kind==='twin'?28:12);i++){
-    const cel=frames[kind+i]||bestiary[kind+i]||bossFrames[kind+i]||company[kind+i]
+  for(let i=0;i<(kind==='twin'?28:kind==='lampholder'?18:12);i++){
+    const cel=frames[kind+i]||bestiary[kind+i]||bossFrames[kind+i]||company[kind+i]||beacons[kind+i]
     if(cel)h=Math.max(h,cel[5]/cel[6])
   }
   height.set(kind,h)

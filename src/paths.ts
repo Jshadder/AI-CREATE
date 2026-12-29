@@ -19,6 +19,8 @@ function lock(a:string,b:string,needs:string){
   locks.set(a+'>'+b,needs)
   locks.set(b+'>'+a,needs)
 }
+lock('vellum','racemes','petalKey')
+lock('reedpool','lightsea','tideKey')
 lock('windlass','runoff','westTurn')
 lock('grind','mould','mouldDoor')
 lock('grotto','spillway','grottoLock')

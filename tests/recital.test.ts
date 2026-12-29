@@ -60,7 +60,7 @@ test('Personal bests are idempotent, separate by difficulty, and never write a f
  b.write('recital.'+key,{time:-1,wins:9})
  assert.equal(readMark(b,key),null)
 })
-test('Each kit can clear all eleven normal fights in sequence with legal inputs',()=>{
+test('Each kit can clear all twelve normal fights in sequence with legal inputs',()=>{
  for(let i=0;i<kits.length;i++){
    const r=new Recital(1,rounds.length-1,i,'normal')
    const summary=play(r)

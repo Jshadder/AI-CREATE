@@ -9,7 +9,7 @@ import {setting,goldwork} from './metal.ts'
 
 // All locations use the same devices on the chart, beside each lamp
 // destination, on entry and in the magnified room section.
-export const crests:Record<Zone|'watch',number>={quay:0,nave:1,garden:2,foundry:3,reef:4,library:5,tower:6,opera:7,zephyr:8,palace:9,deep:10,watch:11}
+export const crests:Record<Zone|'watch',number>={quay:0,nave:1,garden:2,foundry:3,reef:4,library:5,tower:6,opera:7,zephyr:8,palace:9,deep:10,watch:11,lamplit:12}
 const pins=new Map<string,Plate>()
 export function crest(c:Ctx,zone:keyof typeof crests,x:number,y:number,w:number,alpha=1){
   const n=crests[zone]

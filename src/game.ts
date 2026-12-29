@@ -1,3 +1,5 @@
+import {lightPaper,raisePaper,sendLantern,atWindow} from './sending.ts'
+import {Lamplights,lampsStep} from './wick.ts'
 import {Swordbook} from './swordbook.ts'
 import {tuning,stock} from './loadout.ts'
 import {challenge,sluiceStep,type LockScore} from './sluices.ts'
@@ -79,6 +81,7 @@ export class Game extends Effects {
   timely=false
   lockScore:LockScore|null=null
   lockMisses=0
+  lamps=new Lamplights()
   swordbook?:Swordbook
   partner:Partner|null=null
   pilot:Pilot|null=null
@@ -92,6 +95,10 @@ export class Game extends Effects {
       case 'move':case 'leap':case 'swing':return f.drift||f.twin||f.safeHarbor
       case 'reply':return f.holdEast
       case 'highReply':return f.holdWest
+      case 'windowLamp':return f.wick
+      case 'lightFlame':return this.room.id==='vellum'?f.paperFlame:f.waterFlame
+      case 'wick':return this.s.seen.firstWick
+      case 'chainWick':return this.s.seen.linkWick
       case 'plunge':return f.castFloor
       case 'plungeGate':return f.plunge||f.windlassFloor
       case 'bell':return f.binding
@@ -193,6 +200,7 @@ export class Game extends Effects {
     if(id==='breakwater'&&!s.flags.drift&&!s.flags.twin){s.flags.oath=true;keep(s,'first')}
     this.pilot=null
     this.swordbook=undefined
+    this.lamps=new Lamplights()
     this.partner=companion(this)
     this.lockScore=null;this.lockMisses=0
     this.reveal()
@@ -229,6 +237,7 @@ export class Game extends Effects {
   }
   visible(o:ObjectDef){
     if(o.hidden&&!owns(this.s,o.hidden))return false
+    if(o.kind==='lanternpost'&&o.style==='wings')return !this.s.flags.lampholder
     if(o.kind==='lift'&&o.style==='mirror'&&this.boss)return false
     if(o.kind==='friend'&&o.style==='reed')return !!this.s.flags.safeHarbor
     if(o.kind==='friend')return this.partner?.mode===o.style
@@ -340,6 +349,9 @@ export class Game extends Effects {
   }
   checkExit(){
     const p=this.p,r=this.room
+    // Keep the same upper bound in an arena. A lit lantern can restore
+    // wings before the previous jump has reached its apex.
+    if(p.y<p.h-2){p.y=p.h-2;p.vy=Math.max(0,p.vy)}
     if(this.boss||this.fight){
       p.x=clamp(p.x,16,r.w-16);return
     }
@@ -350,7 +362,6 @@ export class Game extends Effects {
       p.x=clamp(p.x,8,r.w-8)
       if(!this.travel)p.vx=0
     }
-    if(p.y<p.h-2){p.y=p.h-2;p.vy=Math.max(0,p.vy)}
   }
   turnOn(k:string) {
     if(k){this.s.flags[k]=true;this.version++}
@@ -551,6 +562,7 @@ export class Game extends Effects {
     const s=this.s,k=m.kind as BossKind
     if(this.victory>0||s.flags[k])return
     this.victory=curtain;this.fight=false;this.slow=.25
+    this.lamps.thread=undefined
     curtainCall(this,m)
     this.shots.length=this.zones.length=0
     this.p.inv=3;this.p.swing=null;this.p.hurt=0;this.p.dive=0
@@ -613,6 +625,11 @@ export class Game extends Effects {
     this.lockScore=null
     this.respawnTimer=.317
     this.rewindPoint={...p.groundSafe}
+    if(this.room.id==='sunsetRail'||this.room.zone==='zephyr'){
+      this.burst(p.x,p.y-12,'#ffc18b',21,164,'feather',-1.57,2.35,169,1.8,.62)
+      this.burst(p.x,p.y-14,'#f8f4ff',9,126,'streak',-1.57,2.74,180,1.3,.27)
+      this.sound('wind',p.x,.86,.73);return
+    }
     this.ripple(p.x,p.y-15,1.43,p.vx*.067)
     this.burst(p.x,p.y-11,zones[this.room.zone].light,17,128,'droplet',-1.5,2.58,242)
     this.sound('fall',p.x)
@@ -675,6 +692,10 @@ export class Game extends Effects {
       this.relitAt=this.animTime
       this.toast('第三枚扣针','现在可以同时佩戴三件饰物。','name',3.5)
     }
+    if(then==='wick'){
+      this.turnOn('wick');this.sound('relic');this.queue({type:'get',key:'wick'});this.commit();return
+    }
+    if(then==='raiseLamp'){raisePaper(this);return}
     if(then==='carp'){
       this.turnOn('carp');this.sound('relic');this.queue({type:'get',key:'carp'});return
     }
@@ -716,6 +737,7 @@ export class Game extends Effects {
   use(o:ObjectDef){
     const p=this.p,s=this.s
     switch(o.kind){
+      case 'lanternpost':lightPaper(this,o);return
       case 'friend':{
         if(o.style==='reed')this.queue({type:'dialogue',lines:inviteReeds(s),then:'reeds'})
         else if(o.style==='meal'){this.turnOn('meal');keep(s,'lunch');this.queue({type:'dialogue',lines:meal})}
@@ -778,6 +800,7 @@ export class Game extends Effects {
   prompt(o:ObjectDef|undefined|null=this.focus){
     if(!o)return ''
     switch(o.kind){
+      case 'lanternpost':return atWindow(this,o)
       case 'friend':return o.style==='reed'?this.s.flags.reedMatch?'再和绯过招':'赴芦花渡之约':o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
       case 'rest':return !this.s.flags[o.id]?'点亮灯台':this.unlocked().length>1?'休息与传送':'休息与记录'
@@ -808,7 +831,8 @@ export class Game extends Effects {
         if(s.seen['hint.'+o.id]&&this.activeHint!==o.id)continue
         hd=dx;hint=o;continue
       }
-      if(o.kind==='gong'||o.kind==='breeze'||o.kind==='plate'||o.kind==='glaze')continue
+      if(o.kind==='lanternpost'&&this.lamps.sending&&this.lamps.sending.released>=0)continue
+      if(o.kind==='gong'||o.kind==='votive'||o.kind==='breeze'||o.kind==='plate'||o.kind==='glaze')continue
       if(o.kind==='spring'&&dx<18&&dy<4&&p.vy>=0){p.vy=-565;p.grounded=false;p.floor=null;this.sound('bounce',p.x);continue}
       if(o.kind==='relic'){
         if(dx<17&&Math.abs(o.y-14-(p.y-17))<26)this.take(o)
@@ -827,7 +851,7 @@ export class Game extends Effects {
     if(hint&&hint.id!==this.activeHint){
       s.seen['hint.'+hint.id]=true;this.activeHint=hint.id
       this.tipFor=hint.value!
-      this.tip={text:hints[this.tipFor]||'',time:3.15}
+      this.tip={text:hints[this.tipFor]||'',time:this.room.zone==='lamplit'?4.65:3.15}
     }
     if(!hint)this.activeHint=''
     const up=tapped(f,'up')&&Math.abs(f.axis)<.41&&!tapped(f,'jump')&&!holding(f,'attack')&&!holding(f,'art')&&!holding(f,'hook')
@@ -923,6 +947,7 @@ export class Game extends Effects {
     if(this.victory)return
     updatePlatforms(this.list,this.time,s,this.pulses,p,dt)
     if(this.lesson)lessonStep(this,dt)
+    if(s.flags.wick)lampsStep(this,f,dt)
     simulateHero(this,f,dt)
     this.checkExit()
     if(this.travel||this.victory)return
@@ -938,6 +963,7 @@ export class Game extends Effects {
     simulateShots(this,dt)
     if(this.dead||this.victory)return
     this.useBuffer=Math.max(0,this.useBuffer-dt)
+    if(this.lamps.sending)sendLantern(this,dt)
     this.objectStep(f);this.updateDrops(dt)
     this.camera.update(p,this.room,dt,Math.abs(p.idleLook)>.36?sign(p.idleLook):0)
     this.reveal()
@@ -954,6 +980,7 @@ export function overview(s:Save){
 
 
 export function battleTheme(id:Species):Music {
+  if(id==='lampholder')return 'scissors'
   if(id==='chilong')return 'kiln'
   if(id==='twin')return 'promise'
   if(id==='prima')return 'masque'

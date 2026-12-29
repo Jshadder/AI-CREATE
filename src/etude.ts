@@ -15,9 +15,10 @@ export const studies:Record<Ability,Plan>={
   thread:{zone:'reef',view:'whalesong',start:[128,F],mark:[365,120],hint:'星环亮起时按 {hook}，脱钩后向右移动',target:'借星环跃上石台'},
   trace:{zone:'opera',view:'enpointe',start:[141,F],mark:[307,F],hint:'左边踏板按 {trace} 留影，走到另一只蝴蝶上',target:'同时踩住两只蝴蝶'},
   carp:{zone:'palace',view:'porcelain',start:[108,159],mark:[349,F],hint:'入水后向右游，靠近鱼纹闸按 {dash}',target:'以鲤身撞碎鱼纹闸'},
+  wick:{zone:'lamplit',view:'lamplit',start:[122,F],mark:[324,98],hint:'向右跳起，靠近纸灯时挥剑 {attack}，借力踏上高台',target:'踏灯跃上高台'},
   chime:{zone:'library',view:'study',start:[139,F],mark:[345,F],hint:'面向右侧，按 {art} 用逐浪敲响白钟',target:'敲响白钟'}
 }
-// These seven isolated stages have neither exits nor cells on the world map.
+// These isolated stages have neither exits nor cells on the world map.
 // Their geometry and switches are drawn and simulated by the actual game.
 export function studyRoom(k:Ability):Room{
   const plan=studies[k],id='lesson.'+k
@@ -47,6 +48,10 @@ export function studyRoom(k:Ability):Room{
       r.pools=[{x:164,y:158,w:W-164,h:68,dx:0,dy:0,period:0,phase:0}]
       add('seal',274,143,22,F-143,{key,style:'koi',breakable:'ram'})
       prop('glaze',73,159,'font');break
+    case 'wick':
+      prop('votive',219,132)
+      add('ledge',279,98,159,12)
+      break
     case 'chime':
       prop('bell',290,F-25,'silver')
       add('door',372,0,29,F,{key});break
@@ -66,6 +71,7 @@ export function demonstration(k:Ability,tick:number):number{
     case 'thread':return (n===0?Key.hook:0)|(n>15&&n<99?right:0)
     case 'trace':return n===0?Key.trace:n>=54&&n<=168?right:0
     case 'carp':return (n<120?right:0)|(n===77?Key.dash:0)
+    case 'wick':return (n<137?right:0)|(n<51?Key.jump:0)|(n===45?Key.attack:0)
     case 'chime':return n===0?Key.art:0
   }
 }
@@ -114,7 +120,7 @@ export class Etude {
   success(){
     const {g,ability:k}=this,p=g.p
     if(k==='drift')return p.x>262
-    if(k==='wing'||k==='thread')return !!(this.used&&p.grounded&&p.floor?.kind==='ledge')
+    if(k==='wing'||k==='thread'||k==='wick')return !!(this.used&&p.grounded&&p.floor?.kind==='ledge')
     return !!g.s.flags[key]
   }
   step(f:Frame=empty){
@@ -139,7 +145,7 @@ export class Etude {
     this.tick++
     const before=g.sounds.length
     g.step(DT,f)
-    if(this.ability==='wing'&&g.p.wings>0||this.ability==='thread'&&g.p.hook)this.used=true
+    if(this.ability==='wick'&&g.lamps.hits>0||this.ability==='wing'&&g.p.wings>0||this.ability==='thread'&&g.p.hook)this.used=true
     if(this.ability==='chime'&&g.p.spellCD<=0)g.restore()
     if(!this.solved&&this.success()){
       this.solved=true

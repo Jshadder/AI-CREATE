@@ -38,7 +38,7 @@ export function districts(s:Save){
 export type District=ReturnType<typeof districts>[number]
 export const emblems:Record<string,string>={
   hero:'fork',light:'name',diver:'scale',child:'verse',ink:'sigil',cat:'tutor',
-  stitch:'trace',post:'squall',painter:'bluefin',bowl:'pottery',prima:'letter',twin:'moon'
+  stitch:'trace',post:'squall',painter:'bluefin',bowl:'pottery',prima:'letter',twin:'moon',fei:'wick'
 }
 const views:Record<string,string>={
   hero:'prologue',light:'lanterns',diver:'whalesong',child:'cove',ink:'library',cat:'quay',stitch:'opera',
@@ -47,6 +47,7 @@ const views:Record<string,string>={
 export function vignette(s:Save,q:Quest){
   const id=questID(q),f=s.flags
   if(id==='hero')return f['ending.duet']?'dawn':f.keeper?'deep':f.chime?'tower':f.thread&&f.wing?'library':f.plunge&&!f.thread?'reef':f.wing?'foundry':f.drift?'nave':'sisters'
+  if(id==='fei')return f.sentLamp?'flyaway':f.wick?'twoNames':'paperInn'
   if(id==='twin')return f.safeHarbor?'quayside':f.twin?'twoHands':f.parted||f.sawBoat?'lifeboat':f.warden?'handoff':'pledge'
   return views[id]
 }

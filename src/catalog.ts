@@ -12,6 +12,7 @@ export const zones:Record<Zone,{name:string,english:string,color:string,light:st
   opera: {name:'提线剧院',english:'THE OPERA OF THREADS',color:'#f175ad',light:'#ffd4e4',tier:4},
   zephyr: {name:'天风船坞',english:'THE AEOLIAN DOCKS',color:'#6ae2e5',light:'#dafbff',tier:5},
   palace: {name:'白瓷潮宫',english:'THE PORCELAIN TIDE',color:'#679dfb',light:'#c9f9ff',tier:5},
+  lamplit: {name:'寄灯岬',english:'THE VOTIVE HEADLAND',color:'#fc9973',light:'#ffdf9a',tier:3},
   deep: {name:'无名海',english:'THE NAMELESS SEA',color:'#c8cede',light:'#fff4ee',tier:6}
 }
 
@@ -23,6 +24,7 @@ export const powers:Record<Ability,Entry> = {
   thread:{name:'牵星索',detail:'鲸须与铜丝绞成的钩索，能牵住金色星环。',effect:'星环亮起时按 {hook} 飞向它，再跳跃或冲刺。',icon:11,color:'#6ce5ed'},
   trace:{name:'留影针',detail:'把影子缝在脚下。影子能踩住蝶纹踏板，离开房间就会消散。',effect:'在实地按 {trace} 留影。再按回到原位，沿途斩击。',icon:64,color:'#febaf4'},
   carp:{name:'赤鲤衣',detail:'跃进发光的釉水，化作瓷上红鲤。能穿过狭缝，离水后恢复原身。',effect:'方向控制游动。按 {dash} 冲破鱼纹闸。向上游出水面可跃起。',icon:68,color:'#ff9b69'},
+  wick:{name:'踏灯',detail:'绯在水底托起一盏纸灯。用剑轻轻一挑，脚下就有了风。',effect:'在空中靠近纸灯按 {attack} 借力跃起，重获空中闪避和盐羽。',icon:81,color:'#ffba63'},
   chime:{name:'复音',detail:'两把音叉同时振动，让银白的封印共鸣。',effect:'以 {art} 奏术敲响白钟或银墙。连续击中敌人可唤起剑波。',icon:12,color:'#ccaffe'},
 }
 
@@ -62,6 +64,7 @@ export const charms:Record<Charm,Entry> = {
   chart:{name:'绣图罗盘',detail:'在地图标明已踏足房间内遗漏的宝藏。',icon:36,color:'#bdf4cc'},
   thimble:{name:'顶针戒',detail:'循影折返的斩击威力提高一倍。斩中敌人回复 14 点共鸣。',icon:66,color:'#ffc2ea'},
   cumulus:{name:'卷云徽章',detail:'下刺、坠钟击中敌人或借气流起飞时，回复 10 点共鸣。',icon:67,color:'#c0eaff'},
+  amber:{name:'琥珀灯扣',detail:'格返时，在面前唤出一盏可以借力的纸灯。灯火持续三秒半。',icon:82,color:'#ffc46f'},
   pearl:{name:'流珠簪',detail:'成功格返时，放出三枚珍珠追击敌人。',icon:70,color:'#acfff0'},
   familiar:{name:'小小领航员',detail:'灯鱼会吐出追踪弹，发现空心墙时会游去轻啄两下。',icon:37,color:'#80e7ff'}
 }
@@ -138,6 +141,8 @@ export const foes:Record<MinionKind,Monster> = {
   ceramic:mob('金缮戟卫',163,22,25,45,59,43,false,'#bfdeff','出戟的余势能划出第二道斩击。趁它收势前闪到身后。'),
   lionfish:mob('琉璃狮子鱼',84,20,29,26,41,83,true,'#61fff2','鳍上的毒针会在它后退时放出。化鲤冲破鱼群，或格开毒针。'),
   coil:mob('夜航鹦鹉螺',109,21,32,30,45,32,true,'#ffa582','它会在你刚刚经过的位置留下三团迟爆的墨。听见响声就游开。'),
+  dart:mob('剪纸燕',47,13,22,13,24,86,true,'#ff996c','扑空时，脱落的书页会循着原路再飞一次。格返鸟喙，或用剑剪碎那张纸。'),
+  lamplighter:mob('融蜡僧',106,16,23,39,45,39,false,'#ffbd55','锡杖刺出，灯油便会滴进脚下的砖缝。格返第一击，烛火就烧不起来。'),
   chorus:mob('残声',71,18,23,31,36,32,true,'#e6e3ff','迷失于海底的无主声音。以远程奏术打破包围。')
 }
 export const bosses:Record<BossKind, Monster> = {
@@ -150,13 +155,14 @@ export const bosses:Record<BossKind, Monster> = {
   eclipse:mob('无名海之心',5640,31,68,81,630,58,true,'#ff8c92','海里存着所有人的倒影。听见白钟，向它的光里走。'),
   prima:mob('独舞人偶 · 伊蕾',3320,25,31,62,398,100,false,'#ff93d7','地板上的细线会突然绷紧。落地时，以留影诱她腾空，再换位出剑。'),
   alcyon:mob('寄风者 · 白隼',4290,29,58,55,496,110,true,'#99efff','它振翅时风会把你推向边缘。躲开俯冲后，跳起格返羽刃。'),
+  lampholder:mob('剪烛人 · 阿绫',2370,22,34,61,348,88,true,'#ffb75b','红绳缠住纸灯时，赶在剪子合拢前踏亮它。割断的线会缠住她的双翼。'),
   chilong:mob('护窑兽 · 螭吻',4160,28,56,75,485,102,true,'#ffb06c','焰波会铺满下方。游进两侧的釉水躲避，或迎着它上跃。'),
   twin:mob('镜中客 · 绯',2580,27,25,48,360,100,false,'#ff5969','镜子记住了你的绯潮步。她举剑时别急着进攻。')
 }
 export const monsters:Record<Species,Monster> = {...foes,...bosses}
 export const isBoss = (id:Species):id is BossKind => Object.hasOwn(bosses,id)
 export const bossReward:Partial<Record<BossKind,Ability|Reward>> = {
-  warden:'drift',orchid:'wing',anvil:'plunge',siren:'thread',scribe:'chime',keeper:'glass',twin:'moon',prima:'baton',alcyon:'squall',chilong:'bluefin'
+  warden:'drift',orchid:'wing',anvil:'plunge',siren:'thread',scribe:'chime',keeper:'glass',twin:'moon',prima:'baton',alcyon:'squall',chilong:'bluefin',lampholder:'amber'
 }
 export const npcNames:Record<NPC,string> = {light:'守灯人 · 柯文',diver:'寻鲸客 · 岚',ink:'抄写员 · 墨丘',child:'阿昼',smith:'调律师 · 钢琴婆婆',echo:'洛笙',cat:'老水手',queen:'钟母',stitch:'提词人 · 罗衣',post:'邮差 · 蓝羽',painter:'画鳞匠 · 青芥'}
 export function equip(s:Save,g:Gear) {

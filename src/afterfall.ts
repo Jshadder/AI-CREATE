@@ -1,4 +1,5 @@
 import {restingPose,sparks,surface,type Material} from './remains.ts'
+import {beacons} from './beacons.ts'
 import {bestiary} from './bestiary.ts'
 import type {Ctx} from './draw.ts'
 import type {Game} from './game.ts'
@@ -34,10 +35,10 @@ export function fallen(c:Ctx,g:Game,cx:number,cy:number) {
     if(q.x<cx-80||q.x>cx+560||q.y<cy-120||q.y>cy+353)continue
     const {x,y,progress,ash,frame}=restingPose(q)
     const kind=q.kind,d=q.direction,t=q.age
-    const key=kind+frame
+    const key=kind+(kind==='dart'||kind==='lamplighter'?7:frame)
     const def=monsters[kind],col=def.color,m=surface[kind]
     const [deep,warm,fire]=sparks[m]
-    const meta=bestiary[key]
+    const meta=bestiary[key]||beacons[key]
     const s=q.scale
     const air=m==='wing'||m==='brine'||m==='spirit'||m==='silk'
     const impact=t-q.dropTime
@@ -89,7 +90,7 @@ export function fallen(c:Ctx,g:Game,cx:number,cy:number) {
         const X=snap((left-ox)*multiplier+dx+.5*(dw-width))
         const Y=snap((top-oy)*multiplier+dy+.5*(dh-height))
         c.globalAlpha=.88*(1-phase)*sat(1.57-scattering)
-        c.drawImage(images.bestiary,sx+left,sy+top,right-left,end-top,X,Y,snap(width),snap(height))
+        c.drawImage(beacons[key]?images.beacons:images.bestiary,sx+left,sy+top,right-left,end-top,X,Y,snap(width),snap(height))
       }
       c.restore()
       const front=(h*ash*1.41-oy)*multiplier

@@ -1,0 +1,12 @@
+# Reach both lamp circuits before the double jump and the grapple.
+:atrium R
+:market w247 @smith buy.seal wear.seal R
+:flue w124 j162 d316 d545 j690 d857 w853 @soul R
+:windlass w132 d350 w356 v v R
+:rail w85 @memory w164 i124 j262 i37 d470 w492 d676 d825 R
+:stoker w244 @rest R
+:furnace boss !plunge R
+:casting w386 w271 P !castFloor w389 v @mould
+:mould R
+:copperwalk w145 j230 j360 R
+:undersill w216 @memory w318 @lanternpost !wick R

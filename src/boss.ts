@@ -21,6 +21,7 @@ export const patterns:Record<BossKind,Tell[]>={
   keeper:[tell('长针',.525),tell('刻度',.79,'raise',true),tell('摆锤',.531),tell('回拨',.78,'raise',true),tell('零时',.895,'raise')],
   prima:[tell('起拍',.486),tell('大跳',.67,'wind',true),tell('回旋曲',.662,'raise'),tell('双人舞',.79,'step'),tell('落幕',.845,'raise',true)],
   alcyon:[tell('逐风',.648),tell('信风',.809,'step',true),tell('散羽',.565,'wind'),tell('掠地',.77,'wind',true),tell('风暴眼',.995,'raise',true)],
+  lampholder:[tell('合剪',.603),tell('落烛',.78,'raise',true),tell('纸鹤',.627,'raise'),tell('缠芯',1.39,'wind',true),tell('分灯',1.06,'raise',true)],
   chilong:[tell('穿云',.67),tell('撒金',.701,'raise'),tell('起窑',1.02,'raise',true),tell('洗釉',.84,'wind',true),tell('龙门',1.15,'raise',true)],
   eclipse:[tell('落潮',.727,'raise',true),tell('凝视',.75,'wind'),tell('逐月',.71,'raise',true),tell('吞星',.82,'wind'),tell('归名',1.264,'raise',true)]
 }
@@ -34,10 +35,11 @@ const decks:Record<BossKind,number[][]>={
   keeper:[[0,2,1,0,2],[3,0,1,2,3],[4,0,3,2,1,0,3]],
   prima:[[0,1,2,0,3],[3,1,4,0,2,1,3]],
   alcyon:[[2,0,1,0,3],[1,3,2,0,4,2,3]],
+  lampholder:[[0,1,2,3,0],[3,2,0,4,1,0,2,3]],
   chilong:[[0,1,2,0,3],[4,1,0,3,2,0,1]],
   eclipse:[[1,0,3,2],[2,1,3,0,2],[4,1,0,3,2,4,1]]
 }
-const camps:Record<BossKind,number>={warden:.48,orchid:.59,anvil:.55,siren:.48,scribe:.525,twin:.32,keeper:.423,eclipse:.54,prima:.486,alcyon:.528,chilong:.563}
+const camps:Record<BossKind,number>={warden:.48,orchid:.59,anvil:.55,siren:.48,scribe:.525,twin:.32,keeper:.423,eclipse:.54,prima:.486,alcyon:.528,chilong:.563,lampholder:.538}
 const groundFoes:BossKind[]=['warden','anvil','twin','keeper','prima']
 const speed=(g:Game)=>g.s.mode==='story'?1.18:g.s.mode==='abyss'?.9:1
 // The notches in the encounter HUD and the actual phase checks share these.
@@ -68,16 +70,27 @@ function change(g:Game,m:Mob,b:BossKind,phase:number) {
   state(m,'change','raise',1.08);m.phase=phase;m.cycle=0;m.act=0;m.stagger=0
   m.safe=.91;m.vx=m.vy=m.push=m.contact=m.glow=m.stun=0;m.armor=3
   g.clearHit(m.id,true)
+  if(b==='lampholder')g.lamps.thread=undefined
   const c=monsters[b].color
   g.ring(m.x,m.y-m.h*.5,c,113,.74)
   g.burst(m.x,m.y-m.h*.5,c,29,197,'streak',0,TAU,0,2,.65)
   g.flash(c,.22,.28);g.shake(3.7);g.freeze(.089);g.sound('phase2',m.x);g.vibrate(.54,168,'thunder')
   const text:Record<BossKind,string>={
     warden:'连环钩',orchid:'百花落尽',anvil:'炉心过载',siren:'鲸群的回声',scribe:'禁书开卷',twin:'这次，换我先出剑',
-    prima:'第二幕 · 无线之舞',alcyon:'百年逆风',chilong:'开片 · 釉水沸腾',
+    lampholder:'另一头的名字',prima:'第二幕 · 无线之舞',alcyon:'百年逆风',chilong:'开片 · 釉水沸腾',
     keeper:phase===2?'逆时而行':'第十三响',eclipse:phase===2?'沉入夜色':'万声归一'
   }
   g.callout={text:text[b],time:1.85}
+  if(b==='twin'&&g.room.id==='mirror'&&g.s.flags.sentLamp&&g.s.flags.wick){
+    // For her first break-the-mirror slash, her hand still remembers
+    // which side to hold out the lamp on, even in the middle of a duel.
+    const x=clamp(g.p.x+g.p.face*16,39,441),y=F-76
+    g.lamps.spare={kind:'votive',style:'promise',id:'lamp.fei',x,y}
+    g.lamps.spareTime=5
+    g.callout={text:'绯　「……当心脚下。」',time:1.65}
+    g.ring(x,y,'#ffd69b',33,.46)
+    g.sound('pairKnock',x,.76)
+  }
 }
 // Use an actual turn from the encounter's rotation, including its phase,
 // offsets and secondary hazards. No parallel timings live in the bestiary.
@@ -113,6 +126,32 @@ function ready(g:Game,m:Mob,b:BossKind) {
   if(swooping(m))lockFlight(m)
   m.num=0
   const dt=m.next,c=monsters[b].color
+  if(b==='lampholder'){
+    if(m.act===1){
+      // Cuts leave the neighbouring lane open, even when the player
+      // is next to a wall. All channels lock at the sound of the tell.
+      const xs=phase===1?[m.tx]:[m.tx,m.tx+(m.tx<240?109:-109)]
+      for(let i=0;i<xs.length;i++){
+        danger(g,xs[i]-21,0,42,F+1,m.pow,'shears',m.id,dt+i*.264,.176,'#ff7854')
+      }
+    }else if(m.act===3){
+      const lamps=g.room.objects.filter(o=>o.kind==='votive')
+      const target=lamps.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0]
+      if(target){
+        // She needs a lit wick to tie the knot. A lamp that has just
+        // been struck is ready again for the duration of this move.
+        delete g.castLights[target.id]
+        g.lamps.thread={light:target,at:g.time,snared:false}
+        g.sound('relight',target.x,.62)
+        g.ring(target.x,target.y,'#ffdb85',34,.386)
+        if(!g.s.seen.catchWings&&g.settings.hint)g.callout={text:'踏亮缠着红线的纸灯',time:dt*.78}
+      }
+      danger(g,0,F-54,W,55,m.pow*1.08,'wickCut',m.id,dt,.124,'#ff7245',false,false,m.face)
+    }else if(m.act===4){
+      danger(g,0,F-47,W,48,m.pow,'wickCut',m.id,dt,.133,'#ff754a',false,false,m.face)
+      danger(g,0,0,W,F-69,m.pow,'wickCut',m.id,dt+.664,.158,'#fa6552',false,false,-m.face)
+    }
+  }
   if(b==='prima'){
     if(m.act===1){
       // The doll follows a pinned shadow if one is available at take-off.
@@ -367,6 +406,21 @@ function launch(g:Game,m:Mob,b:BossKind){
         g.sound('unsew',m.x,.94,.62)
       }
       break
+    case 'lampholder':
+      if(act===0){
+        m.anim='rush';m.next=.604;m.contact=1
+        g.sound('snip',m.x,.83,.98)
+        if(hard)enemyShot(g,m,m.aim.x,m.aim.y,134,'crane',{delay:.329,radius:7,wave:19,life:2.6})
+      }else if(act===2){
+        m.anim='fly';m.next=.822
+        arc(g,m,hard?5:4,a,1.82,149,'crane',{radius:6.8,wave:29,life:3.13})
+        if(hard)arc(g,m,3,a+.26,1.34,143,'crane',{radius:6,wave:-23,delay:.375,life:3.2})
+        g.sound('unsew',m.x,.69,.82)
+      }else{
+        if(act===3)g.lamps.thread=undefined
+        m.next=act===4?.96:act===3?.69:.598;m.anim='raise'
+      }
+      break
     case 'chilong':
       if(act===0){
         m.anim='rush';m.next=.587;m.contact=1
@@ -467,7 +521,7 @@ function follow(g:Game,m:Mob,b:BossKind) {
     }
   }
   if(u>=1){
-    const vulnerable=b==='chilong'&&(m.act===0||m.act===4)||b==='prima'&&m.act===1||b==='alcyon'&&m.act===3||b==='eclipse'&&m.act===4||b==='warden'&&m.act===1||b==='anvil'&&m.act===0||b==='keeper'&&m.act===3
+    const vulnerable=b==='lampholder'&&(m.act===0||m.act===4)||b==='chilong'&&(m.act===0||m.act===4)||b==='prima'&&m.act===1||b==='alcyon'&&m.act===3||b==='eclipse'&&m.act===4||b==='warden'&&m.act===1||b==='anvil'&&m.act===0||b==='keeper'&&m.act===3
     recover(m,(camps[b]+(vulnerable?.35:0))*speed(g),vulnerable?'hurt':'idle')
   }
 }
@@ -477,9 +531,10 @@ function position(g:Game,m:Mob,b:BossKind,dt:number) {
   if(Math.abs(dx)>6)m.face=sign(dx)
   let waiting=.47
   if(d.fly){
-    const y=b==='chilong'?(m.cycle%3===0?183:153):b==='orchid'?147:b==='scribe'?136:b==='eclipse'?164:143
+    const y=b==='lampholder'?(m.cycle%3===1?141:191):b==='chilong'?(m.cycle%3===0?183:153):b==='orchid'?147:b==='scribe'?136:b==='eclipse'?164:143
     const tx=m.origin.x>W*.5?106:374
     let hover=m.cycle%3===1?tx:clamp(m.origin.x+(dist<77?-m.face: m.face)*55,80,400)
+    if(b==='lampholder')hover=m.cycle%3===1?tx:clamp(p.x-m.face*128,83,397)
     if(b==='eclipse')hover=m.cycle%3===0?240:tx
     waiting=b==='eclipse'?.725:.719
     const u=smooth(m.time/waiting)
@@ -505,6 +560,20 @@ export function bossAI(g:Game,m:Mob,dt:number){
     if(m.time>=m.next){m.armor=0;state(m,'idle','idle')}
     return
   }
+  if(b==='lampholder'&&g.lamps.thread?.snared&&m.state==='wind'){
+    const o=g.lamps.thread.light
+    g.lamps.thread=undefined;g.clearHit(m.id,false)
+    m.stagger=0;m.armor=0
+    recover(m,1.45,'hurt')
+    g.s.seen.catchWings=true
+    g.freeze(.087);g.shake(2.5);g.sound('unsew',m.x,.81,.79)
+    g.burst(o.x,o.y,'#ffa578',11,169,'petal',-1.26,3,24)
+    g.ring(m.x,m.y-35,'#fff098',56,.38)
+    g.burst(m.x,m.y-35,'#ff9381',18,172,'feather',.18,6.28,123)
+    g.callout={text:'红线缠上了她的翅膀',time:1.22}
+    g.vibrate(.42,108,'thunder')
+    return
+  }
   if(m.stagger>=1&&m.armor===0){
     m.stagger=0;m.stun=.765;recover(m,.195,'hurt')
     g.sound('break',m.x);g.ring(m.x,m.y-m.h*.5,'#fcedbd',54,.41)
@@ -517,6 +586,7 @@ export function bossAI(g:Game,m:Mob,dt:number){
     if(m.time>=m.next)launch(g,m,b)
   }else if(m.state==='attack')follow(g,m,b)
   else if(m.state==='recover'){
+    if(b==='lampholder'&&m.act===3&&m.next>1)m.y=lerp(m.origin.y,F,smooth(m.time/.32))
     m.vx=m.vy=0
     if(m.time>=m.next){m.armor=0;state(m,'idle','idle')}
   } else if(m.state!=='sleep')recover(m,.35)

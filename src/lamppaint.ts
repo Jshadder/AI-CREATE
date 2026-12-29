@@ -1,0 +1,210 @@
+import type {Ctx} from './draw.ts'
+import {ellipse,ln,rect,star,sprite,glow,ring,diamond,dot,gradient,polygon,clipRect} from './draw.ts'
+import {mod,lerp,clamp,smooth,sat,TAU,sign} from './math.ts'
+import type {Game} from './game.ts'
+import type {ObjectDef} from './model.ts'
+import {lampOn,canReachLamp,rekindle} from './wick.ts'
+import {driftAway,penDown,lastStroke} from './sending.ts'
+import {beat} from './companion.ts'
+
+function ribbon(c:Ctx,x:number,y:number,t:number,d:number,len:number,breeze=0){
+  const phi=t*5+x*.02
+  for(let i=0;i<6;i++){
+    const a=i/6,b=(i+1)/6
+    const at=x+d*(Math.sin(a*6-phi)*a*3+a*breeze)
+    const to=x+d*(Math.sin(b*6-phi)*b*3+b*breeze)
+    const dy=y+len*a,end=y+len*b
+    ln(c,at,dy,to,end,i===5?'#871b3e':'#ac1536',2.02-a)
+    ln(c,at+.32,dy,to+.32,end,i%2?'#ff7e5f':'#ff4661',.8-a*.28)
+  }
+}
+// The hairline is always visible. The wide, fast moving ribbon follows
+// the actual contact time, including hit stop, and arrives with the bell.
+export function glissando(c:Ctx,g:Game,t:number){
+  if(!g.s.flags.wick)return
+  if(g.lamps.spare)paperLamp(c,g,g.lamps.spare,t)
+  const trap=g.lamps.thread,boss=g.boss
+  if(trap&&boss&&boss.state==='wind'){
+    const v=sat(boss.time/boss.next),o=trap.light
+    const x=boss.x+boss.face*8,y=boss.y-37
+    const mx=lerp(x,o.x,.5),my=lerp(y,o.y,.5)+28*(1-v)
+    c.save()
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,o.x,o.y)
+    c.strokeStyle='#580c2d';c.lineWidth=2.38;c.stroke()
+    c.strokeStyle='#ff5160';c.lineWidth=1.47;c.stroke()
+    c.setLineDash([5,4]);c.lineDashOffset=-t*86;c.strokeStyle='#ffedac';c.lineWidth=.75;c.stroke()
+    c.restore()
+    const radius=20+(1-v)*9
+    ring(c,o.x,o.y,radius,'#661435',2.69)
+    ring(c,o.x,o.y,radius,'#ff6161',1.67)
+    ring(c,o.x,o.y,radius,'#ffe390',1.74,-Math.PI*.5,TAU*v-Math.PI*.5)
+    for(let i=0;i<4;i++){
+      const a=i*TAU*.25+t*2.65
+      star(c,o.x+radius*Math.cos(a),o.y+radius*Math.sin(a),3.41,'#fff8d1',a)
+    }
+  }
+  for(const o of g.room.objects){
+    if(o.style!=='call'||o.kind!=='votive')continue
+    const to=g.room.objects.find(k=>k.kind==='votive'&&k.require===o.value)
+    if(!to)continue
+    const d=sign(to.x-o.x),rise=Math.min(42,Math.abs(to.x-o.x)*.237)
+    const pathY=(q:number)=>lerp(o.y,to.y,q)-4*q*(1-q)*rise
+    const pathX=(q:number)=>lerp(o.x,to.x,q)
+    const flight=g.lamps.replies.find(k=>k.from===o)
+    const u=flight?sat(1+(g.time-flight.at)/beat):mod(t*.55,1)
+    c.save();c.beginPath()
+    c.moveTo(o.x,o.y)
+    c.quadraticCurveTo((o.x+to.x)*.5,(o.y+to.y)*.5-rise*2,to.x,to.y)
+    c.lineWidth=flight?1.46:.64
+    c.strokeStyle=flight?'#ff9785':'#ffca967e'
+    c.stroke()
+    for(let i=0;i<3;i++){
+      const q=.26+i*.24,x=pathX(q),y=pathY(q)
+      diamond(c,x,y,1.55,'#e99679','#6c213b',.42,1.32)
+    }
+    if(flight){
+      for(let j=7;j>0;j--){
+        const v=sat(u-j*.048)
+        ln(c,pathX(v),pathY(v),pathX(sat(v+.052)),pathY(sat(v+.052)),j>4?'#ff5b5b94':'#fff6c1',3.1-.32*j)
+      }
+      const x=pathX(u),y=pathY(u)
+      glow(c,x,y,23,'#ff6736',.87)
+      star(c,x,y,6.8,'#fffecf',u*1.45)
+    }else if(!g.settings.light){
+      star(c,pathX(u),pathY(u),Math.sin(u*Math.PI)*3.24,'#ffe8b0')
+    }
+    const age=.54-(g.pulses[to.id+'.arrive']||0)
+    if(age<.54&&!g.settings.light){
+      const a=sat(1-age/.54),x=to.x-d*(19+5*a),y=to.y+22-a*7
+      const key='fei'+(age<.096?25:age<.21?26:27)
+      sprite(c,key,x,y,d,.89,undefined,a*.69)
+      sprite(c,key,x,y,d,.89,'#fea0a8',a*.26)
+    }
+    c.restore()
+  }
+}
+export function paperLamp(c:Ctx,g:Game,o:ObjectDef,t:number){
+  const lit=lampOn(g,o),pair=o.style==='call'||o.style==='next'
+  const royal=o.style==='water'||o.style==='paper'
+  const spent=o.value&&g.s.flags[o.value]
+  const gift=o===g.lamps.spare,dim=g.settings.light
+  const phase=Math.sin(t*2.43+o.x*.063)
+  const rest=g.castLights[o.id]||0
+  const tap=g.lamps.previous===o.id?g.time-g.lamps.last:5
+  const close=lit&&canReachLamp(g,o)
+  const x=o.x,y=o.y+(dim?0:phase*1.94+Math.sin(sat(tap/.28)*Math.PI)*7)
+  const col=gift?'#ffc2ba':royal?'#ff7539':pair?'#ff9674':'#ffb940'
+  const base=royal?'votiveRoyal':pair?'votivePair':'votiveDay'
+  if(!lit&&!rest&&!pair&&!gift&&!g.s.flags.wick)return
+  if(lit){
+    glow(c,x,y,close?42:royal?41:34,col,close?.93:.53+phase*.043)
+    if(!dim)glow(c,x,y-1,16,'#fff59c',.5)
+  }
+  if(royal){
+    for(const d of [-1,1])ribbon(c,x+d*9,y+6,t,d,18+phase*2)
+  }
+  c.save()
+  c.translate(x,y)
+  if(!dim)c.rotate(Math.sin(t*2+o.y)*.042)
+  sprite(c,lit?base:'votiveNight',0,0,1,lit?1:pair?.98:.895,undefined,!lit&&!rest?.84:1)
+  if(lit){
+    if(!dim)glow(c,-1,1,9,'#ffbd47',.41+Math.sin(t*13+o.x)*.13)
+    star(c,-1,0,close?4.42:1.97+phase*.65,'#fffbce')
+  }
+  c.restore()
+  if(!dim&&lit){
+    for(let j=0;j<3;j++){
+      const u=mod(t*(.42+.11*j)+j/3+x*.69,1)
+      const dx=(11+Math.cos(t*2+j+x)*2.6)*(j%2?1:-1)
+      star(c,x+dx,y+10-u*27,Math.sin(u*Math.PI)*1.62,'#ffde87',t+u)
+    }
+  }
+  const r=royal?18.53:15.87
+  if(close){
+    for(let i=0;i<4;i++){
+      const a=i*TAU/4+.209+phase*.066
+      ring(c,x,y,r+1,'#4b2137b9',2.45,a,a+1.10)
+      ring(c,x,y,r+1,'#fff8c6',1.35,a,a+1.10)
+      diamond(c,x+Math.cos(a)*(r+1),y+Math.sin(a)*(r+1),1.25,'#ffffff')
+    }
+  }
+  if(rest>0||gift||o.style==='next'&&lit){
+    const remaining=rest?1-rest/rekindle:gift?g.lamps.spareTime/(o.style==='promise'?5:3.6):(g.pulses[o.require!]||0)/4.6
+    const a=-Math.PI*.5
+    ring(c,x,y,r,'#351632a8',1.3)
+    ring(c,x,y,r,rest?'#ffd9a4':'#ffbdab',.91,a,a+TAU*sat(remaining))
+  }else if(royal&&spent){
+    star(c,x,y-r-5,3.4,'#a1fff0')
+  }else if(royal){
+    diamond(c,x,y-r-5,2.45,'#ff4b35','#fff8cc',.93,1.28)
+  }else if(pair&&!lit){
+    star(c,x,y-1,3.38+phase,'#daafd5',.25)
+  }
+}
+function writing(c:Ctx,g:Game,o:ObjectDef,t:number){
+  const a=g.lamps.sending!
+  const q=smooth((a.age-penDown)/(lastStroke-penDown))
+  const u=sat(a.released/driftAway),up=u*u*(2-u)
+  const x=o.x+u*(47+Math.sin(t*2.1)*12),y=o.y-35-up*205+Math.sin(t*3)*1.3
+  const z=1-.83*up
+  c.save()
+  c.translate(x,y);c.scale(z,z);c.globalAlpha*=sat((1-u)*9)
+  glow(c,0,0,45,'#ffbe53',.49+.24*q)
+  const fly=a.released>=0
+  ribbon(c,0,12,t,-1,a.ready?11:14+13*u,up*19)
+  sprite(c,'votiveDay',0,0,1,1.17)
+  if(!fly){
+    rect(c,-10,-2.67,20,6.6,'#7c3624b0')
+    rect(c,-10,-3.2,20,5.88,'#fff2ba')
+    ln(c,-7,-1,6*q-7,-1,'#993943',.97)
+    ln(c,-4,.8,lerp(-4,7,sat((q-.25)/.75)),.8,'#893643',.79)
+    if(q>0)star(c,q*16-8,-.2,2,'#fff')
+    if(a.ready){
+      glow(c,8,0,9,'#ffcf70',.63)
+      star(c,8,-1,3.2,'#fffde9')
+    }
+  }
+  c.restore()
+  if(!g.settings.light){
+    const s=sign(o.x-g.p.x)
+    const xx=o.x+s*26
+    const v=sat(a.age*3.34)*sat((1-u)*1.68)
+    sprite(c,'fei'+(u>.22?2:3),xx,o.y,-s,1,undefined,v*.66)
+    sprite(c,'fei'+(u>.22?2:3),xx,o.y,-s,1,'#ffa898',v*.16)
+    for(let j=0;j<6;j++){
+      const k=mod(u*3.5+j*.15,1)
+      star(c,x+Math.sin(j*3+k*4)*9,y+11+k*19,k*2*u,'#ffd786')
+    }
+  }
+}
+export function lanternStand(c:Ctx,g:Game,o:ObjectDef,t:number){
+  const x=o.x,y=o.y,f=g.s.flags
+  const wave=Math.sin(2.7*t)
+  if(o.style==='window'){
+    glow(c,x,y-34,52,'#65cfea',f.wick?.27:.6)
+    sprite(c,'standWindow',x,y)
+    c.save()
+    clipRect(c,x-13.8,y-41,27,29)
+    if(!f.parted||f.safeHarbor)sprite(c,'fei0',x-3,y+6,-1,.94,undefined,.58)
+    const v=mod(t*.44,1)
+    polygon(c,[x-17,y-61+v*69,x+16,y-75+v*69,x+16,y-69+v*69,x-17,y-51+v*69],'#baffff70')
+    c.restore()
+    for(let j=0;j<7;j++){
+      const a=j+t*1.71,yy=y-10+Math.sin(a)*2.7-j*4.32
+      ln(c,x+Math.cos(a)*10-3,yy,x+Math.cos(a)*10+4,yy,'#a5f9ff9e',.62)
+    }
+    star(c,x-.7,y-49,3.8+wave,'#ffeeaf',.14)
+    if(!f.wick)sprite(c,'paperCrane',x+12,y-11+wave,1,.51)
+  }else if(o.style==='wings'){
+    sprite(c,'bolts',x+1,y,1,.87)
+    sprite(c,'shears',x-6,y-33,-1,1.1)
+    star(c,x-6,y-38,3.68,'#fffbcf')
+  }else{
+    sprite(c,'standBook',x-3,y)
+    if(g.lamps.sending)writing(c,g,o,t)
+    else if(!f.sentLamp){
+      glow(c,x,y-41,35,'#ffb548',.51)
+      sprite(c,'votiveDay',x-4,y-43+wave)
+    }else sprite(c,'paperCrane',x-9,y-26+wave,1,.54)
+  }
+}

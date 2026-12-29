@@ -101,6 +101,20 @@ export const blocking:Record<BossKind,Sequence>={
       [8,8,8,4,4,4,4],[9,6,9,9,1,0,9,9],[9,6,1,3,0,6,2],[8,8,8,4,4,4,4,1],[9,9,0,7,0,9,9,3]
     ],tired:[10,5,5,6,2,1]
   },
+  lampholder:{
+    rest:[0,0,0,1,1,2,2,1,1,0],stride:[1,2,3,4,3,2,1,0],
+    change:[11,12,12,13,14,14,13,13,13,3,1],
+    wind:[
+      [0,1,6,6,6,7,7],[2,3,5,9,9,9],[2,1,12,13,13,13,14],
+      [0,6,12,13,14,14,14],[5,9,9,9,14,14,14,14]
+    ],
+    release:[
+      [7,8,8,8,8,8,4,10],[9,3,10,10,6,10,2],
+      [14,13,13,17,13,13,12],[10,10,11,11,11,6,0],
+      [14,10,10,11,11,12,13,9,5,1]
+    ],
+    tired:[11,11,11,6,0,0]
+  },
   chilong:{
     rest:[0,0,2,2,0,6,6,0],stride:[0,2,1,6,0,6,1,2],change:[10,10,7,7,9,4,9,0],
     wind:[
@@ -117,6 +131,10 @@ export function act(m:Mob){
   const name=m.kind as BossKind
   const seq=blocking[name]
   const t=sat(m.time/(m.next||1))
+  if(name==='lampholder'){
+    if(m.dead||m.dying)return m.dying<.117?15:m.dying<.25?16:m.dying<kneel?17:11
+    if(m.stun>0)return m.stun>.417?16:15
+  }
   if(m.dead||m.dying)return m.dying<.176?10:m.dying<kneel?5:11
   if(m.stun>0)return m.stun>.26?10:5
   if(m.state==='change')return sample(seq.change,t)

@@ -18,6 +18,7 @@ const instructions:Record<Ability,[string,string]>={
   thread:['星环亮起时按 {hook} 飞向它','脱钩后仍可跳跃或冲刺'],
   trace:['站稳后按 {trace} 留下影子','再按一次回到原位，沿途斩击'],
   carp:['用方向键游动，按 {dash} 撞碎鱼纹闸','向上游出水面可以跃起'],
+  wick:['在空中贴近纸灯时按 {attack}','借灯跃起，再次使用盐羽和空中闪避'],
   chime:['按 {art} 奏术敲响白钟或银墙','每连续命中五次，唤起一道剑波']
 }
 function plate(ui:Stage,title:string){
@@ -28,7 +29,8 @@ function plate(ui:Stage,title:string){
   c.save()
   clipRect(c,x,y,w,h)
   c.imageSmoothingEnabled=true
-  if(k==='moon')backdrop(c,'handoff',x,y,w,h,true,.5)
+  if(k==='wick')backdrop(c,'twoNames',x,y,w,h,true,.67)
+  else if(k==='moon')backdrop(c,'handoff',x,y,w,h,true,.5)
   else if(k==='reed')backdrop(c,'letters',x,y,w,h,true,.54)
   else if(img){
     const b=img.width/2,cut=3+12*(1-ease(age/.82))

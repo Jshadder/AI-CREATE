@@ -20,7 +20,7 @@ export function decodeSamples(data:ArrayBuffer):Int16Array {
 }
 type Footing='deck'|'stone'|'metal'|'cloth'|'wet'
 const ground:Record<Zone,Footing>={
-  quay:'deck',reef:'wet',nave:'stone',foundry:'metal',garden:'stone',
+  lamplit:'stone',quay:'deck',reef:'wet',nave:'stone',foundry:'metal',garden:'stone',
   library:'deck',opera:'cloth',tower:'metal',palace:'stone',deep:'wet',zephyr:'deck'
 }
 export function footing(zone:Zone,floor:Platform|null){

@@ -6,7 +6,7 @@ import {flightPoint,isFlier,swooping} from './flight.ts'
 
 const amber='#ffb43a',sun='#fff4b9',scarlet='#ff394e',rose='#ffdfcf'
 const coal='#1c0718'
-const reach:Partial<Record<Species,number>>={ceramic:107,lancer:82,pike:77,shade:83,shell:45}
+const reach:Partial<Record<Species,number>>={lamplighter:69,ceramic:107,lancer:82,pike:77,shade:83,shell:45}
 const range=(m:Mob)=>{
   switch(m.kind){
     case 'prima':return m.act===0||m.act===3?85:0

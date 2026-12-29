@@ -26,6 +26,19 @@ export function mobFrame(m:Mob){
   const a=m.anim
   const phase=m.age*9.1
   if(m.boss)return act(m)
+  if(m.kind==='dart'){
+    if(m.stun>0||a==='hurt')return 7
+    if(m.state==='wind')return m.time<m.next*.18?1:4
+    if(m.state==='attack')return m.vy>63?5:6
+    return [0,1,2,3,2,1][Math.floor(m.age*19)%6]
+  }
+  if(m.kind==='lamplighter'){
+    if(m.stun>0||a==='hurt')return 7
+    if(m.state==='wind')return m.time<m.next*.46?6:4
+    if(m.state==='attack')return m.time<.195?5:m.time<.343?4:m.time<.751?6:0
+    if(a==='walk')return Math.floor(m.stride)%4
+    return a==='recover'&&m.time<.13?2:0
+  }
   if(bestiary[m.kind+4]){
     if(m.stun>0||a==='hurt')return 6
     if(m.kind==='blade')return m.state==='attack'?[4,3,5,2][Math.floor(m.age*26)%4]:Math.floor(m.age*17)%4
@@ -160,9 +173,19 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true
       }
     }
     if(m.kind==='wisp'||m.kind==='jelly'||m.kind==='chorus')glow(c,x,y-m.h*.53,m.h*1.3,def.color,.26)
+    if(m.kind==='dart'&&m.contact){
+      const x0=m.origin.x,y0=m.origin.y-6,light=sat(m.time/m.next)
+      ln(c,x0,y0,x,y-7,'#ffd88469',.88)
+      glow(c,x0,y0,12*light,'#ff6737',.39)
+      diamond(c,x0,y0,1+light*2,'#ffab64','#fff4d7',.7)
+    }
     if(m.kind==='twin')partnerEcho(c,m,x,y,f)
     if(telegraph&&m.state==='wind'&&m.glow>0)attackPath(c,g,m,x,y,t)
     figure(c,k,x,y,d,scale,m.boss?.39:.264)
+    if(m.kind==='lamplighter'&&m.stun<=0){
+      const tip=[13,16,12,21,22,39,23,26][f],h=[11,14,14,19,17,17,39,7][f]
+      glow(c,x+tip*d,y-h,10+1.1*Math.sin(t*21),'#ff8525',.29)
+    }
     if(m.flash>0){
       const a=sat(m.flash*18)
       sprite(c,k,x,y,d,scale,'#fff4e3',a*(g.settings.flash*.55+.099))

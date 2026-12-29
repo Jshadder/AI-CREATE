@@ -1,3 +1,5 @@
+import {headlandLight,skyBreak} from './lighthouse.ts'
+import {glissando,paperLamp,lanternStand} from './lamppaint.ts'
 import {surf} from './current.ts'
 import {machine,conveyance,leash,part} from './clockwork.ts'
 import {names} from './names.ts'
@@ -45,6 +47,7 @@ export function backdropLayer(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,s
     rect(rear,0,0,W,H,pal[r.zone].void)
   }
   if(g.settings.light)return
+  if(r.zone==='lamplit')headlandLight(c,g,t,px,py,width,height)
   if(r.zone==='quay'){
     if(r.id==='breakwater'||r.id==='customs'){
       const horizon=height*.735+py, moonX=width*.35+px
@@ -107,6 +110,14 @@ export function weather(c:Ctx,r:Room,g:Game,t:number,cx:number,cy:number,near=fa
     }else if(zone==='quay'){
       c.globalAlpha=(near?.22:.12)+f*.043
       line(c,x,y,x-1-p.size*.51*sp,y+p.size*3.85*sp,'#a6c8ee')
+    }else if(zone==='lamplit'){
+      const paper=r.scheme==='inn'||r.scheme==='violet'
+      if(j%4===0&&paper){
+        ellipse(c,x,y,1.72*sp,(.35+.32*f)*sp,j%8?'#fce0d9':'#eb9bee',Math.sin(t*2.1+a)*1.75)
+      }else{
+        if(near&&j%5===0)glow(c,x,y,6,'#ffc660',.41)
+        star(c,x,y,(near?1.34:.89)*f,r.scheme==='grotto'?'#81eff2':'#ffdc86',.09)
+      }
     }else if(zone==='library'&&j%4===0){
       polygon(c,[x-2,y,x+2,y-1,x+1,y+1+Math.sin(a+t)*2,x-2,y+1],'#e8cdb0')
     }else if(zone==='foundry'){
@@ -123,6 +134,7 @@ function factors(z:Zone){
   if(z==='quay')return 6.2
   if(z==='garden')return .84
   if(z==='reef')return -.68
+  if(z==='lamplit')return -.91
   if(z==='foundry')return -1.88
   if(z==='nave'||z==='tower')return -.52
   return .48
@@ -270,7 +282,8 @@ export function hazards(c:Ctx,g:Game,t:number,cx:number,cy:number){
       }
       if(large)for(let j=0;j<w-18;j+=22)glow(c,x+j,y+b-7,21,'#eb466b',.32)
     }else if(h.kind==='magma'||h.kind==='tide'){
-      surf(c,g,h.kind==='magma'?2:g.room.zone==='deep'?1:0,t,cx,x,y,w,b)
+      if(h.kind==='tide'&&(g.room.zone==='zephyr'||g.room.id==='sunsetRail'))skyBreak(c,g.room,x,y,w,b,t,cx)
+      else surf(c,g,h.kind==='magma'?2:g.room.zone==='deep'?1:0,t,cx,x,y,w,b)
     }else if(h.kind==='saw'||h.kind==='gear'||h.kind==='pendulum'){
       const X=x+w*.5,Y=y+b*.5
       const anchorX=h.x+h.w/2,anchorY=h.y+h.h/2
@@ -371,12 +384,15 @@ function votives(c:Ctx,g:Game,t:number){
 }
 export function objects(c:Ctx,g:Game,t:number,cx:number,cy:number){
   if(g.room.id==='lantern')votives(c,g,t)
+  if(g.room.zone==='lamplit'||g.lamps.spare)glissando(c,g,t)
   const p=pal[g.room.zone],s=g.s,h=g.p,hook=hookTarget(g,g.fLast.axis,h.aimY>0)
   for(const o of g.room.objects){
     if(!g.visible(o)||o.x<cx-94||o.x>cx+W+94||o.y<cy-24||o.y>cy+H+(o.kind==='breeze'?(o.amount||120)+40:124))continue
     const {kind,x,y,id}=o
     const wave=Math.sin(t*3.11+x)
     const a=g.castLights[id]||0
+    if(kind==='votive'){paperLamp(c,g,o,t);continue}
+    if(kind==='lanternpost'){lanternStand(c,g,o,t);continue}
     if(kind==='drill'||kind==='gong'){workshopProp(c,g,o,t);continue}
     if(kind==='glaze'){porcelain(c,x,y,t,o.style==='font');continue}
     if(kind==='plate'||kind==='breeze'||kind==='envelope'){airAndSilk(c,g,o,t);continue}

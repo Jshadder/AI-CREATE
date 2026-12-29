@@ -196,12 +196,13 @@ export class Pilot {
     let start=g.time,again=false,dashed=false
     const first=late||(style==='J'?26:style==='d'?23:style==='H'?22:32)
     const second=style==='H'?first+13:style==='D'?first+23:first
-    for(let i=0;i<181;i++){
+    for(let i=0;i<(style==='W'?321:181);i++){
       const t=Math.round((g.time-start)*60)
       if(id!==this.id||g.travel)break
       if(i>5&&p.grounded&&!p.hurt&&!p.dash&&!p.hook&&!g.timeStop)break
       let k=this.runIn(target)
       if(hold===0||t<hold)k|=K.jump
+      if(style==='W'&&t>=late)k|=K.attack
       if(jump2){
         const f=style==='D'?first:second
         if(t>=f-2&&t<f)k&=~K.jump
@@ -414,7 +415,7 @@ export class Pilot {
         case 'z':this.cast(n,false);break
         case 'y':this.cast(n,true);break
         case 'h':case 'u':this.hook(sign(n),Math.abs(n),k==='u');break
-        case 'j':case 'J':case 'H':case 'D':case 'd':
+        case 'W':case 'j':case 'J':case 'H':case 'D':case 'd':
           this.jump(n,k,Number(more)||0,Number(hold)||0);break
         case 'pin':case 'recall':{
           this.ready()

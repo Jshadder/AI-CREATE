@@ -15,11 +15,13 @@ const cues:Record<MinionKind,[string,number]>={
   harpy:['攫取',116],pod:['投种',125],hound:['扑咬',64],gunner:['叠炮',125],blade:['旋刃',88],
   jelly:['放电',35],eel:['折返',92],mimic:['吞金',40],quill:['散页',127],gargoyle:['俯冲',99],
   sentry:['斩与破',53],shade:['穿身',76],chorus:['和声',121],pierrot:['跃刺',75],reel:['放线',83],
-  raptor:['回翼',94],lancer:['突枪',79],ceramic:['横斩挑锋',68],lionfish:['散鳍',105],coil:['落印',108]
+  raptor:['回翼',94],lancer:['突枪',79],ceramic:['横斩挑锋',68],lionfish:['散鳍',105],coil:['落印',108],
+  dart:['留书',125],lamplighter:['滴蜡',59]
 }
 export const moveTitles=(k:Species)=>isBoss(k)?patterns[k].map(q=>q.title):[cues[k][0]]
 function distance(k:Species,index:number){
   if(!isBoss(k))return cues[k][1]
+  if(k==='lampholder')return [162,132,134,148,149][index]
   if(k==='chilong'&&index===1)return 86
   if(k==='anvil')return [48,133,139,100][index]
   if(k==='twin')return [94,129,122,70][index]
@@ -34,7 +36,8 @@ function copyForPractice(source:Save,k:Species,index:number){
   // Neither the save callback nor a pointer to a living hero is inherited.
   const s:Save=JSON.parse(JSON.stringify(source))
   s.parries=s.seconds=0
-  s.current=k==='chilong'?'dragon':'mirror'
+  s.current=k==='chilong'?'dragon':k==='lampholder'?'iris':'mirror'
+  if(k==='lampholder')s.flags.lampholder=s.flags.wick=true
   s.flags.twin=s.flags.chilong=s.flags.opened=true
   s.flags.safeHarbor=false
   s.start={x:k==='keeper'&&index===1?155:k==='scribe'&&index===2?204:k==='orchid'&&index===3?171:189,y:F}
@@ -86,7 +89,7 @@ export class Rehearsal {
     const s:Save=JSON.parse(JSON.stringify(this.save))
     const g=this.g=new Mirage(s,this.settings)
     const r=rooms.find(r=>r.spawns.some(m=>m.kind===k))!
-    g.room={...g.room,zone:r.zone,objects:[],hazards:[],exits:[],spawns:[],boss:isBoss(k)?k:undefined}
+    g.room={...g.room,zone:r.zone,objects:k==='lampholder'?r.objects.filter(o=>o.kind==='votive'):[],hazards:[],exits:[],spawns:[],boss:isBoss(k)?k:undefined}
     g.partner=null;g.p.inv=0;g.time=1;g.dirty=false;g.introTime=0
     g.onInjury=parryable=>{
       if(this.hitAt<0){this.hitAt=this.elapsed;this.red=!parryable}
@@ -124,7 +127,7 @@ export class Rehearsal {
       return {kind:'hit',line:g.s.parries?'挡住了第一下，留心追击':'等招式贴身再格返'}
     }
     if(g.s.parries)return {kind:'parry',line:'格返成功'+(g.s.parries>1?' × '+g.s.parries:'')}
-    if(!this.launched)return {kind:'interrupt',line:'抢先打断了起手'}
+    if(!this.launched)return {kind:'interrupt',line:this.enemy.kind==='lampholder'&&this.enemy.act===3&&g.s.seen.catchWings?'借力踏灯，绊住了双翼':'抢先打断了起手'}
     return this.armed?{kind:'avoid',line:'无伤避过'}:{kind:'safe',line:'站在了空隙里'}
   }
   step(f:Frame=empty){

@@ -62,11 +62,11 @@ export function closeHit(g:Game,m:Mob,reach:number,h:number,yOffset=0,delay=0,du
 }
 const strikeRange:Record<MinionKind,number>={
   crab:45,moth:144,pike:84,wisp:229,shell:73,harpy:182,pod:216,hound:123,gunner:232,blade:157,jelly:109,eel:196,
-  mimic:86,quill:244,gargoyle:167,sentry:99,shade:138,chorus:261,pierrot:139,reel:187,raptor:199,lancer:152,ceramic:101,lionfish:163,coil:235
+  mimic:86,quill:244,gargoyle:167,sentry:99,shade:138,chorus:261,pierrot:139,reel:187,raptor:199,lancer:152,ceramic:101,lionfish:163,coil:235,dart:161,lamplighter:75
 }
 const warning:Record<MinionKind,number>={
   crab:.48,moth:.44,pike:.465,wisp:.55,shell:.56,harpy:.396,pod:.66,hound:.46,gunner:.66,blade:.42,jelly:.65,eel:.435,
-  mimic:.5,quill:.52,gargoyle:.57,sentry:.48,shade:.37,chorus:.66,pierrot:.472,reel:.71,raptor:.486,lancer:.574,ceramic:.584,lionfish:.553,coil:.645
+  mimic:.5,quill:.52,gargoyle:.57,sentry:.48,shade:.37,chorus:.66,pierrot:.472,reel:.71,raptor:.486,lancer:.574,ceramic:.584,lionfish:.553,coil:.645,dart:.497,lamplighter:.591
 }
 const ranged=new Set<Species>(['quill','chorus','pod','gunner','wisp','jelly','reel','coil','lionfish'])
 function stalk(g:Game,m:Mob,dt:number,kind:MinionKind) {
@@ -176,6 +176,14 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       m.next=.462;m.vx=m.face*338;m.contact=1
       closeHit(g,m,82,27,9,.091,.15,true,'duel')
       g.sound('lunge',m.x,.82,.76);break
+    case 'lamplighter':
+      m.next=.83
+      closeHit(g,m,69,22,8,0,.137,true,'duel')
+      // Store the impact point of the crook. Only a missed or unguarded
+      // thrust can spill the wax. The second cue is its own floor outline.
+      m.tx=clamp(m.aim.x,m.x-65,m.x+65)
+      m.ty=m.y
+      break
     case 'pike':
       m.vx=m.face*135;closeHit(g,m,77,22,10);m.next=.19;break
     case 'sentry':
@@ -204,7 +212,7 @@ function startAttack(g:Game,m:Mob,k:MinionKind){
       g.ring(m.x,m.y-14,'#ffd4ff',59,.3)
       g.sound('electric',m.x);break
     case 'wisp':enemyShot(g,m,m.aim.x,m.aim.y,127,'ember',{homing:.75,radius:6});g.sound('shoot',x,.62);break
-    case 'moth':case 'harpy':case 'gargoyle':case 'eel':case 'raptor':case 'blade':{
+    case 'dart':case 'moth':case 'harpy':case 'gargoyle':case 'eel':case 'raptor':case 'blade':{
       const v=velocity(m)
       m.vx=v.vx;m.vy=v.vy;m.next=v.time
       m.contact=k==='blade'?2:1
@@ -220,6 +228,12 @@ function enemyAI(g:Game,m:Mob,dt:number){
   else if(m.state==='wind'){
     if(m.time>=m.next)startAttack(g,m,k)
   }else if(m.state==='attack'){
+    if(k==='lamplighter'&&m.time>=.162&&!m.fired){
+      m.fired=1
+      danger(g,m.tx-17,m.ty-72,34,73,m.pow*.93,'fire',m.id,.524,.175,'#ff7435')
+      g.sound('relight',m.tx,.54,.75)
+      g.burst(m.tx,m.ty-3,'#ffbf61',6,65,'ember',-1.57,1.44,227,1.44,.41)
+    }
     if(k==='ceramic'&&m.time>.23&&!m.fired){
       m.fired=1;m.vx=0
       closeHit(g,m,69,48,0,.124,.139,true,'arc')
@@ -233,6 +247,13 @@ function enemyAI(g:Game,m:Mob,dt:number){
       m.fired=1;closeHit(g,m,38,51,0,0,.124,true,'arc')
     }
     if(m.time>=m.next){
+      if(k==='dart'&&m.contact){
+        const x=m.origin.x,y=m.origin.y-m.h/2
+        // A clean miss leaves a folded message at takeoff. A body hit
+        // consumes contact. A parry bypasses the release state entirely.
+        enemyShot(g,m,m.aim.x,m.aim.y,158,'page',{radius:6,delay:.156,life:1.39,volley:true},x,y)
+        g.burst(x,y,'#ffd897',6,45,'petal',-.9,3.2,98,1.6,.38)
+      }
       if(k==='raptor'&&m.cycle%2===1){
         m.contact=0
         m.face=sign(m.home.x-m.x)

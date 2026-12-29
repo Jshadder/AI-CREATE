@@ -136,7 +136,7 @@ function preview(ui:Stage,opt:Item){
     keyText(c,entry(k).effect||'',ui.pad,332,189,8.44,C.gold,'center',229,true,'field')
     const list=Object.keys(powers)
     for(let i=0;i<list.length;i++){
-      const xx=235+32.6*i,id=list[i],ok=s.flags[id]
+      const xx=232+200*i/Math.max(1,list.length-1),id=list[i],ok=s.flags[id]
       if(id===k)diamond(c,xx,215,11.07,'#2d365091',C.gold,.54,1.04)
       if(ok){
         icon(c,id,xx,215,17.5,id===k?1:.72)

@@ -73,6 +73,10 @@ class Draft {
   bench(x:number,y=this.base){return this.object('save',x,y,{id:'save.'+this.r.id})}
   switch(key:string,x:number,y=this.base,note?:string){return this.object('lever',x,y,{value:key,note})}
   ring(key:string,x:number,y:number,amount=0,style?:string){return this.object('bell',x,y,{value:key,amount,style})}
+  wick(x:number,y:number,key?:string,style?:string,require?:string){
+    return this.object('votive',x,y,{value:key,style,require})
+  }
+  wickRoute(...a:[number,number][]){for(const [x,y] of a)this.wick(x,y);return this}
   star(x:number,y:number){return this.object('star',x,y)}
   stars(...p:[number,number][]){for(const [x,y] of p)this.star(x,y);return this}
   plate(key:string,x:number,y=this.base,pair=false){return this.object('plate',x,y,{value:key,style:pair?'pair':'hold'})}

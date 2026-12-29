@@ -9,9 +9,9 @@ export const surface:Record<Species,Material>={
   crab:'bronze',moth:'wing',pike:'iron',wisp:'spirit',shell:'china',harpy:'wing',
   pod:'petal',hound:'bronze',gunner:'bronze',blade:'iron',jelly:'brine',eel:'brine',
   mimic:'bronze',quill:'spirit',gargoyle:'china',sentry:'iron',shade:'spirit',chorus:'spirit',
-  pierrot:'silk',reel:'silk',raptor:'wing',lancer:'iron',ceramic:'china',lionfish:'brine',coil:'brine',
+  pierrot:'silk',reel:'silk',raptor:'wing',lancer:'iron',ceramic:'china',lionfish:'brine',coil:'brine',dart:'silk',lamplighter:'bronze',
   warden:'iron',orchid:'petal',anvil:'bronze',siren:'brine',scribe:'spirit',keeper:'iron',
-  eclipse:'spirit',twin:'silk',prima:'silk',alcyon:'wing',chilong:'china'
+  eclipse:'spirit',twin:'silk',prima:'silk',alcyon:'wing',chilong:'china',lampholder:'silk'
 }
 export const sparks:Record<Material,[string,string,string]>={
   bronze:['#a74428','#f1862d','#fff292'],iron:['#354468','#8eb6e6','#fff7d7'],

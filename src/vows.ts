@@ -55,6 +55,10 @@ export function theDuel(s:Pick<Save,'flags'>):Line[]{
     fei('记得吗？十岁那年，咱们的剑都还没开刃。','fei','pledge'),
     mio('我练到掌心出了血，你也跟着多了一道疤。','pledge'),
     fei('后来你回家吃饭，我还在水底练。总想着哪天能赢你一回。','watch','pledge'),
+    ...(s.flags.sentLamp?[
+      mio('一盏灯，不也写下两个人的名字了吗？','flyaway'),
+      fei('灯可以。表针只有一根。','watch','flyaway')
+    ]:[]),
     mio('西边的双闸，要两个人。我这就和你去。'),
     fei('上回咱俩一起敲门，门里的人听见了几下？'),
     mio('……一下。'),

@@ -1,3 +1,4 @@
+import {addHeadland} from './headland.ts'
 import {addPalace} from './palace.ts'
 import {addWings} from './wings.ts'
 import { room, world, mapAt, coords, connect, route, links, cellFloor, ground } from './builders.ts'
@@ -501,6 +502,7 @@ route(9,'undertow','undertone','lowbell','stilts','submerged','still','heart')
 
 addWings()
 addPalace()
+addHeadland()
 connect('school','stacks',5,'schoolDoor','书架挡住了去路。另一面似乎有个铁把手。',true)
 links()
 export { world, mapAt, coords, ground, cellFloor }

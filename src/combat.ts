@@ -12,6 +12,7 @@ import type { Save, Hero, Mob, Attack, Shot, ZoneHit, BossKind, ObjectDef, Speci
 import type { Rect, Point } from './math.ts'
 import { W, H, box, sat, sign, approach, sq, center, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import { hull, core, touchesHazard, HERO_HEIGHT, MAX_FALL, JUMP } from './physics.ts'
+import {kindle} from './wick.ts'
 import { has, hpMax, mpMax, weapons, arts, atk, cost, critRate, monsters, artPower, physicalMod, isBoss, zones } from './catalog.ts'
 
 export function strikeBox(p:Hero,a:Attack,reach:number) {
@@ -289,6 +290,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   p.inv=.36;p.parry=0;p.counter=.485;p.parryCD=.12;p.swingBuffer=.14
   p.mp=Math.min(mpMax(g.s),p.mp+23);p.dashCooldown=0
   g.s.parries++
+  kindle(g)
   lessonDeflect(g,from)
   if(has(g.s,'pearl')){
     for(let i=-1;i<=1;i++)fireShot(g,p.x,p.y-24,p.x+i*39,p.y-60,219,Math.round(atk(g.s)*.57),'fish',true,'#c1fffc',{homing:7.1,radius:5.51,life:1.26,delay:(i+1)*.04})
@@ -440,6 +442,12 @@ export function simulateShots(g:Game,dt:number){
       if(start<r.delay&&r.age>=r.delay)g.sound('slash',r.line.x2,.63,1.31)
     }
     if(r.age<r.delay)continue
+    if(start<r.delay&&(r.kind==='wickCut'||r.kind==='shears')){
+      g.sound('snip',r.x+r.w*.5,r.kind==='wickCut'?.91:.74,r.kind==='wickCut'?.87:1.19)
+      const y=r.kind==='shears'?r.y+r.h:r.y<1?r.y+r.h:r.y
+      g.burst(r.x+r.w*.5,y,r.color,12,183,'streak',r.y<1?1.57:-1.57,3.14,74,1.2,.351)
+      g.vibrate(.26,72,'thunder');g.shake(1.32)
+    }
     if(!r.triggered){
       if(['pillar','eruption','fire','light','smash','slashbeam','ice','black'].includes(r.kind)){
         g.burst(r.x+r.w*.5,r.y+r.h,r.color,8,152,'streak',-Math.PI/2,1.22,38,1,.4)
@@ -470,7 +478,7 @@ export function simulateShots(g:Game,dt:number){
         if(hurtHero(g,r.dmg,m?.x??(r.x+r.w*.5),r.y,r.owner,r.parryable,undefined,false,r.origin))r.triggered=true
       }
       // Telegraph effects are emitted just once even if the hit window lingers.
-      if(r.kind==='pillar'||r.kind==='eruption'||r.kind==='light'||r.kind==='smash'||r.kind==='slashbeam'||r.kind==='ice'||r.kind==='black'){
+      if(r.kind==='fire'||r.kind==='pillar'||r.kind==='eruption'||r.kind==='light'||r.kind==='smash'||r.kind==='slashbeam'||r.kind==='ice'||r.kind==='black'){
         r.kind+='!'
       }
     }

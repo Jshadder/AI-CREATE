@@ -2,7 +2,7 @@ import {ariaSprite} from './aria.ts'
 import {paintedNote} from './songpaint.ts'
 import type {Shot,Particle} from './model.ts'
 import {heated as heat,breakable,span,heading,rotation,glyph,halfIndex} from './splinters.ts'
-import {type Ctx,images,glow,star,ring,polygon,ln,dot,diamond,snap} from './draw.ts'
+import {type Ctx,images,glow,star,ring,polygon,ln,dot,diamond,snap,sprite} from './draw.ts'
 import {missiles,type Missile} from './shotFrames.ts'
 import {TAU,sat,mod} from './math.ts'
 
@@ -148,7 +148,13 @@ export function missile(c:Ctx,q:Shot,t:number,fine:boolean){
   if(fine&&frame&&frame!=='spool')wake(c,r,col,q)
   if(frame==='spool'||k==='ribbon')silk(c,r,col,q)
   if(!q.fromHero)halo(c,r,q.parryable,t,breakable(q))
-  if(frame){
+  if((q.reflected||k)==='crane'){
+    // The beak of the folded paper bird points left in the atlas.
+    c.rotate(Math.sin(q.age*11)*.22)
+    sprite(c,'paperCrane',0,0,-1,r*.082)
+    if(echo)sprite(c,'paperCrane',0,0,-1,r*.082,'#78ffe7',.47)
+    star(c,r*.62,-r*.213,1.85,'#fff6d2')
+  }else if(frame){
     const width=span(frame,r)
     c.save()
     c.rotate(rotation(q,frame,t,a)-a)

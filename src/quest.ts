@@ -1,6 +1,7 @@
 import type {Save,Reward} from './model.ts'
 import {direction,waypoints} from './story.ts'
-import {rooms,worldCell} from './world.ts'
+import {promisedLight} from './paper.ts'
+import {rooms,world,worldCell} from './world.ts'
 import {zones} from './catalog.ts'
 export type Quest=[string,string,string,string,string]
 // Reaching the tower first and following the whale's song lead to the
@@ -19,6 +20,7 @@ function oldFriend(s:Save):[string,string,string[]]{
   if(!f.meal)return ['绯说她还记得第一顿饭。在收名关之前，去引灯亭的灯台西边找她坐一会儿。','旧友',['lantern']]
   return ['米全喂了鱼。等洛笙回来，还得请她好好吃一顿。先一起过收名关。','两声回家',['customs']]
 }
+export {promisedLight} from './paper.ts'
 export function journalEntries(s:Save,room:string,guide=true){
     const [a,b]=direction(s,room)
     const entries:Quest[]=[
@@ -50,6 +52,10 @@ export function journalEntries(s:Save,room:string,guide=true){
       list.push(['最后一窑',!s.flags.carp?'鱼纹画坊在上层。青芥有办法让人在釉水中遨游。':valves===2?'水火两全。前往匣钵间，探查东面的守火厅。':'撞开鱼纹闸，潜入底层。水闸在东，火闸在西。','painter','窑闸  '+valves+' / 2',s.flags.chilong?'护窑兽在瓷碗上找到了自己的名字。炉火终于熄灭。':''])
       if(s.flags.carp)list.push(['碗底游鱼',plates<3?'在西边的试釉莲池、东长渠与半空中的悬泉，各有一片碎瓷画。':'把三片碎瓷画带回鱼纹画坊。','painter','瓷片  '+plates+' / 3',s.flags.bowl?'一只装满早饭的碗。母亲说，吃光了，才能看见碗底的鱼。':''])
     }
+    if(s.seen['zone.lamplit']||s.flags.wick){
+      const [hint,stage]=promisedLight(s)
+      list.push(['灯纸的背面',hint,'fei',stage,s.flags.sentLamp?hint:''])
+    }
     if(s.flags.inviteLetter||s.flags.replyLetter){
       const n=+!!s.flags.inviteLetter + +!!s.flags.replyLetter
       const hint=s.flags.invitation?'将两张票带回提线剧院的缝衣间。':n===2?'把请柬和回信交给天风船坞飞鸟驿亭里的邮差。':s.flags.inviteLetter?'往东去天风船坞，寻找白隼藏在逆风眼深处的回信。':'去书阁西侧的提线剧院。谢幕长廊里还留着一封请柬。'
@@ -80,6 +86,7 @@ const treasureLocations=rooms.flatMap(r=>r.objects.filter(o=>o.reward).map(o=>({
 function nextMarks(s:Save,id:string){
   const f=s.flags
   if(id==='twin')return oldFriend(s)[2]
+  if(id==='fei')return promisedLight(s)[2]
   if(id==='cat'){
     if(!s.seen.school)return ['lantern']
     if(!f.pupil||!s.seen.solfege)return ['school']
@@ -130,6 +137,7 @@ export function objectives(s:Save,room:string):[string,string]{
 export function mapMarks(s:Save,room:string){
   const q=activeQuest(s,room)
   if(q)return questClue(s,q)
+  if(world[room]?.zone==='lamplit'&&!s.flags.sentLamp)return {targets:promisedLight(s)[2],cells:[] as string[]}
   if(s.flags.twin&&['ruin','mirror','tideglass','quayside','oldstairs'].includes(room)){
     if(!s.flags.safeHarbor)return {targets:s.flags.holdWest?['quayside']:['tideglass'],cells:[] as string[]}
     if(!s.flags.ebbLift&&(room==='oldstairs'||room==='quayside'))return {targets:['oldstairs'],cells:[] as string[]}

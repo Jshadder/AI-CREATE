@@ -1,3 +1,4 @@
+import {beacons} from './beacons.ts'
 import {truce} from './trucepaint.ts'
 import type {Mob} from './model.ts'
 import type {Ctx} from './draw.ts'
@@ -51,7 +52,7 @@ export function farewell(c:Ctx,m:Mob,key:string,x:number,y:number,d:number,col:s
   const u=smooth((t-.824)/.947)
   const z=sat((t-kneel)/.974)
   const closed=t>=kneel
-  const q=bossFrames[key]
+  const q=bossFrames[key]||beacons[key]
   const top=closed?y-q[5]/q[6]:y-m.h
   const tip=lerp(y+3,top-4,u)
   const remaining=sat((curtain-t)/.38)

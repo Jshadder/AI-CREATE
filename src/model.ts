@@ -1,19 +1,19 @@
 import type { Point, Rect } from './math.ts'
 import type { ControlPrefs } from './controls.ts'
 
-export type Zone = 'quay'|'nave'|'garden'|'foundry'|'reef'|'library'|'tower'|'deep'|'opera'|'zephyr'|'palace'
-export type Music = Zone|'promise'|'solitude'|'overture'|'duel'|'final'|'dawn'|'masque'|'tempest'|'kiln'
-export type Ability = 'drift'|'wing'|'plunge'|'thread'|'chime'|'trace'|'carp'
-export type BossKind = 'warden'|'orchid'|'anvil'|'siren'|'scribe'|'keeper'|'eclipse'|'twin'|'prima'|'alcyon'|'chilong'
-export type MinionKind = 'crab'|'moth'|'pike'|'wisp'|'shell'|'harpy'|'pod'|'hound'|'gunner'|'blade'|'jelly'|'eel'|'mimic'|'quill'|'gargoyle'|'sentry'|'shade'|'chorus'|'pierrot'|'reel'|'raptor'|'lancer'|'ceramic'|'lionfish'|'coil'
+export type Zone = 'quay'|'nave'|'garden'|'foundry'|'reef'|'library'|'tower'|'deep'|'opera'|'zephyr'|'palace'|'lamplit'
+export type Music = Zone|'promise'|'solitude'|'overture'|'duel'|'final'|'dawn'|'masque'|'tempest'|'kiln'|'scissors'
+export type Ability = 'drift'|'wing'|'plunge'|'thread'|'chime'|'trace'|'carp'|'wick'
+export type BossKind = 'warden'|'orchid'|'anvil'|'siren'|'scribe'|'keeper'|'eclipse'|'twin'|'prima'|'alcyon'|'chilong'|'lampholder'
+export type MinionKind = 'crab'|'moth'|'pike'|'wisp'|'shell'|'harpy'|'pod'|'hound'|'gunner'|'blade'|'jelly'|'eel'|'mimic'|'quill'|'gargoyle'|'sentry'|'shade'|'chorus'|'pierrot'|'reel'|'raptor'|'lancer'|'ceramic'|'lionfish'|'coil'|'dart'|'lamplighter'
 export type Species = MinionKind | BossKind
 export type Weapon = 'fork'|'needle'|'sabre'|'dirge'|'coral'|'glass'|'baton'|'bluefin'|'tutor'|'reed'
 export type Art = 'tide'|'petal'|'ember'|'hymn'|'mirror'|'squall'
-export type Charm = 'ash'|'thorn'|'kite'|'shellguard'|'brine'|'seal'|'net'|'clapper'|'ruby'|'eye'|'lark'|'moon'|'chart'|'familiar'|'thimble'|'cumulus'|'pearl'
+export type Charm = 'ash'|'thorn'|'kite'|'shellguard'|'brine'|'seal'|'net'|'clapper'|'ruby'|'eye'|'lark'|'moon'|'chart'|'familiar'|'thimble'|'cumulus'|'pearl'|'amber'
 export type Gear = Weapon | Art | Charm
 export type Reward = Gear | 'health' | 'soul' | 'vial' | 'coin' | 'sigil' | 'scale' | 'name' | 'verse' | 'shard' | 'ore' | 'pottery'
 export type NPC = 'light'|'diver'|'ink'|'child'|'smith'|'echo'|'cat'|'queen'|'stitch'|'post'|'painter'
-export type ObjectKind = 'lamp'|'cache'|'relic'|'sign'|'npc'|'rest'|'warp'|'lever'|'bell'|'star'|'lift'|'portal'|'end'|'secret'|'save'|'hint'|'spirit'|'pedestal'|'spring'|'memory'|'token'|'plate'|'breeze'|'envelope'|'glaze'|'drill'|'gong'|'friend'
+export type ObjectKind = 'lamp'|'cache'|'relic'|'sign'|'npc'|'rest'|'warp'|'lever'|'bell'|'star'|'lift'|'portal'|'end'|'secret'|'save'|'hint'|'spirit'|'pedestal'|'spring'|'memory'|'token'|'plate'|'breeze'|'envelope'|'glaze'|'drill'|'gong'|'friend'|'votive'|'lanternpost'
 export interface ObjectDef extends Point {
   kind:ObjectKind; id:string
   value?:string

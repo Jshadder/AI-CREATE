@@ -40,7 +40,7 @@ export function fadeTime(old?:Music,movement:Movement='full',next?:Music){
   if(isBattle(old))return 1.83
   return .95
 }
-export const isBattle=(name?:Music)=>name==='duel'||name==='final'||name==='masque'||name==='tempest'||name==='kiln'
+export const isBattle=(name?:Music)=>name==='duel'||name==='final'||name==='masque'||name==='tempest'||name==='kiln'||name==='scissors'
 
 // MP3 decoders prime filters and resample to the output device. Match
 // the already crossfaded master at the actual output sample rate so the

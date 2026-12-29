@@ -71,6 +71,7 @@ test('Every boss cue agrees with the damage sources actually created by its AI',
 })
 
 import {blocking,act} from '../src/acting.ts'
+import {beacons} from '../src/beacons.ts'
 import {company} from '../src/company.ts'
 import {bossFrames} from '../src/bossFrames.ts'
 import {frames} from '../src/frames.ts'
@@ -79,7 +80,7 @@ import {hurtMob} from '../src/combat.ts'
 import {endOfDive,flightPoint,swooping} from '../src/flight.ts'
 import {FLOOR} from '../src/math.ts'
 
-test('All 49 boss moves have authored anticipation, release and grounded end cels',()=>{
+test('All 54 boss moves have authored anticipation, release and grounded end cels',()=>{
   let count=0
   for(const r of rooms){
     if(!r.boss)continue
@@ -89,13 +90,13 @@ test('All 49 boss moves have authored anticipation, release and grounded end cel
     count+=seq.wind.length
     for(const list of [seq.rest,seq.stride,seq.change,seq.tired,...seq.wind,...seq.release]){
       assert(list.length>=4)
-      for(const key of list)assert(frames[k+key]||bossFrames[k+key]||company[k+key],k+' frame '+key)
+      for(const key of list)assert(frames[k+key]||bossFrames[k+key]||company[k+key]||beacons[k+key],k+' frame '+key)
     }
-    for(let i=0;i<12;i++)assert((frames[k+i]||bossFrames[k+i])[6]===3,k+' missing full resolution cel '+i)
-    const [, , ,h, ,oy,d]=bossFrames[k+11]
+    for(let i=0;i<(k==='lampholder'?18:12);i++)assert((frames[k+i]||bossFrames[k+i]||beacons[k+i])[6]===3,k+' missing full resolution cel '+i)
+    const [, , ,h, ,oy,d]=bossFrames[k+11]||beacons[k+11]
     assert(Math.abs(h-oy)/d<=3.1,k+' end frame should touch ground')
   }
-  assert.equal(count,49)
+  assert.equal(count,54)
 })
 
 test('The curve shown before takeoff is the actual center line even if the target changes sides',()=>{
@@ -123,7 +124,7 @@ test('The curve shown before takeoff is the actual center line even if the targe
       }
     }
   }
-  assert.equal(checked.size,6)
+  assert.equal(checked.size,7)
 })
 
 test('An aerial finishing blow lands both combatants before the dialogue, with exactly one award',()=>{
@@ -144,7 +145,7 @@ test('An aerial finishing blow lands both combatants before the dialogue, with e
       g.step(DT,empty)
       seen.add(act(m))
     }
-    assert.deepEqual([...seen],[10,5,11])
+    assert.deepEqual([...seen],k==='lampholder'?[15,16,17,11]:[10,5,11])
     assert.equal(s.bestiary[k],1)
     assert.equal(m.y,FLOOR)
     assert(p.grounded&&p.y===FLOOR,k+' player should stand')

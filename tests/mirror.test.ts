@@ -19,7 +19,7 @@ for(const kind of Object.keys(monsters) as Species[]){
 const press=(bits:number)=>({...empty,held:bits,press:bits})
 
 test('The mirror ensemble plays one complete, authentic turn in every available phase',()=>{
-  assert.equal(choices.filter(q=>!q.late).length,74)
+  assert.equal(choices.filter(q=>!q.late).length,81)
   const opt=defaults()
   opt.particles=0
   const s=fresh()

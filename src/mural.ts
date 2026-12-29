@@ -67,7 +67,7 @@ export function projection(r:Room,cx:number,cy:number){
   const width=R(W*factor),height=R(H*factor)
   const px=snap((W-width)*(r.w>W?cx/(r.w-W)*.89+.05:scaleX))
   const py=snap((H-height)*(r.h>H?cy/(r.h-H):.225+rng()*.48))
-  const flip=r.id!=='oriole'&&r.id!=='rushes'&&r.id!=='breakwater'&&r.id!=='atrium'&&!boss&&rng()<.405
+  const flip=r.zone!=='lamplit'&&r.id!=='oriole'&&r.id!=='rushes'&&r.id!=='breakwater'&&r.id!=='atrium'&&!boss&&rng()<.405
   return {px,py,width,height,flip}
 }
 export function plan(r:Room,settings:Tone,density:number,vista:string){

@@ -1,0 +1,28 @@
+# Ground, middle shelf, balcony and chart room. No optional jump or enemies needed.
+:wickwell w90 W212 W334 W227 @soul R
+:lens w156 W317 W112 L
+:racemes w850 W645 w644 v w573 W117 !petalKey L
+:vellum w295 W159 !paperFlame w133 @health v w204 @memory w96 @violetWay
+:violetWay R
+:waylight w210 @rest skip w104 @undersill
+:undersill R
+:wickwell R
+:anneal w124 W352 w371 v w414 v L
+:lightsea w852 W471 w473 @ore v w469 W127 !tideKey L
+:reedpool w311 W197 !waterFlame w181 v w150 @copperwalk
+:copperwalk w145 j231 j361 R
+:undersill R
+:wickwell w90 W212 W334 R
+:lens w157 W322 W112 w136 W301 W400 w399 w352 v w270 j86 L
+:lamproom w337 @lanternpost w229 @save w139 @memory L
+:iris boss !lampholder L
+:promontory w382 @vial w297 @lever !summitLift w76 @sunsetRail
+:sunsetRail w95 @lever !postGate w284 W511 @ore W795 R
+:skypond w507 @lanternpost i102 @lanternpost !sentLamp !lastStroke i158 w729 @lever !flyback w897 @coin w789 @lens
+:lens w245 j86 L
+:lamproom L
+:iris L
+:promontory w228 @vellum
+:vellum w96 @violetWay
+:violetWay R
+:waylight w210 @rest skip

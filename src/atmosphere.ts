@@ -6,7 +6,7 @@ export type Bed=keyof typeof beds
 type Setting={bed:Bed;level:number;speed:number;reflection:number}
 const make=(bed:Bed,level:number,speed=1,reflection=0):Setting=>({bed,level,speed,reflection})
 const sounds:Record<Zone,Setting>={
-  quay:make('shore',.21),nave:make('well',.092,.92,.095),reef:make('well',.137,.82,.14),
+  lamplit:make('shore',.195,.885,.073),quay:make('shore',.21),nave:make('well',.092,.92,.095),reef:make('well',.137,.82,.14),
   garden:make('wind',.14,1.13,.024),library:make('clock',.062,.74,.041),tower:make('clock',.18,1,.117),
   foundry:make('clock',.146,1.22,.076),deep:make('shore',.192,.72,.13),opera:make('wind',.05,.78,.121),
   zephyr:make('wind',.236,1.18),palace:make('well',.136,1.083,.081)

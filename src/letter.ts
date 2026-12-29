@@ -162,13 +162,13 @@ export function current(c:Ctx,x:number,y:number,w:number,h:number,t:number,col:s
   star(c,x+z,yy-.62,1.23,'#fff8d0')
   glint(c,x,y,w,t)
 }
-const portraitSets=[['hero','echo','light','diver','ink','child','smith','cat','queen'],['warden','orchid','anvil','siren','scribe','keeper','twin','eclipse','sea'],['stitch','post','prima','alcyon'],['painter','chilong'],['fei','watch','mask','broken']]
+const portraitSets=[['hero','echo','light','diver','ink','child','smith','cat','queen'],['warden','orchid','anvil','siren','scribe','keeper','twin','eclipse','sea'],['stitch','post','prima','alcyon'],['painter','chilong'],['fei','watch','mask','broken'],['lampholder']]
 export function portrait(c:Ctx,name:string,x:number,y:number,w:number,h=w,flip=false,frame=true,trim=.016){
-  const b=portraitSets[4].includes(name)?4:portraitSets[3].includes(name)?3:portraitSets[2].includes(name)?2:portraitSets[1].includes(name)?1:0,i=portraitSets[b].indexOf(name)
+  const b=name==='lampholder'?5:portraitSets[4].includes(name)?4:portraitSets[3].includes(name)?3:portraitSets[2].includes(name)?2:portraitSets[1].includes(name)?1:0,i=portraitSets[b].indexOf(name)
   if(i<0)return false
-  const a=images[b===4?'mirageFace':b===3?'porcelainFaces':b===2?'wings':b?'villains':'characters']
+  const a=images[b===5?'wickFace':b===4?'mirageFace':b===3?'porcelainFaces':b===2?'wings':b?'villains':'characters']
   if(!a)return false
-  const n=b>=2?2:3,q=a.width/n,z=b===3?a.height:a.height/n
+  const n=b===5?1:b>=2?2:3,q=a.width/n,z=b===3?a.height:a.height/n
   if(name==='prima'||name==='painter')flip=!flip
   let dw=q*(1-2*trim),dh=z*(1-2*trim)
   const sc=Math.max(w/dw,h/dh)

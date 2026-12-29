@@ -5,14 +5,14 @@ import {clamp,lerp,smooth,W,FLOOR as F} from './math.ts'
 
 // Intent and collision use the same motion model. A committed dive never
 // consults the player or their decoy again after the start of the tell.
-const speed:Partial<Record<Species,number>>={raptor:362,eel:328,gargoyle:236,moth:219,harpy:268,blade:268}
+const speed:Partial<Record<Species,number>>={dart:291,raptor:362,eel:328,gargoyle:236,moth:219,harpy:268,blade:268}
 export const isFlier=(m:Mob)=>speed[m.kind]!==undefined
 export function velocity(m:Mob){
   const dx=m.aim.x-m.x,dy=m.aim.y+m.h*.5+3-m.y
   const v=speed[m.kind]!,len=Math.hypot(dx,dy)
   return {vx:dx*v/(len||1),vy:dy*v/(len||1),time:clamp((len+29)/v,.19,.81)}
 }
-export const swooping=(m:Mob)=>m.kind==='chilong'&&m.act===0||
+export const swooping=(m:Mob)=>(m.kind==='chilong'||m.kind==='lampholder')&&m.act===0||
   m.kind==='alcyon'&&(m.act===0||m.act===3)||m.kind==='orchid'&&m.act===2||
   m.kind==='siren'&&m.act===0||m.kind==='scribe'&&m.act===3
 
@@ -21,6 +21,7 @@ export function lockFlight(m:Mob){
   if(m.kind==='orchid'){m.tx=clamp(m.aim.x+d*84,53,W-53);m.ty=F-3}
   else if(m.kind==='siren'){m.tx=clamp(m.x+d*(m.phase>1?315:253),63,417);m.ty=F-12}
   else if(m.kind==='scribe'){m.tx=clamp(m.aim.x+d*48,56,W-56);m.ty=F-4}
+  else if(m.kind==='lampholder'){m.tx=clamp(m.aim.x+d*82,48,W-48);m.ty=clamp(m.aim.y+36,111,F)}
   else if(m.kind==='chilong'){m.tx=clamp(m.aim.x+d*96,59,W-59);m.ty=clamp(m.aim.y+42,92,F)}
   else if(m.kind==='alcyon'&&m.act===0){m.tx=clamp(m.aim.x+d*89,59,W-59);m.ty=F}
   else if(m.kind==='alcyon'){

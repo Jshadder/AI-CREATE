@@ -41,7 +41,7 @@ function mapSymbol(c:Ctx,symbol:string,x:number,y:number,r:number,col:string){
     case 'goal':star(c,x,y,r*1.64,col,.1,.32);break
   }
 }
-const chartStep=145/mh
+const chartStep=145/mh,chartWidth=300/mw
 const pinColors=['','#ff9f80','#f8da80','#baffe3','#d5adff']
 const pinNames=['未标记','朱红','琥珀','碧绿','淡紫']
 const ids=Object.keys(mapAt)
@@ -287,7 +287,7 @@ export function mapScreen(ui:Stage){
   header(c,'潮汐图','CHART OF THE BELLS',total.cells+' / '+total.total+' 格    '+total.percent.toFixed(1)+' %')
   panel(c,14,44,311,156,C.edge,.82,1)
   sea(c,total.cells)
-  chart(ui,19,49,15,chartStep,0,0,mw,mh)
+  chart(ui,19,49,chartWidth,chartStep,0,0,mw,mh)
   const go=()=>{
     if(!loc){ui.say('走过这里后，才能留下标记。',1.21);return}
     const n=(s.pins[cell]||0)+1
@@ -310,7 +310,7 @@ export function mapScreen(ui:Stage){
     p.x=room.gridX+Math.floor(o.x/W);p.y=room.gridY+Math.floor((o.y-2)/H)
     ui.click('cursor')
   }
-  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++)ui.hit(19+i*15,49+j*chartStep,15,chartStep,()=>{
+  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++)ui.hit(19+i*chartWidth,49+j*chartStep,chartWidth,chartStep,()=>{
     if(p.x===i&&p.y===j)go()
     else {p.x=i;p.y=j;ui.click('cursor')}
   })
@@ -387,7 +387,7 @@ export function warpScreen(ui:Stage){
   header(c,'灯台传送','BETWEEN TWO LIGHTS',destinations.length+' / '+warpRooms.length+' 座')
   panel(c,14,44,311,156,C.edge,.86)
   sea(c,overview(ui.s).cells,true)
-  chart(ui,19,49,15,chartStep,0,0,mw,mh,false,true)
+  chart(ui,19,49,chartWidth,chartStep,0,0,mw,mh,false,true)
   ui.list(destinations.length,()=>{
     if(r===g.room){ui.pop();return}
     if(g.warp(r.id))ui.escape()
@@ -401,7 +401,7 @@ export function warpScreen(ui:Stage){
     crest(c,room.zone,x+3,y,Math.min(15,spacing-.26))
     text(c,room.name,x+12,y,8.78,i===p.index?C.white:C.silver)
     if(room===g.room)text(c,'这里',459,y,7.59,C.mint,'right')
-    ui.row(i,19+gx*15,49+gy*chartStep,15,chartStep,()=>ui.select(i))
+    ui.row(i,19+gx*chartWidth,49+gy*chartStep,chartWidth,chartStep,()=>ui.select(i))
   }
   crest(c,r.zone,34,220,31)
   text(c,zones[r.zone].name,57,212,8.19,zones[r.zone].light)

@@ -1,3 +1,4 @@
+import {headlandStone,headlandLedge,headlandWalls} from './lighthouse.ts'
 import type { Ctx } from './draw.ts'
 import { canvas, plate, detail, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform } from './model.ts'
@@ -20,6 +21,7 @@ export const pal:Record<Zone,Palette>={
   opera:scheme('#100916','#240d22','#381330','#552242','#7c3357','#c76f84','#ffdfb4','#ffd690','#864753','#260f28'),
   palace:scheme('#051023','#102042','#203a65','#2d5187','#40689c','#62a2bc','#e6f7ff','#e8bd81','#9a414b','#102647'),
   zephyr:scheme('#081122','#172443','#243858','#37566c','#507691','#89b7c0','#faefd0','#e4bf75','#935c44','#132444'),
+  lamplit:scheme('#110b20','#20122d','#30203d','#493152','#755068','#9c6b7b','#e7b5a1','#ecaa68','#894538','#24112e'),
   deep:scheme('#060814','#0d1022','#1d2034','#323650','#535b77','#99a2b7','#ecedeb','#d98983','#693354','#11142a')
 }
 function slab(c:Ctx,x:number,y:number,w:number,h:number,col:string,bright:string,shade:string,base:string){
@@ -213,6 +215,7 @@ export function staticSurface(c:Ctx,r:Room,s:Surface){
   const {x,y,w,h}=s
   const metal=r.zone==='foundry'||r.zone==='tower'
   if(s.kind==='floor'||s.kind==='stone'){
+    if(r.zone==='lamplit')return headlandStone(c,r,s)
     if(s.kind==='stone'&&h>=68&&images.colonnade)return pier(c,r,s)
     c.save();clipRect(c,x,y,w,h)
     masonry(c,p,x,y,w,h,rand)
@@ -298,6 +301,7 @@ export function staticSurface(c:Ctx,r:Room,s:Surface){
 // The silhouette starts on the collision line. Allow for one stray rope
 // knot on the timber tile. The white hairline means "land here" throughout.
 export function planking(c:Ctx,zone:Zone|'lift',x:number,y:number,w:number){
+  if(zone==='lamplit')return headlandLedge(c,x,y,w)
   const broken=zone==='garden'||zone==='reef'
   const n=Math.max(1,Math.ceil(w/135))
   const h=clamp((w/n)*.16,10.5,17.38)+(broken?1.25:0)
@@ -385,6 +389,7 @@ function parapet(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,random:()=>nu
 
 export function buildArchitecture(r:Room,lights:Emitter[]){
   const c=plate(r.w,r.h),p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
+  if(r.zone==='lamplit'){headlandWalls(c,r);return c.canvas}
   if(r.id==='rushes'||r.id==='oriole')return c.canvas
   const kind=r.scheme||'spire',isArena=!!r.boss
   function light(k:string,x:number,y:number,size=38){lights.push({kind:k,x,y,phase:rand()*TAU,size})}

@@ -76,7 +76,7 @@ export function windNotice(ui:Stage,b:Mob){
   const c=ui.view
   if(!ui.settings.hint||b.state!=='wind'||!b.next)return
   const red=b.glow===2
-  const title=bossName(b),note=red?'闪避':'可格返',u=sat(b.time/b.next)
+  const title=bossName(b),note=b.kind==='lampholder'&&b.act===3?'踏灯':b.kind==='lampholder'&&b.act===4?'先跳':red?'闪避':'可格返',u=sat(b.time/b.next)
   const col=red?'#ff7b81':'#ffcf75',hi=red?'#ffe2cf':'#fff5cd'
   const t=ui.settings.light?0:smooth((.15-b.next+b.time)/.15)
   const s=red?'#791f32':'#69401e'
@@ -115,12 +115,14 @@ export function windNotice(ui:Stage,b:Mob){
 export function actionHint(ui:Stage,cx:number,cy:number){
   const {view:c,g,pad}=ui,o=g.focus
   if(!o||g.fight||g.dead||g.victory)return
-  const str='{use} '+g.prompt(o)
+  const label=g.prompt(o)
+  if(!label)return
+  const str='{use} '+label
   const w=keyText(c,str,pad,0,0,8.31,C.white,'center',143,false,'field')+21
   const x=clamp(o.x-cx,w*.5+8,472-w*.5)
-  const y=clamp(o.y-cy-(o.kind==='rest'?88:o.kind==='bell'?73:65),55,220)
+  const y=clamp(o.y-cy-(o.kind==='rest'?88:o.kind==='lanternpost'?92:o.kind==='bell'?73:65),55,220)
   const t=ui.t,alpha=ui.settings.light?1:ease((g.time-g.focusAt+.029)*7.44)
-  const special=o.kind==='bell'||o.kind==='friend'||o.kind==='end'
+  const special=o.kind==='lanternpost'||o.kind==='bell'||o.kind==='friend'||o.kind==='end'
   const shade=special?'#ffbba5':o.kind==='rest'||o.kind==='save'?'#a3ffe5':'#f3c989'
   c.save()
   c.globalAlpha*=.58+.42*alpha

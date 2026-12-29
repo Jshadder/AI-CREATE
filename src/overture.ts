@@ -18,6 +18,7 @@ const scenes:Record<Portrait,Scene>={
   keeper:{file:'C',row:1,point:[.152,.394],tone:'#ffe485',cue:'watch'},
   prima:{file:'D',row:0,point:[.326,.39],tone:'#ffe6ac',cue:'sew'},
   alcyon:{file:'D',row:1,point:[.61,.807],tone:'#ffdab3',cue:'unsew'},
+  lampholder:{file:'trimmer',row:0,point:[.204,.532],tone:'#ffb662',cue:'snip'},
   chilong:{file:'E',row:0,point:[.303,.657],tone:'#fcb177',cue:'glass'},
   eclipse:{file:'E',row:1,point:[.14,.172],tone:'#fff6ad',cue:'time'}
 }
@@ -59,13 +60,13 @@ function atmosphere(c:Ctx,k:Portrait,a:Scene,t:number,intensity:number){
   c.globalAlpha=1
 }
 export function openingPlate(ui:Stage,k:Portrait){
-  const {view:c,top:p,t}=ui,a=scenes[k],image=images['keepers'+a.file]
+  const {view:c,top:p,t}=ui,a=scenes[k],image=images[k==='lampholder'?a.file:'keepers'+a.file]
   if(!image)return
   const hide=p.cache.hide
   const y=hide?56:25,h=158
   rect(c,0,0,480,270,gradient(c,0,0,0,270,'#08071beb','#07071cf5','#05081bfc'))
   c.save();clipRect(c,0,y,480,h)
-  const sh=image.height*.5
+  const sh=image.height*(k==='lampholder'?1:.5)
   c.imageSmoothingEnabled=true
   c.drawImage(image,0,sh*a.row+3,image.width,sh-6,0,y,480,h)
   c.translate(0,y)

@@ -56,7 +56,7 @@ export function answer(g:Game,m:Mob|undefined,cause:'sword'|'parry'|'dodge'){
     if(cause==='parry'&&!g.s.flags.answered){
       m.lastParry=m.age
       g.turnOn('answered')
-      g.callout={text:'绯　「还记得啊。」',time:1.55}
+      g.callout={text:g.s.flags.helpFromFei?'绯　「灯还亮着。」':'绯　「还记得啊。」',time:1.55}
       g.sound('pairKnock',m.x,.71)
     }
     return

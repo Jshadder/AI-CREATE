@@ -19,7 +19,7 @@ export const suites:Partial<Record<Music,[string,number][]>>={
 }
 const notes:Partial<Record<Music,string>>={
   overture:'开场  ·  末班渡船',duel:'交锋  ·  收名夜',masque:'独舞人偶  ·  伊蕾',
-  kiln:'护窑兽  ·  螭吻',tempest:'寄风者  ·  白隼',final:'决战  ·  长针逆转',dawn:'终曲  ·  返航'
+  scissors:'剪烛人  ·  阿绫',kiln:'护窑兽  ·  螭吻',tempest:'寄风者  ·  白隼',final:'决战  ·  长针逆转',dawn:'终曲  ·  返航'
 }
 // Use the decoded track for the gilded comb. No oscillator, network
 // lookup, AudioContext capture, or analyser insertion in the mix.

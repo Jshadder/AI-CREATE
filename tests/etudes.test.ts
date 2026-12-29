@@ -11,7 +11,7 @@ const ids=Object.keys(powers) as Ability[]
 function down(mask=0,previous=0){
   return {press:mask&~previous,held:mask,release:previous&~mask,axis:mask&Key.right?1:0}
 }
-test('All seven demonstrations solve in the same physics as the playable lesson',()=>{
+test('All demonstrations solve in the same physics as the playable lesson',()=>{
   assert.deepEqual(Object.keys(studies),ids)
   for(const id of ids){
     const settings=defaults()
@@ -38,7 +38,7 @@ test('All seven demonstrations solve in the same physics as the playable lesson'
   }
 })
 test('Landing, breaking seals and crossing veils require an actual action',()=>{
-  const omit:Record<Ability,number>={drift:Key.dash,wing:Key.jump,plunge:Key.attack,thread:Key.hook,trace:Key.trace,carp:Key.dash,chime:Key.art}
+  const omit:Record<Ability,number>={drift:Key.dash,wing:Key.jump,plunge:Key.attack,thread:Key.hook,trace:Key.trace,carp:Key.dash,wick:Key.attack,chime:Key.art}
   for(const id of ids){
     const r=new Etude(id,defaults())
     r.again()

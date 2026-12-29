@@ -1,10 +1,16 @@
 import type { Save, BossKind, NPC, Line, ObjectDef, Ability } from './model.ts'
 import { npcNames, bosses } from './catalog.ts'
 import {meeting,handoff,theDuel,lastGuard,separation,theCrown} from './vows.ts'
+import {promisedLight} from './paper.ts'
+import {world} from './builders.ts'
 import { owns } from './save.ts'
 export const title='沉钟夜曲'
 export const titleLatin='DROWNED VESPERS'
 export const memories:Record<string,[string,string,string?]>={
+  vellum:['岬上的灯市','灯纸、竹篾、线和一把小刀，都在纸坊领。写好名字，带到岬角来。','每盏灯只许填一个名字。墨洇了就翻过来重写。'],
+  windowLamp:['灯铺的窗','风大的时候，别把窗户朝海面开。','木头下面有个小闩。把它拨开，就能把窗开到水底下。'],
+  wrongSide:['一张废纸','纸上有个歪歪扭扭的「弥」。写到最后一点，笔尖把纸戳穿了。','从窟窿里透进来一点红。翻过去一看，纸已经被人补好了。'],
+  candleTime:['剪烛人','塔上换一截灯芯，要在黑暗里待多久？','她把两把剪子换到左手，右手拢住那朵火。\n「一下也不用。」'],
   twoLocks:['双闸值班簿','一人站在高台，一人守在低处。西闸比东闸高一层，回剑时记得抬腕。','有个孩子歪歪斜斜地添了一句。\n「我矮怎么办？」\n「给你垫块板。」'],
   rollCall:['点名册','请把到岸的孩子一个一个念出来。每到一个名字，就让他把自己的蜡烛吹灭。','最末一行是两种笔迹。\n「船夫呢？」\n「她和我走。」'],
   dish:['一张订单','请烧一只不会空的碗，给避难所。','掌柜划掉了「一只」，在上面写「四千一百六十只」。'],
@@ -43,6 +49,10 @@ export const memories:Record<string,[string,string,string?]>={
   final:['排练笔记','姐姐老是抢拍，所以这次我把最后一小节剪了。\n她听见安静，一定会停下来等我。']
 }
 export const hints:Record<string,string>={
+  windowLamp:'水窗下有人。按 {use} 拉开小窗',
+  lightFlame:'在空中挥剑 {attack}，点亮系着红带的长明灯',
+  wick:'跳起，贴近纸灯时挥剑 {attack}，借力跃上高处',
+  chainWick:'跟着绯点亮的灯，连续挥剑。踏灯后还可再闪避',
   reply:'敲钟后留在原地，等剑光贴身按 {parry} 格返',
   highReply:'敲钟后跳上头顶的短台，再按 {parry} 格返',
   carp:'游入青色釉水，方向键自由游动，向上游出时跃起',
@@ -99,6 +109,13 @@ export const prologue=[
 ]
 export const opening=meeting
 export const intros:Record<BossKind,Line[]>={
+  lampholder:[
+    line('lampholder','一张灯纸，只许写一个名字。'),
+    line('hero','好。我只写绯。'),
+    line('lampholder','背面藏了谁？'),
+    line('hero','背面归她写。'),
+    line('lampholder','……她来的时候，也是这么说的。')
+  ],
   chilong:[line('chilong','我闻得到。你身上有一顿刚煮好的早饭。'),line('hero','你守在这里多久了？'),line('chilong','第一只碗入窑的时候，他们让我等着。叫全城的人来吃饭，就可以熄火。'),line('hero','火烧得太久了。水都快干了。')],
   prima:[line('prima','今晚是首演。我的搭档飞走了。'),line('hero','飞去哪里了？'),line('prima','天窗没有关。你站到那道光里吧。让我看看，你的影子会跳舞吗？')],
   alcyon:[line('alcyon','投递失败。昨日投递失败。四十年前的今日，投递失败。'),line('hero','你胸口那封信再不放下，就要压断发条了。'),line('alcyon','最后一次。请你……让开航路。')],
@@ -112,6 +129,13 @@ export const intros:Record<BossKind,Line[]>={
   eclipse:[line('sea','一个名字，换一尺晴空。你欠我们四百一十六年的雨。'),line('hero','把账本翻开吧。让所有人都听听。')]
 }
 export const outros:Record<BossKind,Line[]>={
+  lampholder:[
+    line('lampholder','剪子给你。把灯芯分成两股。'),
+    line('hero','这么细，我一剪就会断的。'),
+    line('lampholder','所以她请我替她剪了。'),
+    line('hero','你手里的那一叠……'),
+    line('lampholder','全是她写坏的。拿去吧。她还在桥头等你。')
+  ],
   chilong:[line('chilong','小姑娘，告诉我，人都来齐了吗？'),line('hero','都在了。你去看看碗底。'),line('chilong','一个个名字，写得那么小……啊。连我的也在。')],
   prima:[line('prima','好轻。原来没有线，我也能跳。'),line('hero','身后的座位上，还摆着一封信。'),line('prima','能替我寄出去吗？请它回来，就坐在第一排。')],
   alcyon:[line('alcyon','收件地址……剧院第一排。'),line('hero','你在城上空绕了这么多年，为什么不下来？'),line('alcyon','他们还在鼓掌。我一停下来，戏就要散了。')],
@@ -191,6 +215,10 @@ export function talk(g:Save,o:ObjectDef):{lines:Line[],then?:string} {
   }
 }
 export function direction(s:Save,room?:string):[string,string]{
+  if(room&&world[room]?.zone==='lamplit'&&!s.flags.sentLamp){
+    const [hint,stage]=promisedLight(s)
+    return [stage,hint]
+  }
   if(s.flags.twin&&room&&['ruin','mirror','tideglass','quayside','oldstairs'].includes(room)){
     if(!s.flags.holdEast)return ['迟潮双闸','无影舞台向西穿过遗物室。敲响东闸的钟，等绯的剑光接近金环再格返。']
     if(!s.flags.holdWest)return ['迟潮双闸','继续向西，敲钟后跃上短台，在高处格返绯的第二道剑光。']

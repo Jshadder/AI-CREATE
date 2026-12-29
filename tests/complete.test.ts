@@ -21,7 +21,7 @@ const route=(name:string)=>{
   return pilot
 }
 test('Fresh start, both branches, optional fights, every collectible, all endings and New Game Plus',()=>{
- const p=route('harbor garden forge reef return library silver dawn dusk finale theatre airships reprise blue school')
+ const p=route('harbor garden forge reef return library silver dawn dusk finale theatre airships reprise blue school headland lanterns')
  const {s,g}=p
  for(const r of rooms)assert.ok(s.seen[r.id],'Missing room '+r.id)
  for(const k of Object.keys(mapAt))assert.ok(s.map[k],'Missing map cell '+k)
@@ -36,6 +36,8 @@ test('Fresh start, both branches, optional fights, every collectible, all ending
  assert.ok(s.flags.carp&&s.flags.chilong&&s.flags.hotValve&&s.flags.coldValve&&s.flags.bowl)
  assert.ok(s.flags.fragment1&&s.flags.fragment2&&s.flags.fragment3&&s.flags.ashHoist&&s.flags.chinaDoor)
  assert.ok(s.flags.pupil&&s.flags.concert&&s.flags.schoolDoor&&s.flags.courseGate&&s.duets===2)
+ assert.ok(s.flags.wick&&s.flags.tideKey&&s.flags.petalKey&&s.flags.summitLift&&s.flags.postGate&&s.flags.flyback)
+ assert.ok(s.flags.sentLamp&&s.flags.lastStroke&&s.inventory.includes('amber'))
  assert.ok(s.inventory.includes('tutor')&&s.reserve.includes('tutor'))
  assert.equal(s.weapon,'bluefin')
  assert.ok(s.charms.includes('pearl'))
@@ -55,6 +57,19 @@ test('Fresh start, both branches, optional fights, every collectible, all ending
  assert.deepEqual(next.rank,s.rank)
  assert.deepEqual(next.flags,{})
  assert.equal(overview(next).percent,0)
+})
+test('A new save can reach both headland circuits, then leave by each shortcut on basic movement',()=>{
+ const p=route('harbor firstlight lanterns')
+ assert.equal(p.s.flags.wing,undefined)
+ assert.equal(p.s.flags.thread,undefined)
+ assert.equal(p.s.flags.chime,undefined)
+ assert.ok(p.s.flags.wick&&p.s.flags.lampholder&&p.s.flags.sentLamp)
+ assert.ok(p.s.flags.tideKey&&p.s.flags.petalKey&&p.s.flags.flyback&&p.s.flags.summitLift)
+ assert.ok(p.s.flags.waterFlame&&p.s.flags.paperFlame)
+ assert.ok(p.s.seen.linkWick&&p.s.inventory.includes('amber'))
+ assert.equal(p.id,'waylight')
+ assert.equal(p.falls,0)
+ assert.equal(p.s.deaths,0)
 })
 test('Foundry and reef can be cleared before gaining the double jump',()=>{
  const p=route('harbor forgefirst')

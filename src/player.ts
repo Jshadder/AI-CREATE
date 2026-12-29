@@ -1,3 +1,4 @@
+import {useWick} from './wick.ts'
 import {forms} from './forms.ts'
 import {groundPose,stride} from './gait.ts'
 import {footing} from './acoustics.ts'
@@ -72,6 +73,7 @@ export function bindInput(g:Game,f:Frame){
   if((f.release&Key.jump)&&p.vy<0)p.cutJump=true
 }
 function jump(g:Game,double:boolean){
+  g.lamps.lift=0
   const p=g.p
   p.vy=double?-JUMP*.977:-JUMP
   p.jumpGrace=0;p.jumpBuffer=0;p.cutJump=false;p.grounded=false;p.floor=null
@@ -357,7 +359,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
         else{g.sound('empty',p.x,.5);g.pop(p.x,p.y-44,'共鸣不足','#96d9ff',8)}
       } else if(p.attackCD<=0&&(p.swingBuffer>0||g.settings.auto&&holding(f,'attack')))beginSwing(g,f)
     }
-    if(!p.grounded&&p.dive<=0&&p.vy<0&&!heldJump&&p.jumpGrace<=0&&p.breach<=0)p.cutJump=true
+    if(!p.grounded&&p.dive<=0&&p.vy<0&&!heldJump&&p.jumpGrace<=0&&p.breach<=0&&g.lamps.lift<=0)p.cutJump=true
     let speed=RUN*(has(s,'kite')?1.14:1)
     let ratio=1
     if(p.grounded){
@@ -376,7 +378,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     p.vx=approach(p.vx,target,dt*a)
     p.idleLook=!axis&&p.grounded&&!p.swing&&!p.parry&&p.aimY?p.idleLook*p.aimY<0?0:p.idleLook+p.aimY*dt:0
     if(p.swing&&p.swing.kind==='dive'&&p.dive<=0)p.swing=null
-    applyGravity(p,dt,heldJump||p.hookCD>0||p.breach>0)
+    applyGravity(p,dt,heldJump||p.hookCD>0||p.breach>0||g.lamps.lift>0)
   }else if(p.hurt>0){
     p.vx=approach(p.vx,0,dt*448);p.vy=Math.min(MAX_FALL,p.vy+dt*1190)
   }
@@ -408,6 +410,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
       p.groundSafe={x:clamp(p.x,20,g.room.w-20),y:p.y}
     }
   }
+  if(s.flags.wick)useWick(g,f)
   if(p.swing)doSwing(g,p.swing)
   updatePose(g,axis,dt)
 }

@@ -74,7 +74,7 @@ function prepareCast(r:Room){
   const queue=r.id===live||r.boss?urgent:castQueue
   for(const {kind} of r.spawns){
     const boss=isBoss(kind)
-    for(let i=0;i<(kind==='twin'?28:boss?12:8);i++){
+    for(let i=0;i<(kind==='twin'?28:kind==='lampholder'?18:boss?12:8);i++){
       const key=kind+i,rim=boss?.39:.264
       if(!hasPose(key,rim)&&!sent.has(key))queue.set(key,rim)
     }
@@ -148,9 +148,9 @@ export async function startStudio(){
         paintNext()
       }
     }
-    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade]=await Promise.all(
-      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade'].map(n=>createImageBitmap(images[n])))
-    const pages={gestures,bestiary,bossFrames,company,colonnade}
+    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade,beacons]=await Promise.all(
+      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons'].map(n=>createImageBitmap(images[n])))
+    const pages={gestures,bestiary,bossFrames,company,colonnade,beacons}
     artist?.postMessage({kind:'init',atlas,masonry,craft,pages},[atlas,masonry,craft,...Object.values(pages)])
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}
@@ -163,6 +163,10 @@ export function prefetch(r:Room,settings?:Tone,density=3,saved=false){
   if(key==='quayside')anticipatePicture('quietferry')
   if(key==='mirror')for(const pic of ['rivalry','lifeboat','twoHands','veilChoice'])anticipatePicture(pic)
   if(key==='lantern')anticipatePicture('handoff')
+  if(key==='waylight'||key==='undersill'||key==='skypond')anticipatePicture('twoNames')
+  if(key==='skypond'||key==='mirror')anticipatePicture('flyaway')
+  if(key==='lamproom')anticipatePicture('chrysalis')
+  if(key==='iris'||key==='lamproom')anticipatePicture('trimmer')
   if(artist&&!ready){waiting.set(key,r);return}
   prepareCast(r)
   if(stash.has(key)||pending.has(key))return
