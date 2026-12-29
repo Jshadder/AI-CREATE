@@ -43,6 +43,9 @@ export function groundPose(g:Game,axis:number,dt:number){
 // The forward heel and the trailing toe meet the surface on these cels.
 // Integrate actual distance, so short analog strides start and stop their
 // footsteps with the same timing at any output frame rate.
+export function advanceStep(phase:number,walk:boolean,distance:number){
+  return (phase+distance/(walk?46:60.4))%1
+}
 export function stride(g:Game,p:Hero,old:string,dt:number){
   const walk=p.pose==='walk'
   if(!walk&&p.pose!=='run'){
@@ -51,7 +54,7 @@ export function stride(g:Game,p:Hero,old:string,dt:number){
   }
   const was=old==='run'||old==='walk'
   const phase=p.run
-  p.run=(phase+dt*Math.abs(p.vx)/(walk?46:60.4))%1
+  p.run=advanceStep(phase,walk,dt*Math.abs(p.vx))
   const heel=walk?0:.057
   const a=Math.floor((phase-heel)*2),b=Math.floor((p.run-heel)*2)
   if((a!==b&&p.run>=phase||p.run<phase&&walk||!was&&walk)&&p.foot<=0){

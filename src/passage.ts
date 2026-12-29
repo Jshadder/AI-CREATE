@@ -14,9 +14,31 @@ const x=W/2,y=H/2
 export function cover(u:number,quick:boolean){
   return smooth((1-Math.abs(u*2-1))*(quick?1.29:1.49))
 }
+// Move the scenery past the cut in the direction of travel. No actor
+// crosses the actual map boundary before collision is live again.
+export function doorPan(g:Game){
+  const t=g.travel
+  if(!t||t.full||g.settings.light||!g.settings.shake)return 0
+  const u=t.t/t.duration
+  const distance=10.6+Math.min(1,t.speed/173)*6.7
+  return t.dir*(t.done?-1:1)*smooth(Math.min(u,1-u)*2)*distance*sat(g.settings.shake*2)
+}
 export function passage(c:Ctx,g:Game,t:Crossing){
   const u=sat(t.t/t.duration),s=cover(u,!t.full)
   c.save()
+  if(!t.full&&s>0&&s<1&&g.settings.shake&&!g.settings.light){
+    const east=t.done?t.dir<0:t.dir>0
+    const wipe=c.createLinearGradient(east?0:W,0,east?W:0,0)
+    const edge=Math.min(.31,s*(1-s)*1.44)
+    wipe.addColorStop(0,'rgba(4,6,19,'+sat(s+edge)+')')
+    wipe.addColorStop(1,'rgba(4,6,19,'+sat(s-edge)+')')
+    rect(c,0,0,W,H,wipe)
+    // Cover the gutter at the outer wall even with a sharp pan.
+    const x=east?W:0,d=east?-1:1,w=Math.abs(doorPan(g))
+    rect(c,east?W-w:0,0,w,H,ink)
+    rect(c,east?W-w-28:w,0,28,H,gradient(c,x+d*w,0,x+d*(w+28),0,ink,'#04061300'))
+    c.restore();return
+  }
   c.globalAlpha=s
   rect(c,0,0,W,H,ink)
   if(!t.full||s<.004){c.restore();return}

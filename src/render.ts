@@ -1,6 +1,6 @@
 import {writing} from './lamppaint.ts'
 import {lanternLens} from './sending.ts'
-import {passage} from './passage.ts'
+import {passage,doorPan} from './passage.ts'
 import {mirrorOfReeds} from './reflection.ts'
 import {meetingPoint} from './reedpaint.ts'
 import {sluicePartner,sluiceGleam} from './sluicepaint.ts'
@@ -24,7 +24,8 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   }
   const r=g.room,a=warmRoom(r), t=g.animTime,p=g.p
   const cam=g.camera,bump=cam.shock
-  const cx=R((cam.x+bump*Math.sin(247*t))*density)/density
+  const sweep=doorPan(g)
+  const cx=R((cam.x+sweep+bump*Math.sin(247*t))*density)/density
   const cy=R((cam.y+bump*Math.cos(195*t)+cam.landing)*density)/density
   c.save()
   c.setTransform(density,0,0,density,0,0)
@@ -74,9 +75,11 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   enemies(c,g,t,cx,cy)
   loopedShadow(c,g,t,cx,cy)
   renewal(c,g,true)
+  if(sweep){c.save();c.translate(R(sweep*1.87*density)/density,0)}
   if(player)player(c,t)
   else if(p.swim)paintFish(c,g,t)
   else avatar(c,g,t)
+  if(sweep)c.restore()
   if(g.lamps.sending)writing(c,g,g.lamps.sending.stand,t)
   renewal(c,g,false)
   castArea(c,g,t,false)

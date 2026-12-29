@@ -21,8 +21,9 @@ import { world, rooms, coords, mapAt, ground, worldCell, isTreasure, memories as
 import { zones, monsters, bosses, isBoss, bossReward, rewards, gear, weapons, entry, has, hpMax, mpMax, flaskHeal, flaskMax, slots, needed, MAX_LEVEL, equip, npcNames, powers } from './catalog.ts'
 import { owns, gainReward, defaults, fresh } from './save.ts'
 import { Effects } from './effects.ts'
+import {advanceStep} from './gait.ts'
 import { hero, simulateHero, settle, bindInput } from './player.ts'
-import { syncLock, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core } from './physics.ts'
+import { syncLock, updatePlatforms, platforms, standing, ceiling, floorAt, touchesHazard, nearExit, hull, HERO_HEIGHT, core, RUN } from './physics.ts'
 import { spawnMob, simulateMobs, state } from './foes.ts'
 import { hurtHero, simulateShots } from './combat.ts'
 import {recordCoda} from './finals.ts'
@@ -33,6 +34,7 @@ import { hints, talk, line, beforeFight, afterFight, memories, endings, opening 
 
 export interface Crossing {
   origin:string;destination:string; x:number;y:number; duration:number;t:number; dir:number
+  phase:number; speed:number; stepTime:number; walk:boolean
   full:boolean; reason:'door'|'lift'|'warp'|'respawn'|'ferry'; done:boolean
 }
 export interface Notice {text:string;time:number}
@@ -326,17 +328,35 @@ export class Game extends Effects {
   cross(destination:string,x:number,y:number,dir:number,reason:Crossing['reason']='door'){
     if(this.travel||!world[destination])return
     const full=reason!=='door'
-    this.travel={origin:this.room.id,destination,x,y,t:0,dir,duration:!full?.185:reason==='lift'?.53:.81,full,reason,done:false}
+    const doorTicks=this.room.zone===world[destination].zone?17:19
+    const duration=full?(reason==='lift'?.53:.81):doorTicks*DT
+    const p=this.p
+    this.travel={origin:this.room.id,destination,x,y,t:0,dir,duration,full,reason,done:false,
+      phase:p.run,speed:0,stepTime:p.age,walk:p.pose==='walk'}
+    // A jump or dash started on the exact tick that touches the door
+    // would be cleared by settle() before its first visible frame.
+    if(!full&&!this.timeStop){
+      if(p.pose==='jump'&&tapped(this.fLast,'jump'))this.pendingPress|=Key.jump
+      if(p.pose==='dash'&&tapped(this.fLast,'dash'))this.pendingPress|=Key.dash
+    }
     this.focus=null
     if(full)this.sound(reason==='lift'?'elevator':'warp')
   }
-  crossStep(dt:number){
+  crossStep(dt:number,f:Frame){
     const t=this.travel!
     t.t+=dt
+    if(!t.full){
+      const axis=Math.max(0,t.dir*f.axis)
+      t.speed=axis*RUN*(has(this.s,'kite')?1.14:1)
+      const walk=axis<(t.walk?.69:.61)
+      if(t.speed){
+        t.phase=advanceStep(t.phase,walk,t.speed*dt)
+        t.stepTime+=dt;t.walk=walk
+      }
+    }
     if(!t.done&&t.t>=t.duration*.5){
       t.done=true;const s=this.s,p=this.p
       this.enter(t.destination,t.x,t.y,t.dir)
-      if(!t.full)p.vx=sign(t.dir)*103
       if(t.reason==='warp'){
         const o=this.room.objects.find(o=>o.kind==='rest')!
         this.healAt(o,true)
@@ -344,7 +364,15 @@ export class Game extends Effects {
       }
       if(t.reason==='respawn')p.inv=1.1
     }
-    if(t.t>=t.duration)this.travel=null
+    if(!t.full){
+      const p=this.p
+      if(t.done)p.vx=sign(t.dir)*(t.speed||103)
+      if((t.done||p.pose==='run'||p.pose==='walk')&&t.speed&&p.grounded){
+        p.pose=t.walk?'walk':'run'
+        p.run=t.phase;p.age=t.stepTime
+      }
+    }
+    if(t.t+1e-8>=t.duration)this.travel=null
   }
   exitRoom(e:Exit){
     if(!owns(this.s,e.key)){this.advice(e.hint||'门从另一侧锁住了。',.85);return}
@@ -871,23 +899,30 @@ export class Game extends Effects {
     }
     if(!focus&&tapped(f,'use')&&this.fight===false&&this.info.time<=0&&this.tip.time<=0)this.advice('靠近灯台、居民或宝箱时可互动。',1.12)
   }
+  private remember(f:Frame){
+    // A later defensive decision supersedes the earlier one even if
+    // both presses occurred during a single freeze. Keep jump + sword.
+    const group=Key.parry|Key.dash|(this.s.flags.thread?Key.hook:0)
+    if(f.press&group)this.pendingPress&=~group
+    this.pendingPress|=f.press
+    this.pendingRelease|=f.release
+  }
   step(dt:number,f:Frame=empty){
     this.animTime+=dt
     if(this.commands.length)return
     if(this.travel){
-      // Preserve quick presses through the end of a doorway. Warp menus
-      // consume their own confirmation, so leave the earlier half quiet.
-      if(this.travel.t>=this.travel.duration-.116){
-        this.pendingPress|=f.press;this.pendingRelease|=f.release
-      }
-      this.crossStep(dt);return
+      // A whole door fits the normal action buffer. Long journeys
+      // still consume menu confirmation and only accept late presses.
+      if(!this.travel.full||this.travel.t>=this.travel.duration-.116)this.remember(f)
+      this.crossStep(dt,f);return
     }
     if(this.timeStop>0){
-      this.pendingPress|=f.press;this.pendingRelease|=f.release
+      this.remember(f)
       this.timeStop=Math.max(0,this.timeStop-dt);return
     }
     if(this.pendingPress||this.pendingRelease){
-      f={held:f.held,axis:f.axis,press:f.press|this.pendingPress,release:f.release|this.pendingRelease}
+      this.remember(f)
+      f={held:f.held,axis:f.axis,press:this.pendingPress,release:this.pendingRelease}
       this.pendingPress=this.pendingRelease=0
     }
     this.fLast=f
