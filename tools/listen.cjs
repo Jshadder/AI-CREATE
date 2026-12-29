@@ -22,12 +22,12 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
      const wait=t=>new Promise(r=>setTimeout(r,t))
      const next=async()=>{
        for(let j=0;j<8;j++)update(0,1/40)
-       for(let i=0;i<200;i++){
-         if(a.current&&a.current.id===a.desired&&a.available)return a.current
+       for(let i=0;i<2000;i++){
+         if(a.current&&a.current.id===a.desired&&a.available&&!a.cue&&a.current.listening===(ui.top.view==='music'))return a.current
          await wait(20)
          update(0,1/60)
        }
-       ok(false,'could not start '+a.desired+' '+[...a.errors])
+       ok(false,'could not start '+a.desired+' '+[...a.errors]+' '+[a.available,a.pending,a.current?.id,a.current?.listening,a.cue?.id,a.started,a.ctx?.state])
      }
      update(0)
      moveTo(2);tap(0)
@@ -59,17 +59,19 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
        ok(then>0,'started '+id)
        if(j===3||j===count-1)screen(id)
        tap(0);ok(ui.top.full&&a.paused&&!a.current,'pause '+id)
-       const offset=a.position.get(id)
+       const offset=a.desk.get(id),gameAt=a.position.get(id)
+       ok(Number.isFinite(offset)&&offset>0,'remember listening position '+id)
        await wait(32)
-       ok(a.position.get(id)===offset,'held playhead')
+       ok(a.desk.get(id)===offset&&a.position.get(id)===gameAt,'held playhead')
        tap(0);c=await next()
        ok(c.offset===offset&&c.id===id,'resume '+id)
        tap(3)
        await wait(12)
        c=await next()
        ok(c.offset===0&&c.id===id,'restart '+id)
+       ok(a.position.get(id)===gameAt,'independent campaign head '+id)
      }
-     ok(new Set(tracks.map(t=>t.id)).size===count,'all unique')
+     ok(count===20&&new Set(tracks.map(t=>t.id)).size===count,'20 unique tracks')
      for(let j=0;j<count+4;j++)tap(13)
      const c=await next()
      ok(c.id===tracks[3].id,'rapid skips and wrapping')
