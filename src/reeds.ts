@@ -129,7 +129,7 @@ export class Reeds{
     }
     const g=this.g,p=g.p,k=buttons[this.round],w=this.wait
     const helper=this.assisted&&(f.held&k)!==0
-    let frame={held:f.held&free,press:f.press&free,release:f.release&free,axis:f.axis}
+    let frame:Frame={held:f.held&free,press:f.press&free,release:f.release&free,axis:f.axis,flick:f.flick}
     if(this.state!=='ready')frame=empty
     else if(helper){
       // Wait for the right instant, then use a real action. Holding early

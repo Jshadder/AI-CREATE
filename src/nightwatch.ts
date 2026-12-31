@@ -328,7 +328,7 @@ export class NightWatch {
     if(this.valid&&tapped(f,'art')&&!this.cast&&!g.respawnTimer)this.hold()
     if(this.frozen&&tapped(f,'art')){g.sound('knock',p.x,.57,.78);this.say('表针不能再走了。',1.6)}
     const last=g.respawnTimer
-    g.step(DT,{held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis})
+    g.step(DT,{held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis,flick:f.flick})
     this.vitals.update(g,DT)
     if(g.respawnTimer&&!last){this.failures++;this.reading=this.captionFor=0}
     if(g.dead||g.respawnTimer||g.commands.length||g.timeStop>0)return

@@ -519,6 +519,21 @@ export class Pilot {
     const danger=m.state==='wind'&&m.next-m.time<.09
     const adjust=!['basic','heal','cast'].includes(this.pattern)
     if(this.guard>0)this.guard--
+    if(adjust&&s.weapon==='dirge'&&m.kind==='chilong'&&!p.hurt&&!p.drink){
+      // The hook-shaped dive reaches the far edge of the raised guard
+      // after the first contact cue. Hold the riposte for the actual dive.
+      if(m.act===0&&dist<122&&m.glow===1&&m.state==='wind'&&m.next-m.time<.103)return h
+      if(m.act===0&&m.state==='attack'&&m.contact===1&&dist<81&&p.parryCD<=0)return h|K.parry
+      // A single dash ends inside the 0.34s crest. Save the second jump
+      // until the first has peaked, keeping dry above the fire line.
+      if(m.act===4||m.act===2){
+        const flame=g.zones.find(z=>z.owner===m.id&&z.kind==='cinder'&&z.h>44&&z.life>0&&!z.triggered)
+        if(flame&&flame.delay<.297&&flame.y>0){
+          if(p.grounded||p.vy>=16&&!p.wings)return this.held&K.jump?h:h|K.jump
+          return h|(this.held&K.jump)|(close&&dy> -22?K.attack:0)
+        }
+      }
+    }
     if(adjust&&p.hurt<=0&&!p.drink&&!p.dash){
       const intercept=g.shots.some(q=>!q.fromHero&&q.parryable&&q.delay<=0&&Math.abs(q.x-p.x+q.vx*.036)<21&&Math.abs(q.y-p.y+21+q.vy*.036)<24)
       if(p.parryCD<=0&&!(this.held&K.parry)&&(intercept||danger&&m.glow===1&&dist<121)){

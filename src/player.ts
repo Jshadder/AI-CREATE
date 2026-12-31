@@ -12,7 +12,7 @@ import type { Hero, ObjectDef, Save, Attack, Platform, Weapon } from './model.ts
 import { RUN, floorAt, makeBody, JUMP, move, COYOTE, BUFFER, HERO_HEIGHT, HERO_WIDTH, LOW, ceiling, stopAtVeil, forgivingFloor, applyGravity, hull, touchesHazard, MAX_FALL } from './physics.ts'
 import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import type { Frame } from './controls.ts'
-import { holding, tapped, Key, recoveryGroup } from './controls.ts'
+import { holding, tapped, Key, recoveryGroup, aimOf, turnTo } from './controls.ts'
 import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, artPower } from './catalog.ts'
 import {bladePoints,heroCel,heroFrame} from './cels.ts'
 import { cast, doSwing, hurtHero, onSlam, touchObjects } from './combat.ts'
@@ -23,6 +23,7 @@ export function hero(x:number,y:number,s:Save):Hero{
     jumpGrace:0,jumpBuffer:0,cutJump:false,wings:0,dashBuffer:0,dashCooldown:0,dash:0,dashAir:false,dashFace:1,wasVeil:false,
     parryBuffer:0,hookBuffer:0,drinkBuffer:0,
     parry:0,parryCD:0,counter:0,dodge:0,spell:0,spellCD:0,spellBuffer:0,formCD:0,formBuffer:0,drink:0,drinkCD:0,healed:false,
+    swingIntent:0,swingGround:false,guardIntent:0,formIntent:0,
     hurt:0,inv:.28,knock:0,swing:null,swingCount:0,chain:0,chainTime:0,swingBuffer:0,onBeat:false,lastHit:0,
     dropThrough:0,crouch:false,foot:0,dive:0,hook:null,lastHook:'',hookCD:0,attackCD:0,regen:0,idle:0,respawn:0,turning:0,
     groundSafe:{x,y},streak:0,noteTime:0,echo:0,echoCD:0,aimY:0,idleLook:0,swim:false,rush:0,rushCD:0,breach:0,swimAngle:0,swimAge:0,rammed:new Set()}
@@ -31,6 +32,7 @@ export function settle(p:Hero,x:number,y:number){
   dry(p)
   p.x=x;p.y=y;p.vx=p.vy=p.hurt=p.knock=0
   p.floor=null;p.grounded=false;p.dash=0;p.dive=0;p.crouch=false;p.h=HERO_HEIGHT;p.wasVeil=false
+  p.swingIntent=p.guardIntent=p.formIntent=0
   p.swing=null;p.spell=0;p.hook=null;p.lastHook='';p.parry=p.chain=p.drink=0;p.wings=0;p.dashAir=false
   p.jumpGrace=p.jumpBuffer=p.dashBuffer=p.swingBuffer=p.dropThrough=p.spellBuffer=p.attackCD=p.dashCooldown=0
   p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.formCD=p.formBuffer=0
@@ -69,9 +71,10 @@ export function bindInput(g:Game,f:Frame){
   }
   if (tapped(f,'jump'))p.jumpBuffer=BUFFER
   if (tapped(f,'attack')){
-    p.swingBuffer=.156
+    p.swingBuffer=.156;p.swingIntent=aimOf(f,'cut');p.swingGround=p.grounded
     p.onBeat=!!p.swing&&p.swing.t>=p.swing.duration*beatStart&&p.swing.t<=p.swing.duration+.01
   }
+  if(f.press&(Key.dash|Key.parry|(g.s.flags.thread?Key.hook:0)))p.guardIntent=aimOf(f,'guard')
   if (tapped(f,'dash')){p.dashBuffer=.117;p.parryBuffer=p.hookBuffer=0}
   if (tapped(f,'parry')){p.parryBuffer=.093;p.dashBuffer=p.hookBuffer=0}
   if (tapped(f,'heal'))p.drinkBuffer=.148
@@ -80,7 +83,7 @@ export function bindInput(g:Game,f:Frame){
     p.hookBuffer=p.hook ? .223 : .143
     p.dashBuffer=p.parryBuffer=0
   }
-  if (tapped(f,'skill')&&!p.swim)p.formBuffer=.172
+  if (tapped(f,'skill')&&!p.swim){p.formBuffer=.172;p.formIntent=aimOf(f,'form')}
   if (tapped(f,'art'))p.spellBuffer=.131
   if((f.release&Key.jump)&&p.vy<0)p.cutJump=true
   if(p.hurt>0&&f.press){
@@ -145,14 +148,20 @@ function beginSwing(g:Game,f:Frame,skill?:Weapon){
   const p=g.p
   const weapon=weapons[g.s.weapon]
   const air=!p.grounded
-  const low=holding(f,'down')
+  const remembered=skill?p.formIntent:p.swingBuffer?p.swingIntent:0
+  // Live aim has the last word. Never turn a released ground crouch
+  // into a committed aerial plunge when a jump wins the same frame.
+  const vertical=(f.held&(Key.down|Key.up))||(remembered&(Key.down|Key.up))
+  const low=!!(vertical&Key.down)&&(!air||!p.swingGround||holding(f,'down'))
   let kind:Attack['kind']=p.chainTime>0?(['cut','rise','finish'] as const)[p.chain%3]:'cut'
   if(skill)kind=forms[skill].cut
   else if(low&&air&&p.dropThrough<=0)kind=g.s.flags.plunge?'dive':'fall'
   else if(low&&p.grounded)kind='low'
-  else if(holding(f,'up'))kind='upper'
+  else if(vertical&Key.up)kind='upper'
   else if(p.counter>0)kind='counter'
-  if(f.axis)p.face=sign(f.axis)
+  const dir=f.axis||turnTo(remembered)
+  if(dir)p.face=sign(dir)
+  if(kind==='low'){p.crouch=true;p.h=LOW}
   if(p.counter>0&&kind==='counter')p.counter=0
   let length=kind==='finish'?.384:kind==='upper'?.315:kind==='counter'?.29:kind==='fall'?.308:.249
   if(kind==='rise')length=.261
@@ -308,14 +317,15 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
   const canCancel=!p.swing||p.swing.t>.065||p.swing.hits.size>0
   const fullHead=!p.crouch||!ceiling(p,g.list,HERO_HEIGHT)
   if(unblocked&&fullHead&&canCancel&&p.dash<=0){
+    const guard=axis||turnTo(p.guardIntent)
     if(p.parryBuffer>0&&p.parryCD<=0){
       p.parryBuffer=0
-      if(axis)p.face=sign(axis)
+      if(guard)p.face=sign(guard)
       parry(g)
     } else if (p.dashBuffer>0&&canDash(s,p)){
-      dash(g,axis)
+      dash(g,guard)
     } else if (p.hookBuffer>0&&p.hookCD<=0&&s.flags.thread){
-      const target=hookTarget(g,axis,down)
+      const target=hookTarget(g,guard,down||!up&&!!(p.guardIntent&Key.down))
       if(target){
         p.hookBuffer=0
         p.hook={x:target.x,y:target.y,id:target.id,t:0}
@@ -352,7 +362,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
       }
     }
     if(!p.swing&&!p.spell&&free&&p.parry<=0&&axis)p.face=sign(axis)
-    p.crouch=!fullHead||!!(p.grounded&&down&&!p.drink&&!p.spell&&!p.parry&&(!p.swing||p.swing.kind==='low'))
+    p.crouch=!fullHead||!!(p.grounded&&!p.drink&&!p.spell&&!p.parry&&(p.swing?p.swing.kind==='low':down))
     p.h=p.crouch?LOW:HERO_HEIGHT
     if(free&&p.parry<=0&&!p.swing&&!p.spell){
       if(p.drinkBuffer>0&&p.drinkCD<=0){
@@ -369,7 +379,8 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
         }else{
           p.crouch=false;p.h=HERO_HEIGHT
           if(skill==='tutor'){
-            if(axis)p.face=sign(axis)
+            const dir=axis||turnTo(p.formIntent)
+            if(dir)p.face=sign(dir)
             parry(g)
             p.parry=.5;p.parryCD=.74;p.swingBuffer=0
             s.seen.form=true

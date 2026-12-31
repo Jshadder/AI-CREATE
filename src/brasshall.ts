@@ -101,7 +101,7 @@ export class BrassHall{
     if(this.demo){
       const held=pattern(this.weapon,this.tick)
       f={held,press:held&~this.held,release:this.held&~held,axis:held&Key.right?1:0}
-    }else f={held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis}
+    }else f={held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis,flick:f.flick}
     const {g,weapon:k}=this,p=g.p
     if(tapped(f,'skill'))this.actionAt=this.tick
     if(k==='fork'||k==='tutor'||k==='snips'){

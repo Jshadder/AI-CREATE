@@ -3,7 +3,7 @@
 :minutes w94 x w137 j248 D432 a512 u660 J841 R
 :escapement w123 J294 J440 @sigil D719 R
 :east w149 @save w241 z1 !eastBell w378 @memory R
-:hammer w149 z1 z1 z1 i38 J340 w333 L
+:hammer j220 J341 !hammer.1 L
 :east w338 J391 J221 J58 L
 :aerial w859 z-1 z-1 i24 w830 u-702 j552 w532 @soul u-432 u-238 j110 L
 :hourglass w810 J753 D565 w569 @ore D357 D121 L

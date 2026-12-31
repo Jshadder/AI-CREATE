@@ -16,7 +16,7 @@ import {talkLesson,startLesson,lessonStep} from './cadence.ts'
 import type {Stitch,ThreadCut} from './weave.ts'
 import {threadStep,squallStep} from './weave.ts'
 import type { Frame } from './controls.ts'
-import { Key, holding, tapped, empty, recoveryGroup } from './controls.ts'
+import { Key, holding, tapped, empty, recoveryGroup, rememberAim } from './controls.ts'
 import { DT, W, H, FLOOR, clamp, sat, sign, seed, rnd, sq, hit, box, dist2, lerp, TAU } from './math.ts'
 import type { Point } from './math.ts'
 import type { Save, Settings, Technique, Room, Hero, Platform, Mob, MobDef, Shot, ZoneHit, ItemDrop, ObjectDef, Command, Reward, Species, BossKind, NPC, Exit, Music, Line, Gear, Ability } from './model.ts'
@@ -141,6 +141,7 @@ export class Game extends Effects {
   fLast:Frame=empty
   pendingPress=0
   pendingRelease=0
+  pendingAim=0
   runeTimer=0
   trace:Stitch|null=null
   cut:ThreadCut|null=null
@@ -352,7 +353,10 @@ export class Game extends Effects {
     // would be cleared by settle() before its first visible frame.
     if(!full&&!this.timeStop){
       if(p.pose==='jump'&&tapped(this.fLast,'jump'))this.pendingPress|=Key.jump
-      if(p.pose==='dash'&&tapped(this.fLast,'dash'))this.pendingPress|=Key.dash
+      if(p.pose==='dash'&&tapped(this.fLast,'dash')){
+        this.pendingPress|=Key.dash
+        this.pendingAim=rememberAim(this.pendingAim,Key.dash,p.dashFace<0?Key.left:Key.right)
+      }
     }
     this.focus=null
     if(full)this.sound(reason==='lift'?'elevator':'warp')
@@ -938,7 +942,7 @@ export class Game extends Effects {
       this.tip={text:hints[this.tipFor]||'',time:this.room.zone==='lamplit'?4.65:3.15}
     }
     if(!hint)this.activeHint=''
-    const up=tapped(f,'up')&&Math.abs(f.axis)<.41&&!tapped(f,'jump')&&!holding(f,'attack')&&!holding(f,'art')&&!holding(f,'hook')
+    const up=tapped(f,'up')&&Math.abs(f.axis)<.41&&!tapped(f,'jump')&&!((f.held|f.press)&(Key.attack|Key.art|Key.hook|Key.skill))
     if(tapped(f,'use')||up)this.useBuffer=.115
     if(p.hurt||this.fight||p.dash)this.useBuffer=0
     if(focus&&this.useBuffer>0&&!p.swing&&this.time>.106&&!p.drink&&!p.spell){
@@ -952,6 +956,7 @@ export class Game extends Effects {
     // both presses occurred during a single freeze. Keep jump + sword.
     const group=this.p.hurt?recoveryGroup(!!this.s.flags.thread,this.p.swim,!!this.duo):Key.parry|Key.dash|(this.s.flags.thread?Key.hook:0)
     if(f.press&group)this.pendingPress&=~group
+    this.pendingAim=rememberAim(this.pendingAim,f.press,f.held|f.press,f.flick)
     this.pendingPress|=f.press
     this.pendingRelease|=f.release
   }
@@ -970,8 +975,8 @@ export class Game extends Effects {
     }
     if(this.pendingPress||this.pendingRelease){
       this.remember(f)
-      f={held:f.held,axis:f.axis,press:this.pendingPress,release:this.pendingRelease}
-      this.pendingPress=this.pendingRelease=0
+      f={held:f.held,axis:f.axis,press:this.pendingPress,release:this.pendingRelease,flick:this.pendingAim}
+      this.pendingPress=this.pendingRelease=this.pendingAim=0
     }
     this.fLast=f
     const p=this.p,s=this.s

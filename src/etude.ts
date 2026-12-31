@@ -136,7 +136,7 @@ export class Etude {
       const held=demonstration(this.ability,this.tick)
       const axis=held&right?1:0
       f={held,press:held&~this.held,release:this.held&~held,axis}
-    }else f={held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis}
+    }else f={held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis,flick:f.flick}
     const g=this.g
     this.held=f.held
     this.shown=f.held

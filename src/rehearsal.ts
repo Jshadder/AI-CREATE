@@ -1,6 +1,6 @@
 import type {Mob,Save,Settings,Species,MinionKind,Technique} from './model.ts'
 import type {Frame} from './controls.ts'
-import {Key,empty,tapped} from './controls.ts'
+import {Key,empty,tapped,rememberAim} from './controls.ts'
 import {DT,FLOOR as F} from './math.ts'
 import {Game} from './game.ts'
 import {rooms} from './world.ts'
@@ -78,6 +78,7 @@ export class Rehearsal {
   cue:Game['sounds']=[]
   holdPress=0
   holdRelease=0
+  holdAim=0
   constructor(source:Save,settings:Settings,choice:Choice){
     this.save=copyForPractice(source,choice.kind,choice.move)
     this.settings=settings
@@ -106,7 +107,7 @@ export class Rehearsal {
     this.cue=g.sounds.splice(0)
     this.round++
     this.ready=this.round>1?.395:.68
-    this.elapsed=this.finish=this.holdPress=this.holdRelease=0
+    this.elapsed=this.finish=this.holdPress=this.holdRelease=this.holdAim=0
     this.hitAt=this.guardEnd=this.guardAfter=-1
     this.result=undefined
     this.red=this.launched=this.armed=false
@@ -140,14 +141,18 @@ export class Rehearsal {
       return
     }
     if(this.ready>0){
-      if(this.ready<=.11){this.holdPress|=f.press;this.holdRelease|=f.release}
+      if(this.ready<=.11){
+        this.holdPress|=f.press;this.holdRelease|=f.release
+        this.holdAim=rememberAim(this.holdAim,f.press,f.held|f.press,f.flick)
+      }
       this.ready=Math.max(0,this.ready-DT)
       if(!this.ready)g.sounds.push(...this.cue)
       return
     }
     const mask=~(Key.menu|Key.map|Key.heal)
-    const input={held:f.held&mask,press:(f.press|this.holdPress)&mask,release:(f.release|this.holdRelease)&mask,axis:f.axis}
-    this.holdPress=this.holdRelease=0
+    const flick=rememberAim(this.holdAim,f.press,f.held|f.press,f.flick)
+    const input={flick,held:f.held&mask,press:(f.press|this.holdPress)&mask,release:(f.release|this.holdRelease)&mask,axis:f.axis}
+    this.holdPress=this.holdRelease=this.holdAim=0
     this.elapsed+=DT
     if(input.press||input.axis)this.armed=true
     if(this.hitAt>=0&&this.guardAfter<0&&tapped(input,'parry'))this.guardAfter=this.elapsed

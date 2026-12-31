@@ -108,6 +108,7 @@ export interface Hero extends Body {
   formBuffer:number; formCD:number; formSource?:Weapon; spellSource?:Art
   drink:number; drinkCD:number; healed:boolean
   hurt:number; inv:number; knock:number
+  swingIntent:number; swingGround:boolean; guardIntent:number; formIntent:number
   swing: Attack|null; swingCount:number; chain:number; chainTime:number; swingBuffer:number; onBeat:boolean; lastHit:number
   dropThrough:number; crouch:boolean; foot:number; dive:number
   hook:null|{x:number,y:number,id:string,t:number}; lastHook:string; hookCD:number

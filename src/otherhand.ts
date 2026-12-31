@@ -252,7 +252,7 @@ export class OtherHand{
     const keep=this.last?0:allowed
     let press=f.press&keep
     if(this.assisted&&!this.last&&this.wait<.125&&this.wait>=0&&f.held&Key.parry&&!p.parry&&!p.parryCD)press|=Key.parry
-    g.step(DT,{held:f.held&keep,release:f.release&keep,press,axis:this.last?0:f.axis})
+    g.step(DT,{held:f.held&keep,release:f.release&keep,press,axis:this.last?0:f.axis,flick:this.last?0:f.flick})
     this.other.animTime=g.animTime
     this.moveOther()
     if(this.wait<=0){

@@ -14,7 +14,24 @@ export function recoveryGroup(thread:boolean,swim:boolean,duo:boolean){
 }
 export type Action = keyof typeof Key
 export const actions = Object.keys(Key) as Action[]
-export interface Frame { held:number, press:number, release:number, axis:number }
+export interface Frame { held:number, press:number, release:number, axis:number, flick?:number }
+// Keep the four compass bits captured on the button edge. A single
+// integer is enough, even when a guard and a cut share a frozen frame.
+// Neutral or newly released controls never create extra movement.
+const guard=Key.parry|Key.dash|Key.hook
+export function rememberAim(old:number,edge:number,bits:number,queued?:number){
+  if(!(edge&(Key.attack|guard|Key.skill)))return old
+  const dir=bits&15
+  const now=queued??(dir|(dir<<4)|(dir<<8))
+  const mask=(edge&Key.attack?15:0)|(edge&guard?240:0)|(edge&Key.skill?3840:0)
+  return (old&~mask)|(now&mask)
+}
+export const aimOf=(f:Frame,group:'cut'|'guard'|'form')=>
+  f.flick===undefined?(f.held|f.press)&15:(f.flick>>(group==='cut'?0:group==='guard'?4:8))&15
+export function turnTo(direction:number){
+  const horizontal=direction&(Key.left|Key.right)
+  return horizontal===Key.left?-1:horizontal===Key.right?1:0
+}
 export const empty:Frame = Object.freeze({held:0,press:0,release:0,axis:0})
 export const tapped = (f:Frame,k:Action) => (f.press & Key[k]) !== 0
 export const holding = (f:Frame,k:Action) => (f.held & Key[k]) !== 0
@@ -159,6 +176,7 @@ export class Input {
   held=0
   edges=0
   ends=0
+  flick=0
   axis=0
   capture: null | {pad:boolean, done:(code:string|null)=>void}=null
   onDisconnect=()=>{}
@@ -218,7 +236,9 @@ export class Input {
   touch(bits:number){if(bits)this.mode('touch');this.touchBits=bits;this.collect()}
   collect(){
     const n=this.touchBits|this.keyBits|this.padBits
-    this.edges|=n&~this.held;this.ends|=this.held&~n;this.held=n
+    const edge=n&~this.held
+    if(edge)this.flick=rememberAim(this.flick,edge,n)
+    this.edges|=edge;this.ends|=this.held&~n;this.held=n
   }
   reload(){
     this.gameTable=bindings(this.prefs)
@@ -228,7 +248,7 @@ export class Input {
     this.keysDown.clear();this.keyBits=this.padBits=this.touchBits=this.held=this.axis=0
     this.flush()
   }
-  flush(){this.edges=this.ends=0}
+  flush(){this.edges=this.ends=this.flick=0}
   bound(code:string|null){
     const c=this.capture;this.capture=null
     c?.done(code);this.reload();this.flush()
@@ -265,7 +285,7 @@ export class Input {
   frame():Frame{
     const keys=this.keyBits|this.touchBits
     const axis=keys&(Key.left|Key.right)? +!!(keys&Key.right)- +!!(keys&Key.left) : this.axis
-    const f={held:this.held,press:this.edges,release:this.ends,axis};this.flush();return f
+    const f={held:this.held,press:this.edges,release:this.ends,axis,flick:this.flick};this.flush();return f
   }
   silence(){if(this.device==='pad')stopPulse(this.pad)}
   rumble(strength:number,ms:number,impact:Impact='general'){

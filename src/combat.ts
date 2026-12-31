@@ -303,7 +303,7 @@ export function danger(g:Game,x:number,y:number,w:number,h:number,dmg:number,kin
 }
 function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   const p=g.p
-  p.inv=.36;p.parry=0;p.counter=.485;p.parryCD=.12;p.swingBuffer=.14
+  p.inv=.36;p.parry=0;p.counter=.485;p.parryCD=.12;p.swingBuffer=.14;p.swingIntent=0
   p.mp=Math.min(mpMax(g.s),p.mp+23);p.dashCooldown=0
   g.s.parries++
   kindle(g)
