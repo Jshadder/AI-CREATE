@@ -5,7 +5,7 @@ import type {Weapon,Attack,Art,Save} from './model.ts'
 // short enough to travel in the regular save and the validated JSON export.
 const steel:Weapon[]=['fork','needle','sabre','dirge','coral','glass','baton','bluefin','tutor','reed','snips']
 const cuts:Attack['kind'][]=['cut','rise','finish','low','upper','dive','fall','counter']
-const calls:Art[]=['tide','petal','ember','hymn','mirror','squall']
+const calls:Art[]=['tide','petal','ember','hymn','mirror','squall','lampcord','salvo','stormglass','margins']
 const sign='foil1/'
 export interface Stroke{
   weapon:Weapon;kind:Attack['kind'];art?:Art;skill?:Weapon;delay:number
@@ -30,7 +30,7 @@ export class Swordbook{
 export function impressions(s:Pick<Save,'events'>){
   const code=s.events.find(e=>e.startsWith(sign))?.slice(sign.length)
   const notes:Stroke[]=[]
-  if(!code||!/^([0-9a][0-9a-l][0-9a-z]){1,24}$/.test(code))return notes
+  if(!code||!/^([0-9a][0-9a-p][0-9a-z]){1,24}$/.test(code))return notes
   for(let i=0;i<code.length;i+=3){
     const weapon=steel[parseInt(code[i],36)],k=parseInt(code[i+1],36)
     notes.push({weapon,kind:cuts[k%8],skill:k>=8&&k<16?weapon:undefined,art:calls[k-16],delay:parseInt(code[i+2],36)/20})

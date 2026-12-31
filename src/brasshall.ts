@@ -1,6 +1,6 @@
 import {Game} from './game.ts'
 import {spawnMob} from './foes.ts'
-import type {Room,Weapon,MinionKind,Save,Settings} from './model.ts'
+import type {Art,Room,Weapon,MinionKind,Save,Settings} from './model.ts'
 import {hpMax,mpMax} from './catalog.ts'
 import {DT,FLOOR as F,W,H} from './math.ts'
 import {empty,tapped,Key,type Frame} from './controls.ts'
@@ -30,11 +30,31 @@ function pattern(k:Weapon,tick:number){
   if(k==='sabre'&&(n===62||n===96))bits|=Key.attack
   return bits
 }
+export const demonstrations:Record<Art,[string,number]> = {
+  tide:['瞄准一排敌人。上、下可以改变潮刃方向。',173],
+  petal:['离飞鸟稍远一点，留出让花瓣转弯的距离。',254],
+  ember:['背靠长廊，让追逐你的敌人都踩进火柱。',160],
+  hymn:['靠近敌群再敲钟。听到回音时留意敌人的飞页。',177],
+  squall:['带着风墙走过敌人。风墙也能吹散飞页。',206],
+  mirror:['飞到头顶的敌人，也躲不过坠落的星光。',183],
+  lampcord:['穿过敌人，让他们留在你和灯之间。',292],
+  salvo:['按住下抛炮。趁引线还没烧完，挥剑将它引爆。',165],
+  stormglass:['让水母守在几名敌人中间，等电光传开。',193],
+  margins:['挥剑命中三次。留意书页在原处补上的三剑。',298]
+}
+function trialArt(id:Art,n:number){
+  if(n===40)return Key.art|(id==='salvo'?Key.down:0)
+  if(id==='salvo'&&n===76)return Key.attack|Key.down
+  if(id==='margins'&&(n===78||n===127||n===176))return Key.attack
+  if((id==='lampcord'||id==='squall')&&n>=72&&n<=155)return Key.right
+  return 0
+}
 export class BrassHall{
   g!:Game
   source:Save
   settings:Settings
   weapon:Weapon
+  art?:Art
   demo=true
   get slow(){return this.demo}
   held=0
@@ -50,24 +70,25 @@ export class BrassHall{
   damageAt=-10
   private previous=0
   private count=0
-  constructor(s:Save,prefs:Settings,k:Weapon){
-    this.weapon=k;this.settings=prefs
+  constructor(s:Save,prefs:Settings,k:Weapon,art?:Art){
+    this.art=art;this.weapon=k;this.settings=prefs
     this.source=JSON.parse(JSON.stringify(s))
     this.again(true)
   }
   again(auto=false){
     const k=this.weapon,s:Save=JSON.parse(JSON.stringify(this.source))
     s.current='mirror';s.start={x:209,y:F}
+    if(this.art)s.art=this.art
     s.weapon=k;s.reserve=[];s.seed=71497
     s.flags.opened=s.flags.twin=true;s.flags.safeHarbor=false
     s.charms=s.charms.filter(x=>x!=='familiar')
-    s.savedMP=mpMax(s);s.savedHP=hpMax(s)-(k==='coral'?25:0)
+    s.savedMP=mpMax(s);s.savedHP=hpMax(s)-(this.art==='hymn'||!this.art&&k==='coral'?25:0)
     const g=this.g=new Trial(s,this.settings)
     g.room=hall;g.list=platforms(hall,s)
     g.mobs=[];g.boss=null;g.partner=null;g.fight=false;g.commands.length=0
     g.introTime=0;g.time=1;g.dirty=false
     const p=g.p
-    settle(p,k==='glass'?133:k==='baton'?240:k==='fork'?187:200,F)
+    settle(p,this.art?172:k==='glass'?133:k==='baton'?240:k==='fork'?187:200,F)
     p.inv=0;p.face=1;p.hp=s.savedHP;p.mp=s.savedMP
     standing(p,g.list);g.camera.snap(p,hall)
     const stand=(kind:MinionKind,x:number,y=F)=>{
@@ -76,7 +97,16 @@ export class BrassHall{
       m.seen=true;m.hp=pool;m.maxHP=pool;m.armor=kind==='shell'?3:0
       g.mobs.push(m);return m
     }
-    switch(k){
+    if(this.art)switch(this.art){
+      case 'salvo':stand('crab',211);stand('pike',257);break
+      case 'margins':stand('pike',202);stand('moth',256,F-17);break
+      case 'stormglass':stand('pike',238);stand('harpy',277,F-63);stand('pike',333);stand('quill',375,F-42);break
+      case 'squall':case 'lampcord':stand('pike',222);stand('pike',256);break
+      case 'petal':case 'mirror':stand('moth',296,F-92);stand('harpy',339,F-59);break
+      case 'hymn':stand('quill',124);stand('pike',226);break
+      case 'tide':case 'ember':stand('pike',225);stand('pike',277);stand('crab',319);break
+    }
+    else switch(k){
       case 'baton':stand('pike',188);stand('pike',292);break
       case 'tutor':stand('quill',242);break
       case 'sabre':stand('shell',246);break
@@ -99,17 +129,17 @@ export class BrassHall{
     if(!f.axis&&!(f.held&control))this.neutral=true
     if(this.demo&&(f.press&control||this.neutral&&Math.abs(f.axis)>.38))this.again()
     if(this.demo){
-      const held=pattern(this.weapon,this.tick)
+      const held=this.art?trialArt(this.art,this.tick):pattern(this.weapon,this.tick)
       f={held,press:held&~this.held,release:this.held&~held,axis:held&Key.right?1:0}
     }else f={held:f.held&control,press:f.press&control,release:f.release&control,axis:f.axis,flick:f.flick}
     const {g,weapon:k}=this,p=g.p
-    if(tapped(f,'skill'))this.actionAt=this.tick
-    if(k==='fork'||k==='tutor'||k==='snips'){
+    if(tapped(f,this.art?'art':'skill'))this.actionAt=this.tick
+    if(this.art?this.art==='hymn'||this.art==='squall':k==='fork'||k==='tutor'||k==='snips'){
       const m=g.mobs[0]
       if(this.time>=.24+this.shots*1.84){
-        const x=k==='fork'?m.x-12:p.x+(k==='snips'?101:123),y=p.y-21
+        const x=this.art?p.x+93:k==='fork'?m.x-12:p.x+(k==='snips'?101:123),y=p.y-21
         for(const j of k==='fork'?[-1,0,1]:[0]){
-          fireShot(g,x,y+18*j-6,p.x,y+7*j,172,1,k==='snips'?'knife':'page',false,'#ffd395',
+          fireShot(g,x,y+18*j-6,p.x,y+7*j,172,1,k==='snips'&&!this.art?'knife':'page',false,'#ffd395',
             {owner:m.id,parryable:true,radius:5,life:2.12})
         }
         g.sound('shoot',x,.54,.964)
@@ -119,9 +149,9 @@ export class BrassHall{
     if(!g.timeStop)this.time+=DT
     const before=g.sounds.length
     this.held=f.held;this.tick++
-    const cd=p.formCD
+    const cd=this.art?p.spellCD:p.formCD
     g.step(DT,f)
-    if(p.formCD>cd)this.used=true
+    if((this.art?p.spellCD:p.formCD)>cd)this.used=true
     // The echo cannot be killed and recovers MP between casts.
     if(p.hp<1)p.hp=1
     if(!p.formCD&&!p.spellCD)p.mp=mpMax(g.s)
@@ -137,7 +167,8 @@ export class BrassHall{
     if(this.demo){
       g.controller=null
       for(let i=before;i<g.sounds.length;i++)g.sounds[i].vol=(g.sounds[i].vol??1)*.56
-      if(this.tick>sampleAt[k]+(k==='sabre'||k==='tutor'||k==='glass'?164:138))this.again()
+      const finish=this.art?demonstrations[this.art][1]:sampleAt[k]+(k==='sabre'||k==='tutor'||k==='glass'?164:138)
+      if(this.tick>finish)this.again()
     }
   }
 }

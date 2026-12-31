@@ -8,7 +8,7 @@ export type BossKind = 'warden'|'orchid'|'anvil'|'siren'|'scribe'|'keeper'|'ecli
 export type MinionKind = 'crab'|'moth'|'pike'|'wisp'|'shell'|'harpy'|'pod'|'hound'|'gunner'|'blade'|'jelly'|'eel'|'mimic'|'quill'|'gargoyle'|'sentry'|'shade'|'chorus'|'pierrot'|'reel'|'raptor'|'lancer'|'ceramic'|'lionfish'|'coil'|'dart'|'lamplighter'
 export type Species = MinionKind | BossKind
 export type Weapon = 'fork'|'needle'|'sabre'|'dirge'|'coral'|'glass'|'baton'|'bluefin'|'tutor'|'reed'|'snips'
-export type Art = 'tide'|'petal'|'ember'|'hymn'|'mirror'|'squall'
+export type Art = 'tide'|'petal'|'ember'|'hymn'|'mirror'|'squall'|'lampcord'|'salvo'|'stormglass'|'margins'
 export type Charm = 'ash'|'thorn'|'kite'|'shellguard'|'brine'|'seal'|'net'|'clapper'|'ruby'|'eye'|'lark'|'moon'|'chart'|'familiar'|'thimble'|'cumulus'|'pearl'|'amber'
 export type Gear = Weapon | Art | Charm
 export type Reward = Gear | 'health' | 'soul' | 'vial' | 'coin' | 'sigil' | 'scale' | 'name' | 'verse' | 'shard' | 'ore' | 'pottery'
@@ -108,7 +108,7 @@ export interface Hero extends Body {
   formBuffer:number; formCD:number; formSource?:Weapon; spellSource?:Art
   drink:number; drinkCD:number; healed:boolean
   hurt:number; inv:number; knock:number
-  swingIntent:number; swingGround:boolean; guardIntent:number; formIntent:number
+  spellIntent:number; swingIntent:number; swingGround:boolean; guardIntent:number; formIntent:number
   swing: Attack|null; swingCount:number; chain:number; chainTime:number; swingBuffer:number; onBeat:boolean; lastHit:number
   dropThrough:number; crouch:boolean; foot:number; dive:number
   hook:null|{x:number,y:number,id:string,t:number}; lastHook:string; hookCD:number

@@ -1,3 +1,5 @@
+import {type Impression,learn} from './apprentice.ts'
+import {type Working,updateArts} from './fieldarts.ts'
 import {type Fourth,startKnocks,rub,fourthStep} from './fourth.ts'
 import {type Duet,join,relay,resolveDuet} from './duet.ts'
 import {showing,insideOut,atDoor,atCounter} from './doorstep.ts'
@@ -149,6 +151,8 @@ export class Game extends Effects {
   needleCool=0
   jet=0
   windCool=0
+  notices:Impression[]=[]
+  works:Working[]=[]
   windShield=0
   windInterval=0
   shear=0
@@ -185,6 +189,7 @@ export class Game extends Effects {
     this.timely=false;this.lesson=null
     this.trace=this.cut=null;this.needleCool=this.needleBuffer=this.windShield=this.windInterval=this.windCool=this.jet=this.shear=0
     this.sequence=0;this.fight=false;this.victory=this.dead=0;this.fightTime=0;this.bossArrival=0
+    this.works.length=this.notices.length=0
     this.shots.length=this.zones.length=this.drops.length=0;this.broken.clear()
     this.pulses={};this.castLights={};this.respawnTimer=0
     this.calls={};this.info.time=this.tip.time=this.callout.time=0
@@ -550,6 +555,7 @@ export class Game extends Effects {
       const flag='elite.'+m.id
       if(!s.flags[flag]){this.turnOn(flag);this.claim(m.spawn.drops,1,false)}
     }
+    learn(this,m,false)
     this.requestSave(.9)
   }
   claim(k:Reward,n=1,announce=true){
@@ -625,6 +631,7 @@ export class Game extends Effects {
     this.victory=curtain;this.fight=false;this.slow=.25
     this.lamps.thread=undefined
     curtainCall(this,m)
+    this.works.length=this.notices.length=0
     this.shots.length=this.zones.length=0
     this.p.inv=3;this.p.swing=null;this.p.hurt=0;this.p.dive=0
     this.freeze(.173);this.flash('#fff7d2',.42,.56);this.shake(5.6);this.vibrate(.86,221,'thunder')
@@ -1060,6 +1067,7 @@ export class Game extends Effects {
     if(this.victory)return
     simulateMobs(this,dt)
     squallStep(this,dt)
+    if(!this.victory&&(this.works.length||this.notices.length))updateArts(this,dt)
     if(this.victory)return
     simulateShots(this,dt)
     if(this.dead||this.victory)return

@@ -15,6 +15,7 @@ import type { Ctx } from './draw.ts'
 import type { Game } from './game.ts'
 import { W,H,TAU,sat,smooth,lerp } from './math.ts'
 import { warmRoom,backdropLayer,weather,structure,doors,liveSurfaces,hazards,objects,nearLayer } from './scenery.ts'
+import {paintArts} from './fieldpaint.ts'
 import { loopedShadow } from './loompaint.ts'
 import { avatar,enemies } from './actors.ts'
 import { castArea,particles } from './battlepaint.ts'
@@ -80,6 +81,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   paintPilot(c,g)
   enemies(c,g,t,cx,cy)
   loopedShadow(c,g,t,cx,cy)
+  if(g.works.length||g.notices.length)paintArts(c,g)
   renewal(c,g,true)
   if(sweep){c.save();c.translate(R(sweep*1.87*density)/density,0)}
   if(player)player(c,t)

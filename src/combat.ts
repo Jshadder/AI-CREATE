@@ -1,3 +1,5 @@
+import {learn} from './apprentice.ts'
+import {beginWork,playBack,ignite} from './fieldarts.ts'
 import {touchGlass} from './fourth.ts'
 import {stagger} from './balance.ts'
 import {volleySound} from './casting.ts'
@@ -75,6 +77,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
   const guardBonus=m.boss&&kind!=='reflect'&&kind!=='counter'?
     m.stun>0?1.28:m.armor&&m.state==='wind'?(m.kind==='anvil'?.45:.76):m.state==='attack'?.84:1:1
   const value=Math.max(1,Math.round(raw*guardBonus*(g.s.mode==='story'?1.14:1)*(crit?1.73:1)))
+  if(m.kind==='jelly'&&m.state==='wind'&&!m.stun&&kind!=='poison')learn(g,m,true)
   m.hp=Math.max(0,m.hp-value)
   m.hitCount++
   const w=p.swing?.weapon??s.weapon,blade=weapons[w]
@@ -168,6 +171,7 @@ export function doSwing(g:Game,a:Attack){
       fireShot(g,p.x+p.face*14,p.y-21,p.x+p.face*120,p.y-21,365,Math.round(atk(s,w)*.79),'echo',true,'#d8ffff',{radius:14,pierce:5,life:1.05})
     }
   }
+  if(g.works.length)ignite(g,r)
   touchObjects(g,r,a.hits,false)
   for(const m of g.mobs){
     if(m.dead||m.hp<=0||a.hits.has(m.id)||!hit(r,hull(m)))continue
@@ -177,6 +181,7 @@ export function doSwing(g:Game,a:Attack){
     const ok=hurtMob(g,m,meleePower(g,a),a.dir,a.kind==='counter'?'counter':'sword',strong,crit,
       clamp(p.x+a.dir*blade.reach*.7,m.x-m.w*.38,m.x+m.w*.38),
       clamp(p.y-(low?-6:a.kind==='upper'?39:18),m.y-m.h+4,m.y-3))
+    if(ok&&g.works.length)playBack(g,a,r)
     if(ok&&a.skill)flourish(g,a,m,poisoned)
     if(ok){noteHit(g);answer(g,m,'sword')}
     if(ok&&low&&has(s,'cumulus'))p.mp=Math.min(mpMax(s),p.mp+10)
@@ -191,6 +196,10 @@ export function doSwing(g:Game,a:Attack){
     const trim=w==='snips'&&q.parryable
     if(!trim&&!breakable(q))continue
     if(hit(r,box(q.x-q.radius,q.y-q.radius,2*q.radius,2*q.radius))){
+      if(q.kind==='page'){
+        const scribe=g.mobs.find(m=>m.id===q.owner&&m.kind==='quill')
+        if(scribe)learn(g,scribe,true)
+      }
       scatter(g,q,'blade')
       if(trim&&!a.hits.has('trim.2')){
         const second=a.hits.has('trim.1')
@@ -270,12 +279,12 @@ export function cast(g:Game){
     for(let i=0;i<3;i++)danger(g,p.x-84,p.y-102,168,168,power,'hymn','hero',.134*i,.2,c.color,false,true)
     for(const q of g.shots)if(!q.fromHero&&dist2(p,q)<184**2)scatter(g,q,'hymn')
     g.shake(1.9)
-  } else {
+  } else if(a==='mirror'){
     for(let i=0;i<6;i++){
       const xx=(nearest?.x??x+p.face*90)+(i-2.5)*10
       fireShot(g,xx-36,p.y-178,xx,p.y-13,456,power,'meteor',true,c.color,{radius:8,delay:.078*i,life:.56,homing:1.1})
     }
-  }
+  }else beginWork(g,a,power)
   if(s.flags.chime){
     touchObjects(g,box(x-53,y-51,106,101),new Set(),true)
   }
@@ -316,6 +325,7 @@ function deflect(g:Game,x:number,y:number,from:string,q?:Shot){
   g.shake(2.8);g.flash('#ffedb8',.19,.138)
   g.slow=Math.max(g.slow,.184)
   const m=g.mobs.find(m=>m.id===from&&!m.dead)
+  if(m&&(m.kind==='moth'&&m.contact===1&&!q||m.kind==='gunner'&&q?.kind==='cannon'))learn(g,m,true)
   answer(g,m,'parry')
   p.face=sign((m?.x??x)-p.x)
   const gx=p.x+11*p.face

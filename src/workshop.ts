@@ -1,3 +1,5 @@
+import {studyLeaf} from './apprenticepaint.ts'
+import {teaches,sources,pages} from './apprentice.ts'
 import {guardianMark} from './metal.ts'
 import {encounter} from './overture.ts'
 import {requestPage,almanac} from './logpaint.ts'
@@ -214,9 +216,19 @@ export function codex(ui:Stage){
   const seen=list.filter(k=>s.known[k]||s.bestiary[k])
   header(c,'异兽图鉴','BESTIARY',seen.length+' / '+list.length)
   tabs(ui,['城中生灵','守门人'])
-  inventoryList(ui,list.map((k,i)=>({key:'',name:seen.includes(k)?monsters[k].name:'？？？',meta:pad(i+1),ok:!!s.bestiary[k]})))
+  inventoryList(ui,list.map((k,i)=>{
+    const known=seen.includes(k)
+    const art=known&&teaches(k)?sources[k].art:''
+    const label=art&&teaches(k)?s.inventory.includes(art)?'习得':'观招 '+pages(s,k)+'/3':pad(i+1)
+    return {key:art,name:known?monsters[k].name:'？？？',meta:label,ok:!!s.bestiary[k]||!!art&&s.inventory.includes(art)}
+  }))
   const k=list[p.index],m=monsters[k]
   panel(c,210,72,254,165,C.edge,.86)
+  if(p.key==='study.'+k&&teaches(k)&&seen.includes(k)){
+    studyLeaf(ui,k)
+    return
+  }
+  if(p.key.startsWith('study.'))p.key=''
   if(!seen.includes(k)){
     jewel(c,'waxing',337,115,51,0,.44)
     brush(c,'尚未相遇',337,161,13.4,C.silver,'center')
@@ -257,6 +269,11 @@ export function codex(ui:Stage){
     for(let i=0;i<titles.length;i++)diamond(c,266+(i-(titles.length-1)*.5)*6.1,229,1.45,i===choice?C.gold:C.slate,C.rim,.42)
   }
   text(c,titles[choice],266,titles.length>1?217:221,9.52,C.vellum,'center',65)
+  if(teaches(k)){
+    ui.onMore=()=>{p.key='study.'+k;p.age=0;ui.click('page')}
+    ui.hit(308,207,63,27,ui.onMore)
+    keyText(c,'{more} 观招',ui.pad,338,220,7.92,C.mint,'center',58)
+  }
   if(phase){
     ui.onMore=()=>{p.cache[k+choice]=+!late;p.age=0;ui.click('cursor')}
     ui.hit(315,206,56,29,ui.onMore)
@@ -296,6 +313,7 @@ const manualPages:[string,string,string][][]=[
    ['吊钟','','普通的钟用剑敲响。留意机关和桥面是否会复原。'],
    ['调律','','在灯市用星铁与银铢强化剑。每把剑的音色各不相同。'],
    ['合鸣','{swap}','设好备用武器。击中后，剑尖闪金光时换装可发动合鸣。'],
+   ['观招','','图鉴带徽记的敌人能教你奏术。按提示拆招，或在三处击败它。'],
    ['旅程记录','','经过房间、拾取和休息都会记录。失足将回到落脚处。']],
   [['绯潮步','{dash}','空中也能冲刺。冲刺时穿过红色潮幕。'],
    ['盐羽','{jump}','跳到半空再按一次起跳。落地、牵星时恢复。'],

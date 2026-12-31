@@ -1,5 +1,5 @@
 import type {Stage} from './ui.ts'
-import {tryBlade} from './brasspaint.ts'
+import {tryBlade,trySong} from './brasspaint.ts'
 import {forms} from './forms.ts'
 import {openStudy} from './studypaint.ts'
 import type {Ability,Art,Weapon,Gear,Charm,Save,Reward} from './model.ts'
@@ -83,8 +83,16 @@ function plaque(ui:Stage,opt:Item,tag:string){
     const now=x===0?s.weapon:s.art
     text(c,'对比',285,119,8.29,C.sub)
     icon(c,now,316,118.7,13.22)
-    text(c,nameTag(s,now),328,119,8.33,C.vellum,'left',117)
+    text(c,nameTag(s,now),328,119,8.33,C.vellum,'left',61)
   }else text(c,type+'  ·  '+label,285,119,8.58,opt.ok?C.mint:C.silver)
+  if(x===1){
+    const mark=ui.pad.device==='pad'?'{attack} 试奏':ui.pad.device==='touch'?'试奏台':'{parry} 试奏'
+    const open=()=>trySong(ui,k as Art)
+    panel(c,392,109.7,58,18.74,C.rim,.88)
+    keyText(c,mark,ui.pad,421,119,8.34,C.gold,'center',51,true,'menu')
+    ui.hit(390,106.4,62,25,open)
+    ui.onPage=open
+  }
   if(x===0){
     const rank=s.rank[k]||0
     const mark=ui.pad.device==='pad'?'{attack} 试剑':ui.pad.device==='touch'?'试剑台':'{parry} 试剑'

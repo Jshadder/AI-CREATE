@@ -47,6 +47,10 @@ export const arts:Record<Art,Entry & {cost:number,cd:number,base:number}> = {
   ember:{name:'烬轮',detail:'沿前方地面依次引爆五道火柱。对大型敌人尤其有效。',cost:32,cd:.86,base:24,icon:18,color:'#ff9052'},
   hymn:{name:'洄音',detail:'近身鸣响三重冲击，驱散敌弹。每击中一个目标回复少量生命。',cost:40,cd:1.16,base:18,icon:19,color:'#a9eeca'},
   squall:{name:'风行令',detail:'召出随身的风墙，卷走敌弹并连续割伤近身的敌人。',cost:34,cd:1.62,base:13,icon:65,color:'#91f9f4'},
+  lampcord:{name:'引灯',detail:'身后悬灯 2.4 秒。在敌人身旁穿梭，连向你的灯丝会反复割伤碰到它的敌人。',cost:26,cd:1.19,base:11,icon:85,color:'#84ffe5'},
+  salvo:{name:'双响',detail:'抛出一枚定时炮弹。挥剑打中它，会立刻引爆，爆炸范围扩大，威力增加 75%。',cost:22,cd:.87,base:33,icon:86,color:'#ffa358'},
+  stormglass:{name:'雷幕',detail:'留下水母，等敌人走近再三次放电。每次能在四个敌人之间跳跃。',cost:30,cd:1.85,base:15,icon:87,color:'#edaaff'},
+  margins:{name:'续页',detail:'六秒内，书会记下三次命中。稍后在挥剑的原处，再斩一遍。',cost:32,cd:2.87,base:20,icon:88,color:'#a1ffd1'},
   mirror:{name:'流星谱',detail:'从高处降下星光，追击视野内最近的敌人。',cost:36,cd:.85,base:18,icon:20,color:'#ceb1ff'},
 }
 export const charms:Record<Charm,Entry> = {

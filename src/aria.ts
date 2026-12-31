@@ -2,7 +2,7 @@ import type {Art,Shot} from './model.ts'
 import type {Game} from './game.ts'
 import {TAU} from './math.ts'
 
-export const badges:Record<Art,number>={tide:0,petal:1,ember:2,hymn:3,squall:4,mirror:5}
+export const badges:Record<Art,number>={tide:0,petal:1,ember:2,hymn:3,squall:4,mirror:5,lampcord:8,salvo:9,stormglass:10,margins:11}
 export function invocation(g:Game,art:Art,x:number,y:number,color:string){
   const p=g.p
   const n=badges[art]

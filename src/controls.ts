@@ -20,14 +20,14 @@ export interface Frame { held:number, press:number, release:number, axis:number,
 // Neutral or newly released controls never create extra movement.
 const guard=Key.parry|Key.dash|Key.hook
 export function rememberAim(old:number,edge:number,bits:number,queued?:number){
-  if(!(edge&(Key.attack|guard|Key.skill)))return old
+  if(!(edge&(Key.attack|guard|Key.skill|Key.art)))return old
   const dir=bits&15
-  const now=queued??(dir|(dir<<4)|(dir<<8))
-  const mask=(edge&Key.attack?15:0)|(edge&guard?240:0)|(edge&Key.skill?3840:0)
+  const now=queued??(dir|(dir<<4)|(dir<<8)|(dir<<12))
+  const mask=(edge&Key.attack?15:0)|(edge&guard?240:0)|(edge&Key.skill?3840:0)|(edge&Key.art?61440:0)
   return (old&~mask)|(now&mask)
 }
-export const aimOf=(f:Frame,group:'cut'|'guard'|'form')=>
-  f.flick===undefined?(f.held|f.press)&15:(f.flick>>(group==='cut'?0:group==='guard'?4:8))&15
+export const aimOf=(f:Frame,group:'cut'|'guard'|'form'|'spell')=>
+  f.flick===undefined?(f.held|f.press)&15:(f.flick>>(group==='cut'?0:group==='guard'?4:group==='form'?8:12))&15
 export function turnTo(direction:number){
   const horizontal=direction&(Key.left|Key.right)
   return horizontal===Key.left?-1:horizontal===Key.right?1:0

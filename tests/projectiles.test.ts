@@ -83,10 +83,11 @@ test('Wind shield, delayed shots and low detail preserve the combat rules',()=>{
 
 import {cast} from '../src/combat.ts'
 import {ariaSprite,badges} from '../src/aria.ts'
+import {scholia} from '../src/scholia.ts'
 import {company} from '../src/company.ts'
 import {arts,cost} from '../src/catalog.ts'
 import type {Art} from '../src/model.ts'
-test('Six distinct spell emblems follow the player, without borrowing enemy return effects or RNG',()=>{
+test('Ten distinct spell emblems follow the player, without borrowing enemy return effects or RNG',()=>{
   const seen=new Set<number>()
   for(const key of Object.keys(arts) as Art[]){
     const g=field()
@@ -96,7 +97,7 @@ test('Six distinct spell emblems follow the player, without borrowing enemy retu
     const f=g.fx.find(p=>p.kind==='seal')!
     seen.add(f.variant)
     assert.equal(f.variant,badges[key])
-    assert.ok(company['sigil'+f.variant])
+    assert.ok(company['sigil'+f.variant]||scholia['sigil'+f.variant])
     assert.ok(f.under)
     assert.ok(layeredEffects.includes('cast'+key))
     assert.equal(g.p.mp,mp-cost(g.s))
@@ -108,5 +109,5 @@ test('Six distinct spell emblems follow the player, without borrowing enemy retu
       assert.equal(ariaSprite({...q,reflected:q.kind}),-1)
     }
   }
-  assert.equal(seen.size,6)
+  assert.equal(seen.size,10)
 })

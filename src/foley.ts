@@ -256,6 +256,22 @@ export function makeWave(name:string) {
     case 'plate':layer(677,257,.14,.118);wind(834,415,.19,.23);tone(1452,.33,.05,.025);break
     case 'unsew':rush(.9,1.61);wind(152,4520,.218,.24);glass(6,.49,.61);break
     case 'wind':wind(217,1830,.49,.39);wind(1404,513,.54,.13,.18);break
+    case 'rubprint':wind(1600,4620,.106,.18);wind(3670,856,.14,.14,.089);tone(1230,.234,.049,.032);break
+    case 'inscribe':wind(3760,1423,.335,.11);gong(680,1.19,.56);swell(1019,.79,.61,.107);break
+    case 'castlampcord':
+      wind(2331,541,.23,.16);swell(1039,.794,.61)
+      for(let k=0;k<5;k++)wind(2560,3807,.087,.09,k*.067)
+      break
+    case 'castsalvo':rumble(.215,.7);wind(1466,189,.237,.44);wind(2980,4477,.383,.14,.074);break
+    case 'clink':metal(732,.47);rumble(.158,.54);break
+    case 'powder':rumble(.655,1.13);wind(1835,257,.47,.86);crumble(12,.51,.47,1855);break
+    case 'caststormglass':drop(780,.64);swell(487,.617,.45);wind(398,4210,.487,.31,.02,.101);break
+    case 'relay':
+      layer(1410,158,.226,.116,0,.002,2)
+      for(let k=0;k<9;k++)wind(521+327*k,4053-355*k,.058,.23,k*.02,.001)
+      break
+    case 'castmargins':swell(583,.636,.7);wind(1091,3955,.315,.32);wind(4818,2514,.282,.2,.165);break
+    case 'reprise':wind(3588,1384,.266,.53);layer(881,492,.31,.078,.01,.007,2.91);break
     case 'castsquall':wind(330,2871,.447,.52);swell(815,.613,.82);wind(2560,180,.85,.39,.16);break
     case 'casttide':
       wind(330,3811,.267,.61,0,.054)

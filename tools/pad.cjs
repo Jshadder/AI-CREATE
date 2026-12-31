@@ -213,7 +213,7 @@ function steps(){
    for(const field of ['level','xp','coins','ore','health','soul','vials','shards','scales','names','verses','sigils','deaths','kills','parries','duets','reserve','tracking','bestChain','current','weapon','art','charms','rank','inventory','map','records','known','endings']){
      ok(JSON.stringify(s[field])===JSON.stringify(result[field]),'mismatch '+field+' '+JSON.stringify(s[field])+' vs '+JSON.stringify(result[field]))
    }
-   for(const field of ['reedMatch','reedPerfect','safeHarbor','returnedSword','brassBit','silverBit','frontDoor','halfHour'])ok(!!s.flags[field]===!!result.flags[field],'mismatch '+field)
+   for(const field of ['reedMatch','reedPerfect','safeHarbor','returnedSword','brassBit','silverBit','frontDoor','halfHour','cipher','mercyBeat'])ok(!!s.flags[field]===!!result.flags[field],'mismatch '+field)
    ok(route.join(',')===visits.join(','),'route mismatch')
    ok(sensor.rumble>0,'no vibration commands')
    ok(ui.audio.errors.size===0,'audio error')
@@ -256,15 +256,18 @@ async function main(){
     await page.reload()
     await page.waitForFunction(()=>window.__dv&&window.__dv.app,null,{timeout:110000})
     await page.evaluate(steps)
+    const memories=save=>save.events.filter(k=>/^(study|glass|foil1)\//.test(k))
     const loaded=await page.evaluate(()=>{
        checks.tap(0)
        const ui=__dv.app.ui
-       return {room:ui.game?.room.id,endings:ui.game?.s.endings,recording:ui.game?.s.events.find(n=>n.startsWith('foil1/')),cells:Object.keys(ui.game?.s.map||{}).length,view:ui.top.view}
+       return {room:ui.game?.room.id,endings:ui.game?.s.endings,recording:ui.game?.s.events.filter(k=>/^(study|glass|foil1)\//.test(k)),arts:ui.game?.s.inventory.filter(k=>__dv.kindOf(k)==='art'),cells:Object.keys(ui.game?.s.map||{}).length,view:ui.top.view}
     })
     console.log('Reload',loaded)
     assert.equal(loaded.room,trace.result.current);assert.equal(loaded.view,'play')
     assert.deepEqual(loaded.endings,trace.result.endings)
-    assert.equal(loaded.recording,trace.result.events.find(n=>n.startsWith('foil1/')))
+    assert.deepEqual(loaded.recording,memories(trace.result))
+    const {arts}=await import('../src/catalog.ts')
+    assert.deepEqual(loaded.arts,trace.result.inventory.filter(k=>Object.hasOwn(arts,k)))
     assert.equal(errors.length,0)
    }catch(e){
     console.log(await page.evaluate(()=>checks.status()))
