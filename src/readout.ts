@@ -7,9 +7,10 @@ import {bossName} from './boss.ts'
 import {sat,smooth,clamp,ease} from './math.ts'
 import {type Ctx,Inset,icon,rect,glow,gradient,ln,star,polygon,ring,dot,diamond} from './draw.ts'
 import {setting,goldwork} from './metal.ts'
-import {C,brush,text,caps,keyText,measure,wrap} from './letter.ts'
+import {C,brush,text,caps,keyText,measure} from './letter.ts'
 import {crest} from './landmarks.ts'
 import {jewel} from './bookwork.ts'
+import {balanced,clearance} from './caption.ts'
 import {boxes} from './letterspace.ts'
 
 const loud=new Set(['格返','应剑','合击','失衡'])
@@ -158,15 +159,15 @@ export function actionHint(ui:Stage,cx:number,cy:number){
   })
 }
 
-const cards=new WeakMap<Msg,{size:number;ink:Inset;width:number;height:number}>()
+const cards=new WeakMap<Msg,{size:number;ink:Inset;width:number;height:number;opacity:number;at:number;top:number}>()
 function reward(m:Msg,c:Ctx,size:number){
   const old=cards.get(m)
   if(old&&size===old.size)return old
-  const rows=m.desc?wrap(c,m.desc,7.37,145):[]
+  const rows=m.desc?balanced(c,m.desc,7.37,145):[]
   const w=Math.ceil(clamp(Math.max(measure(c,m.title,9.41),...rows.map(s=>measure(c,s,7.37)))+39,89,195))
   const h=rows.length?23+Math.min(3,rows.length)*10:24
   const ink=new Inset(w+10,h+8,size,-7,-4)
-  const card={size,ink,width:w,height:h}
+  const card={size,ink,width:w,height:h,opacity:1,at:-1,top:-1}
   cards.set(m,card)
   ink.redraw(m.title,d=>{
     const col=m.tone||C.gold
@@ -199,13 +200,23 @@ export function notices(ui:Stage,cx:number,cy:number){
   const bearing=!!g.s.bearing&&g.settings.guide
   // Leave the move warning free when a level-up or pickup occurs in combat.
   let y=g.fight?41:ui.settings.minimap?(bearing?61:46):bearing?28:12
+  let floor=y
   for(let j=g.toasts.length-1;j>=Math.max(g.toasts.length-2,0);j--){
-    const m=g.toasts[j],{ink,width:w,height:h}=reward(m,c,ui.sz)
+    const m=g.toasts[j],card=reward(m,c,ui.sz),{ink,width:w,height:h}=card
     const k=ui.settings.light?1:ease(m.age*5.92)
     const x=469-w+(1-k)*31
-    const overlaps=g.p.x-cx>x-8&&Math.abs(g.p.y-cy-24-y-h/2)<h/2+24
-    c.save()
-    c.globalAlpha=sat((m.life-m.age)*3.4)*sat(m.age*12)*(overlaps?.43:1)
+    const dt=clamp(ui.t-card.at,0,.083)
+    if(card.top<0||ui.settings.light)card.top=y
+    else card.top+=(y-card.top)*(1-Math.exp(-dt*27))
+    card.top=Math.max(floor,card.top)
+    floor=card.top+h+3.67
+    const visible=clearance(g,{x:cx+x-8,y:cy+card.top-4,w:w+12,h:h+8})
+    // Moving out of the way is immediate. Readability eases back in once
+    // a burst has passed without blinking between two close projectiles.
+    card.opacity=visible<=card.opacity?visible:card.opacity+(visible-card.opacity)*(1-Math.exp(-dt*8))
+    card.at=ui.t
+    c.save();c.translate(0,card.top-y)
+    c.globalAlpha=sat((m.life-m.age)*3.4)*sat(m.age*12)*card.opacity
     c.drawImage(ink.image!,x-7,y-4,w+10,h+8)
     if(!ui.settings.light&&m.age<.65){
       const glowAt=sat(m.age/.65)
