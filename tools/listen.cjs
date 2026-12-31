@@ -17,7 +17,8 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
    await p.goto(url)
    await p.waitForFunction(()=>!!window.__dv)
    await p.evaluate(steps)
-   const report=await p.evaluate(async()=>{
+   const expected=Object.keys((await import('../src/audio.ts')).score)
+   const report=await p.evaluate(async expected=>{
      const {ui}=__dv.app,a=ui.audio,{tap,moveTo,ok,screen,update}=checks
      const wait=t=>new Promise(r=>setTimeout(r,t))
      const next=async()=>{
@@ -71,7 +72,7 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
        ok(c.offset===0&&c.id===id,'restart '+id)
        ok(a.position.get(id)===gameAt,'independent campaign head '+id)
      }
-     ok(count===23&&new Set(tracks.map(t=>t.id)).size===count,'23 unique tracks')
+     ok(count===expected.length&&new Set(tracks.map(t=>t.id)).size===count&&tracks.every(t=>expected.includes(t.id)),'every piece in the score should occur once')
      for(let j=0;j<count+4;j++)tap(13)
      const c=await next()
      ok(c.id===tracks[3].id,'rapid skips and wrapping')
@@ -83,7 +84,7 @@ const url=process.env.URL||'http://127.0.0.1:3000/'
      ok((await next()).id==='overture','title theme')
      ok(!a.errors.size,'decode errors')
      return {tracks,cache:[...a.memory.keys()],screens:Object.keys(checks.screens)}
-   })
+   },expected)
    for(const k of report.screens){
       const data=await p.evaluate(k=>checks.screens[k],k)
       fs.writeFileSync(dir+'/'+k+'.png',Buffer.from(data.split(',')[1],'base64'))

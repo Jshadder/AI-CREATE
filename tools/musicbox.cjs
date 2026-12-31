@@ -6,12 +6,14 @@ run(async({at,page,tap,advance,shot})=>{
     await page.waitForFunction(([id,listen])=>sound.current?.id===id&&sound.current?.listening===listen,[id,listen],{timeout:40000})
     return at(()=>({at:sound.elapsed(),offset:sound.current.offset,loop:sound.current.source.loopEnd,voices:sound.memory.size,errs:sound.errors.size}))
   }
-  await at(async()=>{
+  const opening=Object.keys((await import('../src/audio.ts')).score).indexOf('solitude')
+  assert.ok(opening>=0)
+  await at(async index=>{
     window.sound=u.audio
     sound.wake()
     await sound.decode('overture')
-    u.clear('title');u.push('music',{index:15});a.draw();advance(14)
-  })
+    u.clear('title');u.push('music',{index});a.draw();advance(14)
+  },opening)
   assert.equal((await wait('solitude')).offset,0)
   await shot('solitude',12)
   await tap('e')
