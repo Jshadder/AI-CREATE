@@ -10,16 +10,17 @@ import {world} from './world.ts'
 import {titleLatin} from './story.ts'
 import type {Difficulty} from './model.ts'
 import {remembered} from './recital.ts'
+import {titleSky} from './titlefolio.ts'
 import {layout} from './controls.ts'
 
 export function titleScreen(ui:Stage) {
   const {view:c,top:p,t,pad:input}=ui
   const latest=ui.slots.filter(Boolean).sort((a,b)=>b!.date-a!.date)[0]
-  backdrop(c,'cover',0,0,W,H)
+  const editions=titleSky(ui,latest??undefined)
   rect(c,0,0,223,H,gradient(c,0,0,223,0,'#01071562','#020d1f43','#050c1900'))
   rect(c,0,99,232,160,radial(c,112,175,108,'#07122fd9','#01091a80','#040a1c00'))
   rect(c,0,211,W,59,gradient(c,0,211,0,270,'#03061000','#04051430','#03051680'))
-  if(ui.settings.particles>0)embers(c,t,true,.79)
+  if(ui.settings.particles>0)embers(c,t,p.cache.showing!==2,.79*ui.settings.particles)
   const px=115
   c.save();c.globalAlpha=ease(p.age*3.6)
   const y=21+(1-ease(p.age*1.68))*5
@@ -86,6 +87,13 @@ export function titleScreen(ui:Stage) {
       text(c,device+' 手柄已连接',463,255,7.4,C.mint,'right',150,1.18)
     }
     else text(c,'按手柄任意键连接',463,255,7.64,'#dad9ce','right',125,1.1)
+  }
+  if(editions){
+    const selected=p.cache.plate
+    rect(c,191,244,98,25,radial(c,240,255,48,'#030718ba','#03071800'))
+    const hint=input.device==='touch'?'◀  换画  ▶':'{left} {right} 换画'
+    keyText(c,hint,input,240,254,7.08,'#e3dbc7','center',68)
+    for(let i=0;i<=editions;i++)diamond(c,240+6.3*(i-editions*.5),262,i===selected?1.63:1.16,i===selected?C.gold:'#16253c','#dcb673',.36)
   }
   ui.onMore=()=>ui.fullScreen()
   ui.onMap=route
