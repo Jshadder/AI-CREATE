@@ -53,7 +53,7 @@ for folder in ('src','tools','tests','game/assets','docs'):
     for file in sorted((root/folder).rglob('*')):
         if not file.is_file() or file.name.startswith('.') or '__pycache__' in file.parts:
             continue
-        if file.suffix.lower() not in {'.md','.json','.py','.ts','.html','.cjs','.mjs','.route','.txt','.webp','.png','.jpg','.woff','.mp3','.wav'}:
+        if file.suffix.lower() not in {'.md','.json','.py','.ts','.html','.cjs','.mjs','.route','.txt','.webp','.png','.jpg','.woff','.mp3','.wav','.h','.c','.wasm'}:
             raise RuntimeError('Unexpected file in project: '+str(file))
         project.append((file.relative_to(root).as_posix(),file))
 for name in ['README.md','Play.py','game/index.html','.gitignore','package.json','package-lock.json','tsconfig.json']:
