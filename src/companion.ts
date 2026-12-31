@@ -83,7 +83,7 @@ export function answer(g:Game,m:Mob|undefined,cause:'sword'|'parry'|'dodge'){
   const ledge=floorAt(g.list,toX,y-10,24,5)
   const toY=ledge?ledge.y:y
   a.strike={x,y,fromX:a.echo?x-d*82:a.x,fromY:a.echo?y:a.y,toX,toY,d,
-    target:m,power:Math.round(atk(g.s)*power),time:0}
+    target:m,power:Math.round(atk(g.s,p.swing?.weapon)*power),time:0}
   g.sound('knock',p.x,.64)
   g.particle('glint',p.x+p.face*9,p.y-24,'#ffcf9b',5,.162)
 }

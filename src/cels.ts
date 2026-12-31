@@ -2,7 +2,9 @@
 // Combat uses normalised progress. Travel, light and heavy impacts share the
 // simulation's first active frame even when an attack-speed modifier is worn.
 import {sip,strikeStart} from './timing.ts'
-import type {Weapon} from './model.ts'
+import type {Weapon,Hero} from './model.ts'
+import {handEdges,handSilk} from './bout.ts'
+import {footwork,releaseHeld} from './swordplay.ts'
 import {clamp} from './math.ts'
 const poses:Record<string,number>={stand:30,ready:1,jump:2,hang:2,falling:3,guard:14,hurt:15,dead:16,drink:17,land:35,crouch:18,dash:19,cast:21,hook:36,look:34}
 const light:Record<string,number[]>={
@@ -16,13 +18,10 @@ const heavy:Record<string,number[]>={
   counter:[136,137,138,40,139,42,39],low:[42,139,140,140,139,42,39]
 }
 const heavyAir=[142,143,143,143,143,142,142]
-const thrusts:Record<string,number[]>={
-  cut:[84,85,86,86,86,85,84],finish:[87,86,86,86,85,84,84],
-  counter:[74,86,86,86,85,87,84]
-}
+
 const midair=[156,157,158,51,159,52,68]
 const breath=[30,30,30,31,31,31,33,30,32,32,32,30]
-export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork',air=false){
+export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork',air=false,skill?:Weapon){
   if(pose==='walk')return 96+Math.min(7,Math.floor(run*8))
   if(pose==='stop')return age<.026?104:age<.057?105:age<.098?106:107
   if(pose==='pivot')return age<.027?108:age<.052?109:age<.08?110:111
@@ -33,7 +32,11 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
     if(weapon==='dirge')return 38
     return breath[Math.floor(age*5.4)%breath.length]
   }
-  if(pose==='ready')return weapon==='dirge'?39:weapon==='needle'||weapon==='tutor'||weapon==='reed'?84:1
+  if(!air){
+    const drawing=footwork(weapon,pose,age,skill)
+    if(drawing!==undefined)return drawing
+  }
+  if(pose==='ready')return weapon==='dirge'?39:1
   if(pose==='guard')return age<.034?72:age<.153?73:72
   if(pose==='dash')return age<.024?76:age<.076?77:age<.128?78:79
   if(pose==='drink')return age<sip.draw?56:age<sip.tip?57:age<sip.lower?58:59
@@ -56,8 +59,7 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
     const key=air&&weapon==='dirge'&&pose!=='upper'?heavyAir:
       air&&(pose==='upper'||pose==='rise')?[88,89,90,90,91,91,68]:
       weapon==='dirge'&&heavy[pose]?heavy[pose]:
-      air&&['cut','rise','finish','counter'].includes(pose)?midair:
-      (weapon==='needle'||weapon==='tutor'||weapon==='reed')&&thrusts[pose]?thrusts[pose]:light[pose]
+      air&&['cut','rise','finish','counter'].includes(pose)?midair:light[pose]
     const live=strikeStart(pose)
     // Wind-up grows into the swing without an extra frame of input lag.
     if(age<live)return key[0]
@@ -65,9 +67,19 @@ export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork'
   }
   return poses[pose]??0
 }
+export function heroCel(p:Hero,current:Weapon){
+  const a=p.swing,w=a?.weapon??current
+  if(p.pose==='ready'&&p.age<.064&&p.formSource===w){
+    const hold=releaseHeld(w,p.formCD)
+    if(hold!==undefined)return hold
+  }
+  if(p.pose==='guard'&&p.counter>.42)return w==='tutor'&&p.grounded?206:74
+  return heroFrame(p.pose,p.age,p.run,w,a?!a.ground:!p.grounded,a?.skill)
+}
 // Offsets from the physical foot pivot to the two ends of the blade, in
 // authored pixels. The scarf rig has a separate attachment for each cel.
 export const bladePoints:Record<number,[number,number,number,number]>={
+  ...handEdges,
   0:[9,-19,17,-8],1:[8,-17,20,-11],2:[-9,-25,-17.7,-16.8],3:[-10.3,-21.5,-20.7,-12.3],
   4:[-8.7,-23,-22.5,-14.3],5:[-5.3,-22,-19,-12.3],6:[-9.3,-22,-24.2,-11],7:[-6.7,-23,-18.5,-12.4],
   8:[-13,-20,-24,-9],9:[18,-25.4,34,-25.4],10:[-4.3,-24,18,-24],11:[14,-15,26,-2],
@@ -149,5 +161,6 @@ export const scarfAnchors=[
   [0.98,31.92],[-1.67,32.09],[-0.42,31.75],[-0.42,31.67],[-2.41,29.15],[-1.68,31.31],[-2.81,33.28],[-6.89,33.63],
   [-6.64,33.2],[0,30.23],[6.27,26.4],[-3.31,25.59],[-8.55,33.45],[-3.46,34.96],[-1.03,34.21],[-4.99,38.76],
   // He lays the sword down to hold the light.
-  [-9.28,33],[-5.3,32],[-8.9,33],[-9.17,34],[-10,31.6],[-10,32],[-9,31],[-10,32.6]
+  [-9.28,33],[-5.3,32],[-8.9,33],[-9.17,34],[-10,31.6],[-10,32],[-9,31],[-10,32.6],
+  ...handSilk
 ]

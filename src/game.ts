@@ -15,7 +15,7 @@ import {talkLesson,startLesson,lessonStep} from './cadence.ts'
 import type {Stitch,ThreadCut} from './weave.ts'
 import {threadStep,squallStep} from './weave.ts'
 import type { Frame } from './controls.ts'
-import { Key, holding, tapped, empty } from './controls.ts'
+import { Key, holding, tapped, empty, recoveryGroup } from './controls.ts'
 import { DT, W, H, FLOOR, clamp, sat, sign, seed, rnd, sq, hit, box, dist2, lerp, TAU } from './math.ts'
 import type { Point } from './math.ts'
 import type { Save, Settings, Technique, Room, Hero, Platform, Mob, MobDef, Shot, ZoneHit, ItemDrop, ObjectDef, Command, Reward, Species, BossKind, NPC, Exit, Music, Line, Gear, Ability } from './model.ts'
@@ -944,7 +944,7 @@ export class Game extends Effects {
   private remember(f:Frame){
     // A later defensive decision supersedes the earlier one even if
     // both presses occurred during a single freeze. Keep jump + sword.
-    const group=Key.parry|Key.dash|(this.s.flags.thread?Key.hook:0)
+    const group=this.p.hurt?recoveryGroup(!!this.s.flags.thread,this.p.swim,!!this.duo):Key.parry|Key.dash|(this.s.flags.thread?Key.hook:0)
     if(f.press&group)this.pendingPress&=~group
     this.pendingPress|=f.press
     this.pendingRelease|=f.release

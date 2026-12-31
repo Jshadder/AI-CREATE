@@ -12,7 +12,7 @@ import type { Hero, ObjectDef, Save, Attack, Platform, Weapon } from './model.ts
 import { RUN, floorAt, makeBody, JUMP, move, COYOTE, BUFFER, HERO_HEIGHT, HERO_WIDTH, LOW, ceiling, stopAtVeil, forgivingFloor, applyGravity, hull, touchesHazard, MAX_FALL } from './physics.ts'
 import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from './math.ts'
 import type { Frame } from './controls.ts'
-import { holding, tapped, Key } from './controls.ts'
+import { holding, tapped, Key, recoveryGroup } from './controls.ts'
 import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, artPower } from './catalog.ts'
 import {bladePoints,heroFrame} from './cels.ts'
 import { cast, doSwing, hurtHero, onSlam, touchObjects } from './combat.ts'
@@ -35,6 +35,7 @@ export function settle(p:Hero,x:number,y:number){
   p.jumpGrace=p.jumpBuffer=p.dashBuffer=p.swingBuffer=p.dropThrough=p.spellBuffer=p.attackCD=p.dashCooldown=0
   p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.formCD=p.formBuffer=0
   p.dodge=p.idle=p.idleLook=p.streak=p.noteTime=p.echo=p.hookCD=p.counter=p.chainTime=p.lastHit=0
+  p.formSource=p.spellSource=undefined
   p.parryCD=p.spellCD=p.drinkCD=p.respawn=p.foot=0;p.cutJump=p.onBeat=p.healed=false
   p.air=p.land=p.age=p.run=0;p.groundSafe={x,y};p.inv=Math.max(p.inv,.24)
   p.pose='stand'
@@ -56,6 +57,16 @@ export function hookTarget(g:Game,axis=0,down=false){
 }
 export function bindInput(g:Game,f:Frame){
   const p=g.p
+  if(p.hurt>0&&f.press){
+    // Only decisions made AFTER this hit are kept. A last-moment
+    // dodge cancels a costly spell queued earlier in the same recoil.
+    const group=recoveryGroup(!!g.s.flags.thread,p.swim,!!g.duo)
+    if(f.press&group){
+      p.parryBuffer=p.dashBuffer=p.hookBuffer=p.drinkBuffer=0
+      p.swingBuffer=p.formBuffer=p.spellBuffer=0
+      if(p.swim)p.jumpBuffer=0
+    }
+  }
   if (tapped(f,'jump'))p.jumpBuffer=BUFFER
   if (tapped(f,'attack')){
     p.swingBuffer=.156
@@ -72,6 +83,19 @@ export function bindInput(g:Game,f:Frame){
   if (tapped(f,'skill')&&!p.swim)p.formBuffer=.172
   if (tapped(f,'art'))p.spellBuffer=.131
   if((f.release&Key.jump)&&p.vy<0)p.cutJump=true
+  if(p.hurt>0&&f.press){
+    // Buffer until the first free step, without extending cooldowns or
+    // queuing a second action after the first one has already resolved.
+    const rescue=p.hurt+DT*2
+    if(p.jumpBuffer)p.jumpBuffer=Math.max(p.jumpBuffer,rescue)
+    if(p.dashBuffer)p.dashBuffer=Math.max(p.dashBuffer,rescue)
+    if(p.parryBuffer)p.parryBuffer=Math.max(p.parryBuffer,rescue)
+    if(p.hookBuffer)p.hookBuffer=Math.max(p.hookBuffer,rescue)
+    if(p.drinkBuffer)p.drinkBuffer=Math.max(p.drinkBuffer,rescue)
+    if(p.swingBuffer)p.swingBuffer=Math.max(p.swingBuffer,rescue)
+    if(p.formBuffer)p.formBuffer=Math.max(p.formBuffer,rescue)
+    if(p.spellBuffer)p.spellBuffer=Math.max(p.spellBuffer,rescue)
+  }
 }
 function jump(g:Game,double:boolean){
   g.lamps.lift=0
@@ -134,7 +158,7 @@ function beginSwing(g:Game,f:Frame,skill?:Weapon){
   if(kind==='rise')length=.261
   if(kind==='dive')length=.59
   const duration=skill?forms[skill].duration:kind==='dive'||kind==='counter'?length:length/weapon.speed
-  p.swing={kind,skill,t:0,duration,serial:++p.swingCount,accent:p.onBeat,hits:new Set(),fired:false,dir:p.face,ground:p.grounded}
+  p.swing={kind,skill,weapon:g.s.weapon,t:0,duration,serial:++p.swingCount,accent:p.onBeat,hits:new Set(),fired:false,dir:p.face,ground:p.grounded}
   g.swordbook?.mark(g.time,g.s.weapon,kind,skill)
   p.chainTime=duration+.24
   p.chain=skill?0:kind==='cut'?1:kind==='rise'?2:0
@@ -240,7 +264,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     const a=p.swing
     p.swing.t+=dt
     // Only a descending greatsword that reaches the floor kicks up sparks.
-    if(s.weapon==='dirge'&&a.ground&&p.grounded&&(a.kind==='finish'||a.kind==='cut'||a.kind==='counter')&&
+    if((a.weapon??s.weapon)==='dirge'&&a.ground&&p.grounded&&(a.kind==='finish'||a.kind==='cut'||a.kind==='counter')&&
       heroFrame(a.kind,a.t/a.duration,0,'dirge')===139&&heroFrame(a.kind,(a.t-dt)/a.duration,0,'dirge')!==139){
       const tip=bladePoints[139],x=p.x+tip[2]*a.dir,y=p.y+tip[3]
       const floor=floorAt(g.list,x,y-2,5)
@@ -349,7 +373,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
             parry(g)
             p.parry=.5;p.parryCD=.74;p.swingBuffer=0
             s.seen.form=true
-            p.mp-=form.mp;p.formCD=form.cd;p.regen=0
+            p.mp-=form.mp;p.formCD=form.cd;p.formSource=skill;p.regen=0
             g.ring(p.x,p.y-19,'#fff2a3',30,.5)
             g.sound('knock',p.x,.56,1.4)
           }else beginSwing(g,f,skill)

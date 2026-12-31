@@ -12,12 +12,12 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
   const points=bladePoints[n]
   if(!points)return
   const [sx,sy,ex,ey]=points
-  const p=g.p,w=g.s.weapon,rank=g.s.rank[w]||0
+  const p=g.p,w=p.swing?.weapon??g.s.weapon,rank=g.s.rank[w]||0
   const col=weapons[w].color
-  const a=c.globalAlpha,drawn=n>=38&&n<=43||n>=136&&n<=143
+  const a=c.globalAlpha,inked=n>=168,drawn=inked||n>=38&&n<=43||n>=136&&n<=143
   const length=Math.hypot(ex-sx,ey-sy)
   const fast=n>=22&&n<=29||n===19||n>=76&&n<=79
-  const atRest=n===0||n>=30&&n<35||n===38
+  const atRest=n===0||n>=30&&n<35||n===38||inked&&p.pose==='ready'
   const active=!!p.swing
   const expand=atRest||active||n===14?1:.5
   const extend=drawn||fast||n===35?0:expand*(w==='sabre'||w==='bluefin'?5:w==='glass'?4:w==='coral'||w==='baton'?3:w==='dirge'?7:1)
@@ -93,6 +93,13 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
         if(active)edge(1,-.56,end,-.38,'#ffffff')
       }
       if(w==='needle')edge(0,0,end*.5,0,'#77bcff')
+    }
+  }else if(inked){
+    // Keep the silhouette of the forked and curved blades clear.
+    const glowStrength=active?.47:p.parry?.39:.17
+    glow(c,X,Y,active?9:5,col,glowStrength)
+    if(w==='fork'){
+      for(const v of [-.93,.93])dot(c,px(end,v),py(end,v),.47,'#fff7c4')
     }
   }else{
     edge(0,1,end*.86,1,'#ffc87488')

@@ -263,9 +263,9 @@ function effects(ui:Stage,c:Ctx,reduced:boolean){
     evade(ui,c,xx,ny,reduced)
   }else{
     guard(ui,c,reduced)
-    if(p.spellCD>0)sweep(c,xx,ny,5.51,1-p.spellCD/art.cd,art.color)
+    if(p.spellCD>0)sweep(c,xx,ny,5.51,1-p.spellCD/arts[p.spellSource??s.art].cd,art.color)
     evade(ui,c,k+18.2,ny,reduced)
-    if(p.formCD>0)sweep(c,28,yy,5.68,1-p.formCD/forms[s.weapon].cd,weapons[s.weapon].color)
+    if(p.formCD>0)sweep(c,28,yy,5.68,1-p.formCD/forms[p.formSource??s.weapon].cd,weapons[s.weapon].color)
   }
   if(s.flags.trace&&(!p.swim||g.trace)){
     const nx=k+(p.swim?18.2:57)

@@ -80,6 +80,7 @@ export interface Room {
   boss?:BossKind; scheme?:string; vista?:string; dark?:number; tune?:Music; flavor?:string
 }
 export interface Attack {
+  weapon?:Weapon
   skill?:Weapon
   nourished?:boolean
   kind:'cut'|'rise'|'finish'|'dive'|'upper'|'low'|'fall'|'counter'
@@ -104,7 +105,7 @@ export interface Hero extends Body {
   parryBuffer:number; hookBuffer:number; drinkBuffer:number
   parry:number; parryCD:number; counter:number; dodge:number
   spell:number; spellCD:number; spellBuffer:number
-  formBuffer:number; formCD:number
+  formBuffer:number; formCD:number; formSource?:Weapon; spellSource?:Art
   drink:number; drinkCD:number; healed:boolean
   hurt:number; inv:number; knock:number
   swing: Attack|null; swingCount:number; chain:number; chainTime:number; swingBuffer:number; onBeat:boolean; lastHit:number

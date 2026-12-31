@@ -14,14 +14,14 @@ import {attackPath,parrySign} from './omens.ts'
 import {ribbons} from './ribbon.ts'
 
 import {castLine} from './tether.ts'
-import {heroFrame} from './cels.ts'
+import {heroFrame,heroCel} from './cels.ts'
 import {listen} from './timing.ts'
 import {staging} from './sending.ts'
 import {phrased} from './breath.ts'
 import {beat} from './companion.ts'
 import {gleamBlade} from './blade.ts'
 import {swordWind} from './swordwind.ts'
-export {heroFrame} from './cels.ts'
+export {heroFrame,heroCel} from './cels.ts'
 
 export function mobFrame(m:Mob){
   return m.boss?act(m):phrased(m)??0
@@ -38,7 +38,7 @@ export function shadow(c:Ctx,g:Game,x:number,y:number,w:number) {
 export function avatar(c:Ctx,g:Game,time:number) {
   const p=g.p,dir=p.face
   let x=snap(p.x),y=snap(p.y)
-  const n=p.pose==='guard'&&p.counter>.42?74:heroFrame(p.pose,p.age,p.run,g.s.weapon,p.swing?!p.swing.ground:!p.grounded)
+  const n=heroCel(p,g.s.weapon)
   const key='hero'+n
   const stage=g.lamps.sending&&staging(g)
   shadow(c,g,stage?.holding?stage.x:x,y,20)

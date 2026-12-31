@@ -418,6 +418,13 @@ export function castArea(c:Ctx,g:Game,t:number,behind:boolean) {
     const backdrop=k==='wickCut'||k==='shears'||k==='kiln'||k==='fork'||k==='hymn'||k==='cinder'||k==='storm'||k==='black'||k==='slashbeam'||k==='smash'||!!spireFor(r,k)
     if(r.life>0&&(backdrop||r.age<r.delay)===behind)zone(c,r,t,!g.settings.light)
   }
-  if(!behind)for(const q of g.shots)if(q.life>0)missile(c,q,t,!g.settings.light&&g.settings.particles>.34)
+  for(const q of g.shots){
+    if(q.life<=0)continue
+    // The returning moon and the three rising koi cross the sword hand.
+    // Bring them in front of the targets once the silhouette is clear.
+    const close=q.fromHero&&(q.kind==='fish'||q.kind==='echo')&&
+      Math.abs(q.x-g.p.x)<q.radius+15&&Math.abs(q.y-g.p.y+23)<q.radius+20
+    if(close===behind)missile(c,q,t,!g.settings.light&&g.settings.particles>.34)
+  }
 }
 

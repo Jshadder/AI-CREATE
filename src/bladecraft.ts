@@ -5,14 +5,15 @@ import {beat} from './companion.ts'
 import {clamp,sign,box,hit,TAU} from './math.ts'
 import {floorAt,hull} from './physics.ts'
 import {danger,fireShot} from './combat.ts'
+import {steps,shears,stitches} from './swordplay.ts'
 import {forms} from './forms.ts'
 
 // The cost is committed on the first active frame. Cancelling wind-up
 // with a roll, or being interrupted before a blade leaves, costs nothing.
 export function perform(g:Game,a:Attack,k:Weapon){
-  const p=g.p,x=p.x,y=p.y-21,d=a.dir,w=weapons[k],f=forms[k],power=atk(g.s)
+  const p=g.p,x=p.x,y=p.y-21,d=a.dir,w=weapons[k],f=forms[k],power=atk(g.s,k)
   g.s.seen.form=true
-  p.formCD=f.cd;p.regen=0;p.mp=Math.max(0,p.mp-f.mp)
+  p.formCD=f.cd;p.formSource=k;p.regen=0;p.mp=Math.max(0,p.mp-f.mp)
   g.sound(f.cue,x,.56,k==='fork'?1.13:k==='dirge'?.76:1.04)
   g.vibrate(k==='dirge'||k==='sabre'?.37:.167,49)
   const mark=(kind:string,X:number,Y:number,width:number,height:number,mult:number,at:number,life:number,dir=d,color=w.color)=>{
@@ -43,7 +44,7 @@ export function perform(g:Game,a:Attack,k:Weapon){
     case 'needle':
       for(let j=0;j<3;j++){
         const width=[76,88,102][j]
-        mark('needle',x+(d===1?3:-3-width),y+[-11,3,-5][j]-4,width,9,j===2?.57:.43,.041+.073*j,.149)
+        mark('needle',x+(d===1?3:-3-width),y+[-11,3,-5][j]-4,width,9,j===2?.57:.43,stitches[j],.149)
       }
       break
     case 'sabre':
@@ -74,8 +75,8 @@ export function perform(g:Game,a:Attack,k:Weapon){
     case 'baton':
       for(const i of [-1,1]){
         const sx=i>0?x-3:x-72
-        mark('dance',sx,y-23,75,46,i===d?.39:.9,.043,.213,i)
-        mark('encore',sx,y-20,75,40,.72,.298,.23,-i,'#c5a3ff')
+        mark('dance',sx,y-23,75,46,i===d?.39:.9,steps[0],.213,i)
+        mark('encore',sx,y-20,75,40,.72,steps[1],.23,-i,'#c5a3ff')
       }
       break
     case 'bluefin':{
@@ -99,7 +100,7 @@ export function perform(g:Game,a:Attack,k:Weapon){
       const prey=g.nearest(x,y,128,d)
       const cx=prey?.x??x+d*62,cy=prey?prey.y-prey.h*.52:y
       for(const j of [-1,1]){
-        const r=mark('snips',cx-d*38,cy+j*27,76,54,j<0?.79:.94,j<0?.182:.304,.236,d,j<0?'#7dfadc':'#ffca69')
+        const r=mark('snips',cx-d*38,cy+j*27,76,54,j<0?.79:.94,shears[j<0?0:1],.236,d,j<0?'#7dfadc':'#ffca69')
         r.line={x2:cx+d*38,y2:cy-j*27,width:7}
       }
       break

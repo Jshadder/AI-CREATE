@@ -182,7 +182,7 @@ export class OtherHand{
       if(!this.handled)g.sound('cast'+m.art,q.x,.63)
     }else{
       const duration=.396
-      const a:Attack=q.swing??{kind:m.kind,dir:this.face,hits:new Set(),ground:!high,accent:false,fired:true,duration,t:0,serial:this.turns}
+      const a:Attack=q.swing??{kind:m.kind,weapon:m.weapon,skill:m.skill,dir:this.face,hits:new Set(),ground:!high,accent:false,fired:true,duration,t:0,serial:this.turns}
       a.t=-w+strikeStart(a.kind)*duration
       q.swing=a.t>=duration?null:a
       q.pose=q.swing?a.kind:'ready';q.age=sat(a.t/duration)
@@ -206,7 +206,7 @@ export class OtherHand{
   private attack(){
     const p=this.g.p,a=p.swing,q=this.other.p
     if(!a||!a.fired||a.t/a.duration>strikeEnd||this.settled||!this.handled)return
-    if(hit(strikeBox(p,a,weapons[this.g.s.weapon].reach),core(q)))this.answer('应剑　·　第二下')
+    if(hit(strikeBox(p,a,weapons[a.weapon??this.g.s.weapon].reach),core(q)))this.answer('应剑　·　第二下')
   }
   step(f:Frame=empty){
     if(this.finished)return

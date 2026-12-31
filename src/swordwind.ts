@@ -169,7 +169,7 @@ function thrust(c:Ctx,w:Weapon,u:number,y:number,len:number,heavy:boolean,beat:b
 export function swordWind(c:Ctx,g:Game,n:number,x:number,y:number) {
   const p=g.p,a=p.swing
   if(!a||!a.fired||a.kind!==p.pose)return
-  const s=g.s,w=s.weapon
+  const w=a.weapon??g.s.weapon
   const detail=g.settings.light?0:clamp(g.settings.particles,0,1)
   const start=strikeStart(a.kind),u=(a.t/a.duration-start)/(strikeEnd-start+.107)
   const k=a.kind

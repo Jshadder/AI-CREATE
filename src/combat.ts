@@ -31,10 +31,10 @@ export function strikeBox(p:Hero,a:Attack,reach:number) {
   return box(p.x+(a.dir===1?x:-(x+w)),p.y+y,w,h)
 }
 export function meleePower(g:Game,a:Attack) {
-  let base=atk(g.s)
+  let base=atk(g.s,a.weapon)
   if(a.skill)base*=forms[a.skill].power
   else if(a.kind==='finish')base*=1.55
-  if(a.kind==='counter')base*=g.s.weapon==='tutor'?3.57:2.45
+  if(a.kind==='counter')base*=(a.weapon??g.s.weapon)==='tutor'?3.57:2.45
   if(a.kind==='upper'&&!a.skill)base*=1.06
   if(a.kind==='dive')base*=1.35
   if(a.accent)base*=1.22
@@ -44,7 +44,7 @@ export function meleePower(g:Game,a:Attack) {
 }
 function recohere(g:Game,dmg:number,m:Mob,x:number,y:number,crit:boolean){
   const p=g.p,s=g.s
-  p.mp=clamp(p.mp+weapons[s.weapon].gain,0,mpMax(s))
+  p.mp=clamp(p.mp+weapons[p.swing?.weapon??s.weapon].gain,0,mpMax(s))
   p.regen=0
   p.streak++;p.noteTime=1.75
   if(p.streak>s.bestChain)s.bestChain=p.streak
@@ -75,7 +75,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
   const value=Math.max(1,Math.round(raw*guardBonus*(g.s.mode==='story'?1.14:1)*(crit?1.73:1)))
   m.hp=Math.max(0,m.hp-value)
   m.hitCount++
-  const blade=weapons[s.weapon]
+  const w=p.swing?.weapon??s.weapon,blade=weapons[w]
   const color=crit?'#fff090':kind==='poison'?'#99e780':melee?blade.color:'#91e6ff'
   // Preserve the campaign seed whether or not floating numbers are enabled.
   const numberX=m.x+g.random()*15-7,numberSpeed=dir*(7+g.random()*10)
@@ -107,7 +107,7 @@ export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=f
         g.shake(crit?2.8:strong?2.2:.84);g.vibrate(strong||crit?.48:.28,strong?84:54,strong?'heavy':'blade')
         g.sound((crit?'critical.':strong?'crush.':'hit.')+surface[m.kind],x,.82,1+(g.random()-.5)*.18)
         recohere(g,value,m,x,y,crit)
-        if(s.weapon==='coral'){m.poison=3.1;m.dot=.49}
+        if(w==='coral'){m.poison=3.1;m.dot=.49}
         p.lastHit=.22
       } else if(kind==='reflect'){
         g.freeze(.042);g.shake(2);g.sound('critical',x,.76)
@@ -137,39 +137,39 @@ export function doSwing(g:Game,a:Attack){
   const low=a.kind==='fall'||a.kind==='dive'
   const strong=a.skill==='sabre'||a.skill==='dirge'||a.kind==='finish'||a.kind==='counter'||a.kind==='dive'
   if(!low&&(u<strikeStart(a.kind)||u>strikeEnd))return
-  const blade=weapons[s.weapon]
+  const w=a.weapon??s.weapon,blade=weapons[w]
   const r=strikeBox(p,a,blade.reach)
   if(!a.fired){
     a.fired=true
     if(a.skill)perform(g,a,a.skill)
-    if(!a.skill&&a.kind==='finish'&&s.weapon==='dirge'){
-      fireShot(g,p.x+p.face*12,p.y-10,p.x+p.face*120,p.y-10,238,Math.round(atk(s)*.74),'flame',true,'#ff9b57',{radius:13,pierce:5,life:.61})
+    if(!a.skill&&a.kind==='finish'&&w==='dirge'){
+      fireShot(g,p.x+p.face*12,p.y-10,p.x+p.face*120,p.y-10,238,Math.round(atk(s,w)*.74),'flame',true,'#ff9b57',{radius:13,pierce:5,life:.61})
     }
-    if(!a.skill&&a.kind==='finish'&&s.weapon==='baton'&&g.trace){
+    if(!a.skill&&a.kind==='finish'&&w==='baton'&&g.trace){
       const b=g.trace
       g.ring(b.x,b.y-21,'#ffafe6',61,.28,2)
       g.sound('unsew',b.x,.66,1.24)
       for(const m of g.mobs){
         if(m.dead||Math.hypot(m.x-b.x,m.y-m.h*.5-b.y+21)>57+m.w/2)continue
-        hurtMob(g,m,atk(s)*.86,sign(m.x-b.x),'thread',true)
+        hurtMob(g,m,atk(s,w)*.86,sign(m.x-b.x),'thread',true)
       }
     }
-    if(!a.skill&&a.kind==='finish'&&s.weapon==='bluefin'){
+    if(!a.skill&&a.kind==='finish'&&w==='bluefin'){
       g.sound('fish',p.x,.61,.91)
-      for(const i of [-1,1])fireShot(g,p.x+p.face*10,p.y-21,p.x+p.face*40,p.y-61+i*22,225,Math.round(atk(s)*.53),'fish',true,i>0?'#ff9865':'#a3f2ff',{homing:6.67,radius:6,life:1.25})
+      for(const i of [-1,1])fireShot(g,p.x+p.face*10,p.y-21,p.x+p.face*40,p.y-61+i*22,225,Math.round(atk(s,w)*.53),'fish',true,i>0?'#ff9865':'#a3f2ff',{homing:6.67,radius:6,life:1.25})
     }
-    if((a.kind==='finish'||a.kind==='counter')&&s.weapon==='reed'){
-      danger(g,a.dir>0?p.x-6:p.x-65,p.y-38,71,36,Math.round(atk(s)*.85),'reed','hero',beat,.19,blade.color,false,true,a.dir)
+    if((a.kind==='finish'||a.kind==='counter')&&w==='reed'){
+      danger(g,a.dir>0?p.x-6:p.x-65,p.y-38,71,36,Math.round(atk(s,w)*.85),'reed','hero',beat,.19,blade.color,false,true,a.dir)
     }
-    if(!a.skill&&a.kind==='finish'&&s.weapon==='glass'&&p.hp>hpMax(s)/2){
-      fireShot(g,p.x+p.face*14,p.y-21,p.x+p.face*120,p.y-21,365,Math.round(atk(s)*.79),'echo',true,'#d8ffff',{radius:14,pierce:5,life:1.05})
+    if(!a.skill&&a.kind==='finish'&&w==='glass'&&p.hp>hpMax(s)/2){
+      fireShot(g,p.x+p.face*14,p.y-21,p.x+p.face*120,p.y-21,365,Math.round(atk(s,w)*.79),'echo',true,'#d8ffff',{radius:14,pierce:5,life:1.05})
     }
   }
   touchObjects(g,r,a.hits,false)
   for(const m of g.mobs){
     if(m.dead||m.hp<=0||a.hits.has(m.id)||!hit(r,hull(m)))continue
     a.hits.add(m.id)
-    const crit=g.random()*100<critRate(s)
+    const crit=g.random()*100<critRate(s,w)
     const poisoned=m.poison>0
     const ok=hurtMob(g,m,meleePower(g,a),a.dir,a.kind==='counter'?'counter':'sword',strong,crit,
       clamp(p.x+a.dir*blade.reach*.7,m.x-m.w*.38,m.x+m.w*.38),
@@ -185,7 +185,7 @@ export function doSwing(g:Game,a:Attack){
   }
   for(const q of g.shots){
     if(q.life<=0||q.fromHero||q.delay>0)continue
-    const trim=s.weapon==='snips'&&q.parryable
+    const trim=w==='snips'&&q.parryable
     if(!trim&&!breakable(q))continue
     if(hit(r,box(q.x-q.radius,q.y-q.radius,2*q.radius,2*q.radius))){
       scatter(g,q,'blade')
@@ -236,7 +236,7 @@ export function onSlam(g:Game){
 export function cast(g:Game){
   const p=g.p,s=g.s,a=s.art,c=arts[a]
   g.swordbook?.mark(g.time,s.weapon,'cut',undefined,a)
-  p.mp-=cost(s);p.regen=0;p.spell=.25;p.spellCD=c.cd
+  p.mp-=cost(s);p.regen=0;p.spell=.25;p.spellCD=c.cd;p.spellSource=a
   const power=artPower(s)
   const x=p.x+p.face*17,y=p.y-23
   invocation(g,a,x,y,c.color)
@@ -357,7 +357,7 @@ export function hurtHero(g:Game,dmg:number,x:number,y:number,source:string,parry
   p.swing=null;p.dive=0;p.parry=0;p.spell=0;p.drink=0;p.hook=null;p.dash=0
   p.streak=p.noteTime=0;p.chain=0;p.cutJump=true;p.floor=null;p.grounded=false
   p.parryBuffer=p.hookBuffer=p.drinkBuffer=p.spellBuffer=p.formBuffer=0
-  p.swingBuffer=0;p.dashBuffer=0;p.h=HERO_HEIGHT;p.crouch=false
+  p.jumpBuffer=p.swingBuffer=0;p.dashBuffer=0;p.h=HERO_HEIGHT;p.crouch=false
   g.pop(p.x,p.y-43,'−'+lost,'#ff8682',11,sign(p.x-x)*14)
   g.red=.43;g.vibrate(.58,138,'hurt');g.freeze(.063);g.shake(3.4);g.sound('damage',p.x)
   g.burst(p.x,p.y-18,'#ff595d',12,135,'chip',p.vx>0?-.56:Math.PI+.56,3.4,235,2,.473)

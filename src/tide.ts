@@ -110,7 +110,8 @@ export function swimStep(g:Game,f:Frame,dt:number){
   const norm=Math.max(1,Math.hypot(axis,yAim))
   const dx=axis/norm,dy=yAim/norm
   if(p.hurt){
-    p.rush=p.swingBuffer=p.spellBuffer=p.dashBuffer=0
+    // A hit drops the old rush. Fresh input waits for recovery.
+    p.rush=0
     p.vx=approach(p.vx,0,dt*845);p.vy=approach(p.vy,0,dt*910)
   }else if(!p.rush){
     if(axis)p.face=sign(axis)

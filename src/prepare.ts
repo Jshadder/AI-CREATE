@@ -61,7 +61,7 @@ function paintNext(){
   catch{stop()}
 }
 function firstPoses(){
-  for(const n of [30,22,65,23,66,24,67,25,68,26,69,27,70,28,71,29,144,145,146,9,148,147,1,149,150,12,151,152,153,154,54,155,156,157,158,51,159,52,31,33,32,72,73,74,75,76,77,78,79,56,57,58,59])urgent.set('hero'+n,.53)
+  for(const n of [30,22,65,23,66,24,67,25,68,26,69,27,70,28,71,29,144,145,146,9,148,147,1,149,150,12,151,152,153,154,54,155,156,157,158,51,159,52,31,33,32,72,73,74,75,76,77,78,79,56,57,58,59,168,169,170,171,172,173])urgent.set('hero'+n,.53)
 }
 function prepareCast(r:Room){
   if(!artist)return
@@ -133,14 +133,14 @@ export async function startStudio(){
         for(const r of waiting.values())prefetch(r)
         waiting.clear()
         sendNext()
-        for(let i=0;i<scarfAnchors.length;i++)castQueue.set(i>=160?'offering'+(i-160):'hero'+i,.53)
+        for(let i=0;i<scarfAnchors.length;i++)castQueue.set(i>=160&&i<168?'offering'+(i-160):'hero'+i,.53)
         for(let i=0;i<8;i++)castQueue.set('guidefish'+i,.32)
         paintNext()
       }
     }
-    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade,beacons,undertow]=await Promise.all(
-      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow'].map(n=>createImageBitmap(images[n])))
-    const pages={gestures,bestiary,bossFrames,company,colonnade,beacons,undertow}
+    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade,beacons,undertow,bout]=await Promise.all(
+      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout'].map(n=>createImageBitmap(images[n])))
+    const pages={gestures,bestiary,bossFrames,company,colonnade,beacons,undertow,bout}
     artist?.postMessage({kind:'init',atlas,masonry,craft,pages},[atlas,masonry,craft,...Object.values(pages)])
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}

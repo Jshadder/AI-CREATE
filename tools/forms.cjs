@@ -11,7 +11,9 @@ run(async({page,at,advance,shot,tap})=>{
     await tap('i')
     assert.equal(await at(()=>u.top.brass?.weapon),k)
     await shot(k,timing[n]-3)
-    await advance(256)
+    // Stop as soon as control returns. The scissors dummy throws a knife
+    // in free practice, so an arbitrary wait can put us in hit stun.
+    await at(()=>{for(let tick=0;tick<280&&u.top.brass.demo;tick++)advance(1,false)})
     assert.equal(await at(()=>u.top.brass.demo),false)
     await tap('b')
     await advance(25)
@@ -50,6 +52,6 @@ run(async({page,at,advance,shot,tap})=>{
   assert.equal(await at(()=>g.s.weapon),'reed')
   await at(()=>{sensor.pad.axes[2]=0;advance(30);sensor.pad.axes[3]=-.96;advance(7);sensor.pad.axes[3]=0;advance(1);sensor.set(128);advance(3);sensor.set(0);advance(13)})
   await shot('path')
-  console.log('10 demonstrations / takeover + return / keyboard / right-stick transitions OK')
+  console.log('11 demonstrations / takeover + return / keyboard / right-stick transitions OK')
 })
 

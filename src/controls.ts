@@ -6,6 +6,12 @@ export const Key = {
   parry:256, heal:512, hook:1024, use:2048, menu:4096, map:8192,
   ok:16384, back:32768, prev:65536, next:131072, more:262144, full:524288, trace:1048576,swap:2097152,skill:4194304,
 } as const
+// Keep a jump plus a cut. During recoil the last exclusive action wins.
+// In water jump becomes a rush. During the duet art changes the lead.
+export function recoveryGroup(thread:boolean,swim:boolean,duo:boolean){
+  const common=Key.attack|Key.dash|Key.heal|(duo?0:Key.art)
+  return swim?common|Key.jump:common|Key.parry|Key.skill|(thread?Key.hook:0)
+}
 export type Action = keyof typeof Key
 export const actions = Object.keys(Key) as Action[]
 export interface Frame { held:number, press:number, release:number, axis:number }

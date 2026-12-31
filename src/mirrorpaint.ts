@@ -4,7 +4,7 @@ import type {Ctx} from './draw.ts'
 import {W,H,FLOOR as F,clamp,sat,pad,mod,TAU} from './math.ts'
 import {clipRect,backdrop,sprite,star,glow,ln,rect,gradient,diamond,ellipse} from './draw.ts'
 import {keyText,text,brush,caps,C} from './letter.ts'
-import {avatar,enemies,mobFrame,heroFrame} from './actors.ts'
+import {avatar,enemies,mobFrame,heroCel} from './actors.ts'
 import {particles,castArea} from './battlepaint.ts'
 import {loopedShadow} from './loompaint.ts'
 import {pools,paintFish} from './glazepaint.ts'
@@ -19,7 +19,7 @@ function reflection(c:Ctx,g:Game,t:number){
   clipRect(c,-7,F,W+14,H-F)
   c.translate(Math.sin(t*2)*.7,2*F)
   c.scale(1,-1)
-  sprite(c,'hero'+heroFrame(p.pose,p.age,p.run,g.s.weapon,p.swing?!p.swing.ground:!p.grounded),p.x,p.y,p.face,1,undefined,.46)
+  sprite(c,'hero'+heroCel(p,g.s.weapon),p.x,p.y,p.face,1,undefined,.46)
   if(m&&!m.dead)sprite(c,m.kind+mobFrame(m),m.x,m.y,m.face,1,undefined,.38)
   c.restore()
   rect(c,-7,F,W+14,H-F,gradient(c,0,F,0,H,'#0511293b','#05132cc9','#010818'))
