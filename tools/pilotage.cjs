@@ -53,7 +53,7 @@ run(async({at,shot,tap,advance,page})=>{
   await shot('section',14)
   await at(()=>go('travel',{index:9}))
   await shot('warp',15)
-  for(const [z,j] of Object.entries({quay:0,nave:1,garden:2,foundry:3,reef:4,library:5,tower:6,opera:7,zephyr:8,palace:9,deep:10})){
+  for(const [z,j] of Object.entries({quay:0,nave:1,garden:2,foundry:3,reef:4,library:5,tower:6,opera:7,zephyr:8,palace:9,deep:10,lamplit:11})){
     await at(z=>{
       go('play')
       const r=__dv.rooms.find(a=>!a.boss&&a.zone===z&&a.objects.find(o=>o.kind==='rest'))||__dv.rooms.find(a=>!a.boss&&a.zone===z)
@@ -83,5 +83,5 @@ run(async({at,shot,tap,advance,page})=>{
   assert.equal(await at(()=>s.bearing),'')
   await tapOn(439,55)
   assert.equal(await at(()=>u.top.full),true)
-  console.log('Course persisted during travel and cleared at a visited destination, all 11 area titles, map and PS controller passed.')
+  console.log('Course persisted during travel and cleared at a visited destination, all 12 area titles, map and PS controller passed.')
 })

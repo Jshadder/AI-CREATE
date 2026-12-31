@@ -1,3 +1,4 @@
+import {soundings} from './soundingspaint.ts'
 import {crest} from './landmarks.ts'
 import {jewel} from './bookwork.ts'
 import {currentCell,guidance,requestCourse,areaSurvey,destination} from './pilotage.ts'
@@ -205,6 +206,7 @@ function sea(c:Ctx,charted:number,dim=false){
   c.restore()
 }
 export function mini(ui:Stage) {
+  if(ui.settings.soundings){soundings(ui);courseCue(ui);return}
   const c=ui.view,[px,py]=here(ui),gx=clamp(px-3,0,mw-7),gy=clamp(py-1,0,mh-3)
   const x=396,y=9,w=74,h=30,m=ui.sz
   const cw=9.51,ch=8.12

@@ -109,7 +109,13 @@ export function options(ui:Stage){
   if(p.tab===3){
     toggle('操作提示','hint','显示地点教学和守门人招式提示。')
     toggle('航路指引','guide','在暂停页及潮汐图上指出建议的下一步。')
-    toggle('小地图','minimap','在画面右上角显示附近走过的路线。')
+    const chart=a.minimap?a.soundings?0:1:2
+    rows.push({name:'小地图',label:['地形','邻室','关'][chart],
+      hint:'地形显示脚下的平台和出口。邻室显示走过的房间。两种视图都能打开潮汐图。',adjust:n=>{
+        const next=mod(chart+n,3)
+        a.minimap=next!==2
+        a.soundings=next===0
+      }})
     toggle('伤害数字','damage','显示对敌人造成的伤害。')
     toggle('敌人血量','bar','在受伤的普通敌人上方显示剩余生命。')
     bar('阅读速度','texts','调整对话与剧情文字的显示速度。调至 300% 后立即全部显示。',.5,3,.25)

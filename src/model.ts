@@ -164,7 +164,7 @@ export interface Settings extends ControlPrefs {
   vol:number; music:number; fx:number; ambience:number; shake:number; flash:number;
   quality:'auto'|'high'|'smooth'
   scale:'fit'|'pixel'|'fill'; auto:boolean; aim:boolean; particles:number; hint:boolean
-  minimap:boolean; damage:boolean; bar:boolean; fps:boolean; pauseBlur:boolean
+  minimap:boolean; soundings:boolean; damage:boolean; bar:boolean; fps:boolean; pauseBlur:boolean
   slow:number; texts:number; brightness:number; guide:boolean; light:boolean
 }
 export type FxKind='seal'|'half'|'scrap'|'dust'|'star'|'droplet'|'flash'|'streak'|'smoke'|'glint'|'flake'|'ember'|'line'|'ring'|'circle'|'chip'|'ceramic'|'splinter'|'note'|'petal'|'feather'|'wave'|'ray'|'glyph'|'shard'|'bubble'|'crack'|'slice'|'swipe'
