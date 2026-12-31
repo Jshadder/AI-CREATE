@@ -1,3 +1,5 @@
+import {soundings} from './soundingspaint.ts'
+import {small} from './draw.ts'
 import {nextStep} from './duet.ts'
 import {slips} from './correspondence.ts'
 import {staging} from './sending.ts'
@@ -111,6 +113,15 @@ export function bloodMarks(ui:Stage,cx:number,cy:number,g=ui.g,vitals=ui.vitals)
     if(m.poison>0)diamond(c,l-1.36,y+1,1.75,'#b1e458',C.ink,.48,1.37)
     c.restore()
   }
+}
+// Prepare only static cached stamp surfaces while the pier loads. All
+// fields, menu hit areas, the simulation and the live canvas stay untouched.
+export function lettering(ui:Stage,sz:number,phase:number){
+  if(!ui.game||ui.game.duo)return
+  const sink=small(1,1)
+  if(phase===0)heroBar(ui,sink,sz)
+  else if(phase===1)titles(ui,0,0,sink,sz)
+  else if(ui.settings.minimap&&ui.settings.soundings)soundings(ui,sink,sz)
 }
 export function hud(ui:Stage,cx:number,cy:number){
   const c=ui.view,g=ui.g

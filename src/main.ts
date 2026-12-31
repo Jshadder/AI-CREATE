@@ -13,8 +13,8 @@ import type {Music} from './model.ts'
 import {titleArt,worldArt,anticipatePicture,libraryInfo,backdrop,diamond,star,ln,darken,rect,stroke,gradient} from './draw.ts'
 import {SceneQuality} from './quality.ts'
 import {paintLevel} from './render.ts'
-import {startStudio,prefetch,prepStats,muralStatus} from './prepare.ts'
-import {hud} from './hud.ts'
+import {startStudio,prefetch,prepStats,muralStatus,foyerReady,prepareBlade} from './prepare.ts'
+import {hud,lettering} from './hud.ts'
 import {recital,recap,interval,counter} from './recital-paint.ts'
 import {RecitalGame} from './recital.ts'
 import {path,itinerary} from './westbank.ts'
@@ -113,6 +113,18 @@ export class App {
   pending:string[]=[]
   get g(){return this.ui.game}
   get waiting(){return !this.ui.loaded&&!!this.g&&this.ui.top.view!=='story'}
+  booking(){
+    if(this.g)return this.g.s
+    const ui=this.ui
+    if(ui.top.view==='new')return
+    return ui.slots.filter(s=>s!=null).sort((a,b)=>b!.date-a!.date)[0]??undefined
+  }
+  reserve(){
+    const u=this.ui,s=this.booking()
+    const r=this.g?.room||s&&world[s.current]||world.breakwater
+    if(s)prepareBlade(s.weapon)
+    prefetch(r,u.settings,this.scenery.density(u.settings,u.nativeSize),s?.flags.safeHarbor)
+  }
   prepare(r:typeof world[string]){
     const ui=this.ui
     prefetch(r,ui.settings,this.scenery.density(ui.settings,ui.nativeSize),this.g?.s.flags.safeHarbor)
@@ -121,6 +133,7 @@ export class App {
     const g=this.g
     if(!g||!this.ui.loaded)return
     const page=this.ui.top
+    prepareBlade(page.brass?.g.s.weapon||page.etude?.g.s.weapon||g.s.weapon)
     if(page.view==='tickets'||page.watch){
       const index=page.watch?page.watch.leg+1:page.index
       if(index<itinerary.length&&this.frameNo%7===0)this.prepare(path[itinerary[index]].room)
@@ -315,6 +328,31 @@ export class App {
     document.getElementById('start')!.hidden=true
     requestAnimationFrame(this.raf)
   }
+  async firstRoom(){
+    // Players may have skipped the prologue while the stream was
+    // arriving. Let the worker finish the actual first room once. Do
+    // not hold a save behind a failed worker or a late vista in the file.
+    const deadline=performance.now()+850
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    for(let i=0;i<3&&this.g;i++){
+      const u=this.ui
+      lettering(u,this.scenery.foreground(u.settings,u.nativeSize,true),i)
+      u.progress=.93+.014*(i+1)
+      await frame()
+    }
+    while(this.g&&!foyerReady(this.g.room)&&performance.now()<deadline){
+      this.ui.progress=Math.min(.995,this.ui.progress+.001)
+      await frame()
+    }
+    // One unadvanced drawing under the opaque loading panel populates
+    // small sprite cut-outs and canvas caches without showing an input lag.
+    if(this.g){
+      const u=this.ui
+      paintLevel(u.world,this.g,this.scenery.density(u.settings,u.nativeSize))
+      await frame()
+    }
+    this.ui.progress=1
+  }
   ready(){
     this.ui.loaded=true
     this.ui.changed=true
@@ -333,9 +371,12 @@ async function boot(){
   const app=new App()
   app.mount()
   try{
-    await worldArt((i,n)=>{app.ui.progress=i/n},__DEV__&&new URLSearchParams(location.search).has('fullArt'))
-    void startStudio()
-    app.prepare(app.g?.room||world.breakwater)
+    const send=startStudio()
+    await worldArt((i,n)=>{app.ui.progress=i/n*.93},__DEV__&&new URLSearchParams(location.search).has('fullArt'),send,()=>{
+      if(send)app.reserve()
+    })
+    app.reserve()
+    await app.firstRoom()
     app.prepare(world.masts)
     app.ready()
   }catch(e){

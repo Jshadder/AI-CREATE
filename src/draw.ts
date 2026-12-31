@@ -192,7 +192,8 @@ const lamps=new Map<string,Plate>()
 type Picture=HTMLImageElement|ImageBitmap|HTMLCanvasElement
 export const images:Record<string,Picture>={}
 let atlas:CanvasImageSource
-const sheetOf=(k:string):CanvasImageSource=>gestures[k]?images.gestures:bestiary[k]?images.bestiary:bossFrames[k]?images.bossFrames:company[k]?images.company:beacons[k]?images.beacons:undertow[k]?images.undertow:bout[k]?images.bout:atlas
+export const pageOf=(k:string)=>gestures[k]?'gestures':bestiary[k]?'bestiary':bossFrames[k]?'bossFrames':company[k]?'company':beacons[k]?'beacons':undertow[k]?'undertow':bout[k]?'bout':'atlas'
+const sheetOf=(k:string):CanvasImageSource=>images[pageOf(k)]||atlas
 type Cutout={picture:Plate;w:number;h:number}
 const motifs=new Map<string,Cutout>()
 let motifPixels=0
@@ -219,7 +220,7 @@ function cutout(key:string,f:number[],col?:string){
   return out.picture
 }
 export function sheets(a:ImageBitmap,masonry:ImageBitmap,craft:ImageBitmap) {
-  atlas=a
+  atlas=images.atlas=a
   images.masonry=masonry
   images.craft=craft
 }
@@ -237,7 +238,8 @@ const samples=new Map<string,Picture>()
 // portrait sheet on the first combat frame. Keep frequently cut sheets
 // on the same immutable path as the sprites.
 const sharedSheets=new Set(['insignia','characters','mirageFace','porcelainFaces','wickFace','villains','wings','colonnade','masonry','craft'])
-async function picture(f:string,reusable=false):Promise<Picture>{
+type HandOff=(name:string,image:Blob|Picture)=>void
+async function picture(f:string,reusable=false,send?:HandOff):Promise<Picture>{
   if(!stored.has(f))await arrived(f)
   const sheet=f.startsWith('sprite/')||sharedSheets.has(stem(f))
   if((reusable||f.startsWith('bg/')||sheet)&&typeof createImageBitmap!=='undefined'){
@@ -246,9 +248,10 @@ async function picture(f:string,reusable=false):Promise<Picture>{
       // Keep file: builds entirely in memory, including after LRU eviction.
       const body=payload(f,true)??(location.protocol!=='file:'?await (await fetch(url(f))).blob():null)
       if(body){
+        if(sheet)send?.(stem(f),body)
         const img=await createImageBitmap(body)
         if(!reusable)stored.delete(f)
-        else compressed.set(img,body)
+        if(reusable||f==='bg/quay.webp')compressed.set(img,body)
         return img
       }
     }catch{/* Older engines can use the HTMLImageElement path below. */}
@@ -257,14 +260,31 @@ async function picture(f:string,reusable=false):Promise<Picture>{
   const src=imageResource(f,reusable)
   img.src=src
   try{await img.decode()}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
-  if(sheet&&typeof createImageBitmap!=='undefined'){
-    try{return await createImageBitmap(img)}catch{}
+  if(sheet){
+    if(typeof createImageBitmap!=='undefined'){
+      try{return await createImageBitmap(img)}catch{}
+    }
+    // With no transferable bitmaps, some engines drop decoded images
+    // between two draws. Keep a single CPU canvas for the animation
+    // sheets so a new footfall cannot decompress the entire 4K atlas.
+    if(f.startsWith('sprite/')&&stem(f)!=='sight'){
+      try{
+        const safe=document.createElement('canvas')
+        safe.width=img.naturalWidth;safe.height=img.naturalHeight
+        const d=safe.getContext('2d',{willReadFrequently:true})
+        if(d){
+          d.drawImage(img,0,0)
+          return safe
+        }
+      }catch{/* An old canvas size limit can still fall back to the image. */}
+    }
   }
   return img
 }
-async function imageFile(f:string){
+async function imageFile(f:string,send?:HandOff){
   const name=stem(f)
-  const img=await picture(f)
+  const img=await picture(f,false,send)
+  send?.(name,img)
   images[name]=img
   if(name==='atlas')atlas=img
 }
@@ -314,7 +334,7 @@ export async function titleArt(on:Progress){
   await Promise.all([...all.map(f=>imageFile(f).then(tick)),...fonts.map(pair=>addFace(pair).then(tick))])
   if(!images.logotype||!images.cover)throw Error('缺少封面。')
 }
-export async function worldArt(on:Progress,full=false){
+export async function worldArt(on:Progress,full=false,send?:HandOff,first?:()=>void){
   const later=pictures().filter(f=>!atTitle(f))
   const defer=!full?later.filter(f=>Object.hasOwn(previews,stem(f))):[]
   const all=firstRooms.filter(f=>later.includes(f)).concat(later.filter(f=>!firstRooms.includes(f)&&!defer.includes(f)))
@@ -322,16 +342,25 @@ export async function worldArt(on:Progress,full=false){
   // Bound the number of concurrent WebP decodes on smaller devices. The
   // stream is in this same order, including terrain before the other rooms.
   const limit=window.__res?5:7
-  let head=0
+  let head=0,bound=false
+  function publish(){
+    if(bound)return
+    bound=true
+    for(const f of defer)hang(f)
+    first?.()
+  }
   async function decode(){
     while(head<all.length){
-      await imageFile(all[head++])
+      await imageFile(all[head++],send)
       on(++i,all.length)
+      // The proof sheet and the pier are enough to schedule a backdrop
+      // while later character portraits are still arriving.
+      if(!bound&&defer.length&&images.sight&&images.quay&&atlas&&images.masonry&&images.craft)publish()
     }
   }
   await Promise.all(Array.from({length:limit},decode))
   if(!atlas||defer.length&&!images.sight)throw Error('缺少画集。')
-  for(const f of defer)hang(f)
+  publish()
 }
 export async function loadImages(on:Progress){
   await titleArt(on)

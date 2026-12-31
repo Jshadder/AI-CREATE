@@ -55,8 +55,8 @@ function cartridge(c:Ctx,zone:Zone){
 }
 let label:Inset|undefined
 let subtitle:Inset|undefined
-export function titles(ui:Stage,cx:number,cy:number){
-  const {view:c,g,sz}=ui,p=g.p,r=g.room,z=zones[r.zone]
+export function titles(ui:Stage,cx:number,cy:number,c=ui.view,sz=ui.sz){
+  const {g}=ui,p=g.p,r=g.room,z=zones[r.zone]
   const obscures=Math.abs(p.x-cx-240)<99
   c.save()
   if(g.newArea>0&&!g.fight){

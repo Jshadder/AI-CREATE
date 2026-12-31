@@ -39,8 +39,8 @@ function locket(c:Ctx,scale:number,x:number,y:number,fei=false,size=46) {
 // Regenerating a fraction of an MP should only move the blue glass.
 const cache=new WeakMap<Stage,Inset>()
 const rails=new WeakMap<Stage,Inset>()
-export function heroBar(ui:Stage) {
-  const {view:c,g,s,sz,vitals:v}=ui,p=g.p,a=hpMax(s),b=mpMax(s)
+export function heroBar(ui:Stage,c=ui.view,sz=ui.sz) {
+  const {g,s,vitals:v}=ui,p=g.p,a=hpMax(s),b=mpMax(s)
   if(g.duo){relayBar(ui,g.duo);return}
   const low=p.hp>0&&p.hp<a*.25
   const count=flaskMax(s),f=s.flags,fee=cost(s)
@@ -73,8 +73,8 @@ export function heroBar(ui:Stage) {
     entry=new Inset(202,50,sz)
     cache.set(ui,entry)
   }
-  c.drawImage(entry.redraw(key,d=>gauges(ui,d,len,mpLen,b,low)),0,0,202,50)
-  glass(ui,c,len,low,reduced)
+  c.drawImage(entry.redraw(key,d=>gauges(ui,d,len,mpLen,b,low,sz)),0,0,202,50)
+  glass(ui,c,len,low,reduced,sz)
   effects(ui,c,reduced)
   const x=23.25,y=20.9
   if(!ui.settings.light){
@@ -94,7 +94,7 @@ export function heroBar(ui:Stage) {
     c.restore()
   }
 }
-function gauges(ui:Stage,c:Ctx,len:number,mpLen:number,b:number,low:boolean){
+function gauges(ui:Stage,c:Ctx,len:number,mpLen:number,b:number,low:boolean,sz:number){
   const {s,g,vitals:v}=ui,p=g.p
   const x=36,y=10.73,bottom=21.34,h=6.36,mh=3.7
   // Marks remain fixed while the liquid retreats. They show how many
@@ -116,7 +116,7 @@ function gauges(ui:Stage,c:Ctx,len:number,mpLen:number,b:number,low:boolean){
   c.fillStyle=gradient(c,x-7,34,right,34,'#060a17d9','#081329cf','#09112abb','#09122a88','#0a112000')
   c.beginPath();c.moveTo(x-3,25.2);c.lineTo(right,25.2);c.lineTo(right,40.21)
   c.quadraticCurveTo(x+45,42.88,x-12,39.4);c.fill()
-  locket(c,ui.sz,mx,my)
+  locket(c,sz,mx,my)
   ring(c,mx,my,13.08,'#160c1b',.94)
   const xx=k+4,ready=!p.swim&&formReady(s.weapon,p.mp,p.formCD),ink=weapons[s.weapon].color
   if(p.swim){
@@ -170,8 +170,8 @@ function socket(c:Ctx,x:number,y:number,id:string|number,ink:string,ok:boolean,o
   mark(c,id,x,y,id===102?12.33:ornate?8.31:10.13,ok?1:.46)
 }
 const numerals=new WeakMap<Stage,Inset>()
-function glass(ui:Stage,c:Ctx,len:number,low:boolean,reduced:boolean){
-  const {s,g,vitals:v,sz}=ui,p=g.p
+function glass(ui:Stage,c:Ctx,len:number,low:boolean,reduced:boolean,sz:number){
+  const {s,g,vitals:v}=ui,p=g.p
   const pulse=v.life.effect
   const restoring=v.life.delta>0&&pulse>.04
   const alert=low||!restoring&&pulse>.035

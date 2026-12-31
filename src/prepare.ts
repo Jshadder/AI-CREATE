@@ -1,6 +1,6 @@
-import type { Room } from './model.ts'
+import type { Room, Weapon } from './model.ts'
 import {undertow} from './undertow.ts'
-import {scarfAnchors} from './cels.ts'
+import {firstHand} from './bout.ts'
 import {paintingFile,anticipatePicture,images,installPose,hasPose,pictureReady,whenPictureReady,streamArt,release,type Plate} from './draw.ts'
 import {paintMural,plan,viewName,type Tone,type Mural} from './mural.ts'
 import {isBoss} from './catalog.ts'
@@ -63,6 +63,18 @@ function paintNext(){
 function firstPoses(){
   for(const n of [30,22,65,23,66,24,67,25,68,26,69,27,70,28,71,29,144,145,146,9,148,147,1,149,150,12,151,152,153,154,54,155,156,157,158,51,159,52,31,33,32,72,73,74,75,76,77,78,79,56,57,58,59,168,169,170,171,172,173])urgent.set('hero'+n,.53)
 }
+let equipped:Weapon|undefined
+export function prepareBlade(weapon:Weapon){
+  if(!artist||equipped===weapon)return
+  equipped=weapon
+  if(weapon==='dirge')return
+  const n=firstHand[weapon]
+  for(let i=n;i<n+6;i++){
+    const k='hero'+i
+    if(!hasPose(k,.53)&&!sent.has(k))urgent.set(k,.53)
+  }
+  paintNext()
+}
 function prepareCast(r:Room){
   if(!artist)return
   const queue=r.id===live||r.boss?urgent:castQueue
@@ -94,9 +106,9 @@ function stop(){
   for(const r of waiting.values())prefetch(r)
   waiting.clear()
 }
-export async function startStudio(){
+export function startStudio(){
   if(typeof __STUDIO__==='undefined'||typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||
-     typeof createImageBitmap==='undefined'||!OffscreenCanvas.prototype.transferToImageBitmap||!images.masonry||!images.craft)return
+     typeof createImageBitmap==='undefined'||!OffscreenCanvas.prototype.transferToImageBitmap)return
   let src=''
   try{
     src=URL.createObjectURL(new Blob([__STUDIO__],{type:'text/javascript'}))
@@ -106,6 +118,7 @@ export async function startStudio(){
     artist.onerror=e=>{e.preventDefault();stop()}
     artist.onmessage=e=>{
       const {kind,art,id}=e.data
+      if(kind==='stop'){stop();return}
       if(kind==='room'){
         pending.delete(id)
         store(id,art)
@@ -133,15 +146,27 @@ export async function startStudio(){
         for(const r of waiting.values())prefetch(r)
         waiting.clear()
         sendNext()
-        for(let i=0;i<scarfAnchors.length;i++)castQueue.set(i>=160&&i<168?'offering'+(i-160):'hero'+i,.53)
+        for(let i=0;i<firstHand.fork;i++)castQueue.set(i>=160&&i<168?'offering'+(i-160):'hero'+i,.53)
         for(let i=0;i<8;i++)castQueue.set('guidefish'+i,.32)
         paintNext()
       }
     }
-    const [atlas,masonry,craft,gestures,bestiary,bossFrames,company,colonnade,beacons,undertow,bout]=await Promise.all(
-      ['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout'].map(n=>createImageBitmap(images[n])))
-    const pages={gestures,bestiary,bossFrames,company,colonnade,beacons,undertow,bout}
-    artist?.postMessage({kind:'init',atlas,masonry,craft,pages},[atlas,masonry,craft,...Object.values(pages)])
+    // The file may still be arriving. Decode architecture as soon as
+    // each compressed sheet reaches us. Transferring clones of all eleven
+    // decoded sheets at once can stop input for hundreds of milliseconds.
+    const names=new Set(['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout'])
+    return (name:string,sheet:Blob|ImageBitmap|HTMLImageElement|HTMLCanvasElement)=>{
+      if(!artist||!names.delete(name))return
+      if(sheet instanceof Blob){
+        try{artist.postMessage({kind:'page',name,sheet})}catch{stop()}
+      }else{
+        // Canvas-only fallback for browsers that do not expose file: blobs.
+        createImageBitmap(sheet).then(pic=>{
+          if(artist)artist.postMessage({kind:'page',name,sheet:pic},[pic])
+          else pic.close()
+        }).catch(stop)
+      }
+    }
   }catch{stop()}
   finally{if(src)URL.revokeObjectURL(src)}
 }
@@ -172,6 +197,9 @@ export function prefetch(r:Room,settings?:Tone,density=3,saved=false){
   }
   if('requestIdleCallback' in window)window.requestIdleCallback(build,{timeout:850})
   else setTimeout(build,38)
+}
+export function foyerReady(r:Room){
+  return !artist||stash.has(r.id)&&(!streamArt()||!!murals.get(r.id))
 }
 export function warmRoom(r:Room):RoomArt {
   const key=r.id,was=live

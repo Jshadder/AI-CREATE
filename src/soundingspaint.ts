@@ -202,8 +202,8 @@ function active(c:Ctx,g:Game,b:Bounds,t:number,light:boolean){
 }
 type Plates={b:Bounds;rim:Inset;map:Inset;step:number;at:number;size:number;key:string}
 const gauges=new WeakMap<Game,Plates>()
-export function soundings(ui:Stage){
-  const {g,view:c,sz}=ui,r=g.room,s=ui.s
+export function soundings(ui:Stage,c=ui.view,sz=ui.sz){
+  const {g}=ui,r=g.room,s=ui.s
   let plate=gauges.get(g)
   if(!plate||plate.key!==r.id||plate.size!==sz){
     if(plate){release(plate.rim.image);release(plate.map.image)}
@@ -241,5 +241,5 @@ export function soundings(ui:Stage){
     if(scroll<b.h-23)arrow(c,barX,26,TAU/4,brass)
   }
   c.restore()
-  ui.hit(originX-2,originY-2,w+4,h+4,()=>ui.bringMap())
+  if(c===ui.view)ui.hit(originX-2,originY-2,w+4,h+4,()=>ui.bringMap())
 }
