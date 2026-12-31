@@ -7,6 +7,7 @@ import type {Pop} from '../src/model.ts'
 import {foes,bosses} from '../src/catalog.ts'
 import {frames} from '../src/frames.ts'
 import {beacons} from '../src/beacons.ts'
+import {undertow} from '../src/undertow.ts'
 import {bestiary} from '../src/bestiary.ts'
 import {company} from '../src/company.ts'
 import {bossFrames} from '../src/bossFrames.ts'
@@ -27,13 +28,13 @@ function check(list:Pop[],cx=0,cy=0){
   return shown
 }
 test('Gauge lines cover every boss pose and every pose in the field guides',()=>{
- const cels=Object.keys({...frames,...bestiary,...bossFrames,...company,...beacons})
+ const cels=Object.keys({...frames,...bestiary,...bossFrames,...company,...beacons,...undertow})
  for(const k of [...Object.keys(foes),...Object.keys(bosses)]){
    const h=peak(k)
    assert(h>0)
    for(const code of cels){
      if(code.replace(/\d+$/,'')!==k)continue
-     const f=frames[code]||bestiary[code]||bossFrames[code]||company[code]||beacons[code]
+     const f=frames[code]||bestiary[code]||bossFrames[code]||company[code]||beacons[code]||undertow[code]
      assert(h>=f[5]/f[6])
    }
  }
