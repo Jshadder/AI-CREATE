@@ -1,3 +1,4 @@
+import {waitForGuard} from './fourth.ts'
 import {stagger,breakableNow} from './balance.ts'
 import {beat} from './companion.ts'
 import {swooping,lockFlight,diveX,diveY,endOfDive} from './flight.ts'
@@ -555,6 +556,7 @@ function position(g:Game,m:Mob,b:BossKind,dt:number) {
 }
 export function bossAI(g:Game,m:Mob,dt:number){
   const b=m.kind as BossKind
+  if(g.fourth&&waitForGuard(g,m))return
   const phase=phaseAt(b,m.hp/m.maxHP)
   if(phase>m.phase&&m.state!=='change'){change(g,m,b,phase);return}
   if(m.state==='change'){

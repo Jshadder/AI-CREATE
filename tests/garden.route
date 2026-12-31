@@ -1,5 +1,7 @@
 # Walk the loop in the ascending direction. Find petals along the roof.
-:atrium w328 @ink w190 j118 j254 j354 j234 @memory j371 R
+:atrium w328 @ink w190 j118 j254 j354 j234 @memory j371 w399 @mirrorhall
+:mirrorhall w205 @threeTaps cipher !cipher w55 @atrium
+:atrium R
 :parterre w126 j178 j272 x24 w308 j410 @memory w430 j564 j684 w700 j837 R
 :nectar w146 j190 j291 j438 j568 j699 j768 j849 R
 :trellis R

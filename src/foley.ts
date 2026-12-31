@@ -81,6 +81,17 @@ export function makeWave(name:string) {
   switch(name){
     // A sword pommel tapping the cabin glass. Its short inharmonic double
     // contact is shared by the pier, the sword response and the gate.
+    case 'glassTip':{
+      // The point hits first, then the body of the pane rings.
+      wind(4600,800,.044,.52,0,.00065)
+      layer(293,230,.125,.16,0,.0015,3)
+      tone(988,.55,.176,.001,.001)
+      tone(1993,.308,.072,.002,.0007)
+      tone(3453,.185,.057,.003,.0007)
+      tone(992,.696,.052,.024,.021)
+      wind(1560,327,.083,.16,.031,.018)
+      break
+    }
     case 'knock':case 'pairKnock':case 'threeKnocks':{
       const count=name==='knock'?1:name==='pairKnock'?2:3
       for(let i=0;i<count;i++){

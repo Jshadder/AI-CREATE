@@ -6,9 +6,9 @@ import {loops} from '../src/loops.ts'
 import {score} from '../src/audio.ts'
 import type {Music} from '../src/model.ts'
 
-test('The 23 stereo masters have complete frames and enough samples for every calibrated loop',()=>{
+test('The 24 stereo masters have complete frames and enough samples for every calibrated loop',()=>{
   const ids=Object.keys(score) as Music[]
-  assert.equal(ids.length,23)
+  assert.equal(ids.length,24)
   for(const id of ids){
     const bytes=readFileSync('game/assets/snd/'+id+'.mp3')
     const idx=scoreIndex(bytes)

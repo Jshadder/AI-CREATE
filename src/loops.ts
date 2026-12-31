@@ -92,5 +92,9 @@ export const loops: Record<Music, [number,number]>={
   "scissors": [
     6.265,
     111.4459792
+  ],
+  "fourth": [
+    9.157,
+    73.7724167
   ]
 }

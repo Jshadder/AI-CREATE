@@ -390,7 +390,7 @@ function parapet(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,random:()=>nu
 export function buildArchitecture(r:Room,lights:Emitter[],c=plate(r.w,r.h)){
   const p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
   if(r.zone==='lamplit'){headlandWalls(c,r);return c.canvas}
-  if(r.tune==='doorstep'||r.id==='rushes'||r.id==='oriole')return c.canvas
+  if(r.tune==='doorstep'||r.id==='mirrorhall'||r.id==='rushes'||r.id==='oriole')return c.canvas
   const kind=r.scheme||'spire',isArena=!!r.boss
   function light(k:string,x:number,y:number,size=38){lights.push({kind:k,x,y,phase:rand()*TAU,size})}
   function gas(x:number,y:number,h=76){

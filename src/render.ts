@@ -1,3 +1,4 @@
+import {oldGlass} from './fourthpaint.ts'
 import {frenchDoor,walkway,secondFigure,diadem} from './keypaint.ts'
 import {writing} from './lamppaint.ts'
 import {lanternLens} from './sending.ts'
@@ -74,6 +75,7 @@ export function paintLevel(c:Ctx,g:Game,density=g.settings.light?1:TEXELS,foregr
   if(r.id==='tideglass')sluicePartner(c,g,t)
   if(r.id==='breakwater'&&g.s.flags.safeHarbor)meetingPoint(c,g,t,cx)
   if(g.duo)secondFigure(c,g,g.duo,t)
+  if(r.id==='mirrorhall')oldGlass(c,g,t)
   paintPartner(c,g,t)
   paintPilot(c,g)
   enemies(c,g,t,cx,cy)

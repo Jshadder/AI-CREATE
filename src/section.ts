@@ -156,8 +156,8 @@ export function section(ui:Stage,r:Room,exit:()=>void){
   for(const o of r.objects){
     if(o.hidden&&!owns(s,o.hidden)||!s.map[end(r,o.x,o.y)])continue
     const x=xx(o.x),y=yy(o.y)
-    if(o.kind==='friend'&&o.style==='reed'&&s.flags.safeHarbor){
-      const ink=s.flags.reedMatch?'#9cf9c1':'#ffda91'
+    if(o.kind==='friend'&&(o.style==='reed'&&s.flags.safeHarbor||o.style==='glass')){
+      const ink=(o.style==='glass'?s.flags.cipher:s.flags.reedMatch)?'#9cf9c1':'#ffda91'
       glow(c,x,y-10,9,ink,.32)
       diamond(c,x,y-10,7.53,C.ink,ink,.7,1.08)
       icon(c,73,x,y-10,9.15)

@@ -3,7 +3,7 @@ import {showing,insideOut} from './doorstep.ts'
 import {readParcel} from './correspondence.ts'
 import {paperWindow,paperTop,paperAfter} from './paper.ts'
 import type {Movement} from './movements.ts'
-import {meeting,meal,handoff,waterline,separation,theDuel,lastGuard,homeward,theCrown,byThePier,reed,afterReeds} from './vows.ts'
+import {meeting,meal,handoff,waterline,separation,oldWindow,theDuel,lastGuard,homeward,theCrown,byThePier,reed,afterReeds} from './vows.ts'
 
 // Store only the choices that determine different lines, never dialogue text
 // or commands. Do not infer a conversation from a room visit or boss kill.
@@ -22,6 +22,7 @@ const chapters={
   first:{title:'你接第二下',room:'来潮长堤',art:'pledge',movement:'friendship',lines:()=>meeting},
   lunch:{title:'靠窗的位子',room:'引灯亭',art:'pledge',movement:'friendship',lines:()=>meal},
   watch:{title:'停住的秒针',room:'收名关',art:'handoff',movement:'friendship',lines:()=>handoff},
+  glass:{title:'谁先笑谁就输',room:'隔窗剑室',art:'threeTaps',movement:'full',lines:oldWindow},
   boat:{title:'最后一口气',room:'鲸落灯塔',art:'lifeboat',movement:'friendship',lines:()=>waterline},
   shore:{title:'别再往西走',room:'潮声剧场',art:'lifeboat',movement:'friendship',lines:()=>separation},
   duel:{title:'门里听见几下',room:'无影舞台',art:'rivalry',movement:'rival',lines:theDuel},
@@ -34,10 +35,11 @@ const chapters={
 } satisfies Record<string,Episode>
 type ID=keyof typeof chapters
 const keys=['sawBoat','parted','answered','westBell','eastBell','safeHarbor','eclipse','twin'] as const
-// The duel and the launch each use one extra bit. All other chapters
-// still reject anything outside the old eight-bit save format.
+// Add optional choices only to their own chapter. Every old mask
+// decodes to the exact original version of the scene.
 function fields(id:ID){
-  return id==='duel'?[...keys,'sentLamp']:id==='flyaway'?[...keys,'lastStroke']:keys
+  if(id==='duel')return [...keys,'sentLamp','cipher']
+  return id==='palm'?[...keys,'mercyBeat']:id==='flyaway'?[...keys,'lastStroke']:keys
 }
 const prefix='watch/'
 export function keep(s:Save,id:ID){

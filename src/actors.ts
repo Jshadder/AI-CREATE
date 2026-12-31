@@ -1,3 +1,4 @@
+import {tapCel} from './fourthpaint.ts'
 import type { Ctx } from './draw.ts'
 import { canvas, figure, snap, R, rect, clipRect, stroke, ln, line, dot, ellipse, ring, polygon, diamond, star, gradient, radial, glow, sprite, tile, images, darken,icon } from './draw.ts'
 import type { Room, Surface, Zone, Hazard, Platform, ObjectDef, Mob, Hero, BossKind, Species } from './model.ts'
@@ -99,7 +100,9 @@ export function enemies(c:Ctx,g:Game,t:number,cx:number,cy:number,telegraph=true
   for(const m of g.mobs){
     if(m.dead&&!m.boss||m.x<cx-90||m.x>cx+W+90||m.y<cy-23||m.y>cy+H+112)continue
     const def=monsters[m.kind]
-    const f=m.kind==='twin'&&g.bossArrival>0?g.bossArrival>.178?14:15:mobFrame(m)
+    const f=m.kind!=='twin'?mobFrame(m):g.fourth?.duel?tapCel(g,g.fourth):
+      g.pulses.mercyBeat&&m.state==='recover'&&m.hp===m.maxHP?39:
+      g.bossArrival>0?g.bossArrival>.178?14:15:mobFrame(m)
     const x=snap(m.x), y=snap(m.y+(m.boss&&!m.dead&&def.fly&&m.state!=='attack'?Math.sin(t*3.5)*1.6:0))
     const d=m.kind==='eclipse'?1:m.face
     const k=m.kind+f, scale=m.spawn.veteran?1.14:1

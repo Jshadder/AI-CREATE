@@ -23,6 +23,7 @@ export const score:Record<Music,[string,string,string]> = {
   palace:['游出瓷碗的鱼','THE LIVING GLAZE','palace'],
   lamplit:['把名字写在背面','ON THE OTHER SIDE','lamplit'],
   doorstep:['从里面打开的门','A KEY OF HER OWN','locksmith'],
+  fourth:['给你留一拍','A BEAT TO KEEP','practiceWindow'],
   deep:['无名者的挽歌','THE NAMELESS SEA','abyss'],
   duel:['收名夜','THE LEVY','cloister'],
   solitude:['无人应我','NO ONE ANSWERED','fareTicket'],

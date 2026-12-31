@@ -1,3 +1,4 @@
+import {touchGlass} from './fourth.ts'
 import {stagger} from './balance.ts'
 import {volleySound} from './casting.ts'
 import {perform,flourish,answerForm,follow,formHit,returnEdge} from './bladecraft.ts'
@@ -56,6 +57,7 @@ function recohere(g:Game,dmg:number,m:Mob,x:number,y:number,crit:boolean){
 }
 export function hurtMob(g:Game,m:Mob,raw:number,dir:number,kind='sword',strong=false,crit=false,atX?:number,atY?:number){
   if(m.dead||m.safe>0||m.hp<=0||m.state==='sleep'&&m.boss||m.boss&&!g.fight)return false
+  if(g.fourth?.duel&&m.kind==='twin')g.fourth=undefined
   const p=g.p,s=g.s
   const x=atX??m.x,y=atY??m.y-m.h*.5
   const melee=kind==='sword'||kind==='counter'
@@ -141,6 +143,7 @@ export function doSwing(g:Game,a:Attack){
   const r=strikeBox(p,a,blade.reach)
   if(!a.fired){
     a.fired=true
+    if(g.fourth)touchGlass(g,a)
     if(a.skill)perform(g,a,a.skill)
     if(!a.skill&&a.kind==='finish'&&w==='dirge'){
       fireShot(g,p.x+p.face*12,p.y-10,p.x+p.face*120,p.y-10,238,Math.round(atk(s,w)*.74),'flame',true,'#ff9b57',{radius:13,pierce:5,life:.61})

@@ -59,6 +59,7 @@ export function viewName(r:Room,saved=false){
   return saved&&r.id==='quayside'?'quietferry':r.vista||r.zone
 }
 export function projection(r:Room,cx:number,cy:number){
+  if(r.id==='mirrorhall')return {px:-10,py:-4,width:500,height:281.25,flip:false}
   if(r.scheme==='duet')return {px:-8,py:-4.5,width:496,height:279,flip:r.id==='needleStreet'}
   const rng=rnd(seed(r.id))
   const long=r.w>W||r.h>H

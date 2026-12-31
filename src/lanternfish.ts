@@ -24,7 +24,7 @@ function target(g:Game,f:Pilot){
   const p=g.p
   let best=218**2
   for(const m of g.mobs){
-    if(m.dead||m.boss&&m.state==='sleep')continue
+    if(m.dead||m.boss&&m.state==='sleep'||g.fourth?.duel&&m.kind==='twin')continue
     const dist=sq(m.x-p.x)+sq(m.y-m.h*.55-(p.y-20))
     if(dist<best&&clear(g,f.x,f.y,m.x,m.y-m.h*.5)){
       aim=m

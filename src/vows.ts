@@ -34,6 +34,20 @@ export const byThePier:Line[]=[
   fei('我说，看你站在哪边。','fei','quayside'),
   fei('明天去长堤的西头吧。我带了两把剑。','fei','quayside')
 ]
+// Both women call this the first rule of fencing. The mirror retains
+// their last lesson, even if the player only finds it after the fight.
+export function oldWindow(s:Pick<Save,'flags'>):Line[]{
+  return [
+    mio('玻璃上的雾还没散。那时候，谁先笑，谁就输了。','threeTaps'),
+    fei('弥洛，把你那副鬼脸收起来。','fei','threeTaps'),
+    mio('教我的那个人先笑了。','threeTaps'),
+    fei('好好好。我输。给你留一拍。','fei','threeTaps'),
+    mio('我敲三下，你照着敲。第四下，拿剑背接住。','threeTaps'),
+    fei('那就得停手。就算剑尖已经挨到你了。','fei','threeTaps'),
+    ...(s.flags.safeHarbor?[mio('今天都站在窗外。谁进去擦玻璃？','threeTaps')]:
+      s.flags.twin||s.flags.parted?[mio('我那时怎么就没问，停手以后呢。','threeTaps')]:[])
+  ]
+}
 export const waterline:Line[]=[
   mio('绯！他们怎么一动也不动？','lifeboat'),
   fei('十二个孩子。舱底破了，我用表停住了他们的最后一口气。','watch','lifeboat','watch'),
@@ -59,6 +73,10 @@ export function theDuel(s:Pick<Save,'flags'>):Line[]{
       mio('一盏灯，不也写下两个人的名字了吗？','flyaway'),
       fei('灯可以。表针只有一根。','watch','flyaway')
     ]:[]),
+    ...(s.flags.cipher?[
+      mio('隔窗那一课，你没忘吧？','threeTaps'),
+      fei('这么多年，你的第四下我可没躲过一次。','watch','threeTaps')
+    ]:[]),
     mio('西边的双闸，要两个人。我这就和你去。'),
     fei('上回咱俩一起敲门，门里的人听见了几下？'),
     mio('……一下。'),
@@ -71,6 +89,10 @@ export function theDuel(s:Pick<Save,'flags'>):Line[]{
 }
 export function lastGuard(s:Pick<Save,'flags'>):Line[]{
   return [
+    ...(s.flags.mercyBeat?[
+      mio('你停手了。第一剑，明明刺得过来。','twoHands'),
+      fei('说好给你留一拍的。','broken','threeTaps')
+    ]:[]),
     fei(s.flags.answered?'我就知道。第二下，你一定接得住。':'最后一剑，你偏了半寸。','broken'),
     mio('等一下。你的手掌……我这回没流血。','twoHands'),
     fei('你刚刚那一剑，我没跟上。','broken','twoHands'),

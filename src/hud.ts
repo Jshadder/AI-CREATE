@@ -1,3 +1,4 @@
+import {glassStaff} from './fourthpaint.ts'
 import {soundings} from './soundingspaint.ts'
 import {small} from './draw.ts'
 import {nextStep} from './duet.ts'
@@ -156,7 +157,8 @@ export function hud(ui:Stage,cx:number,cy:number){
   }
   if(g.fight||g.victory)bossBar(ui)
   else titles(ui,cx,cy)
-  if(g.lesson)practiceHelp(ui)
+  if(g.fourth&&!g.fourth.done)glassStaff(ui)
+  else if(g.lesson)practiceHelp(ui)
   else prompts(ui,cx,cy)
   popups(ui,cx,cy)
 }

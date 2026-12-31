@@ -127,6 +127,12 @@ export class Pilot {
     if(this.held&bits)this.idle(1)
     this.frame(bits,dur);this.idle(1)
   }
+  fourth(){
+    const g=this.g
+    this.until(()=>!!g.fourth&&g.fourth.count===3&&g.fourth.next-g.time<.042,0,405,'No call from Fei')
+    this.press(K.parry)
+    this.idle(35)
+  }
   interact(expected?:string){
     const g=this.g,p=this.p
     this.menu='';this.ready()
@@ -431,6 +437,14 @@ export class Pilot {
         case 'walk':case 'hop':case 'stab':this.friendAt(n,k!=='walk',k==='stab');break
         case 'practice':this.learn();break
         case 'answer':this.respond();break
+        case 'cipher':{
+          this.press(K.up|K.attack);this.idle(73)
+          this.press(K.attack);this.idle(36)
+          this.press(K.down|K.attack);this.idle(21)
+          this.fourth()
+          break
+        }
+        case 'fourth':this.fourth();break
         case 'sword':this.returnSword();break
         case 'reeds':this.reeds();break
         case 'R':this.exit(1);break

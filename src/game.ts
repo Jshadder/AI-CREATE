@@ -1,3 +1,4 @@
+import {type Fourth,startKnocks,rub,fourthStep} from './fourth.ts'
 import {type Duet,join,relay,resolveDuet} from './duet.ts'
 import {showing,insideOut,atDoor,atCounter} from './doorstep.ts'
 import {lightPaper,raisePaper,sendLantern,atWindow} from './sending.ts'
@@ -83,6 +84,7 @@ export class Game extends Effects {
   rhythmEnd=0
   rhythmNext=0
   timely=false
+  fourth?:Fourth
   lockScore:LockScore|null=null
   lockMisses=0
   lamps=new Lamplights()
@@ -211,6 +213,7 @@ export class Game extends Effects {
     this.lamps=new Lamplights()
     this.duo=join(this,r)
     this.partner=companion(this)
+    this.fourth=undefined
     this.lockScore=null;this.lockMisses=0
     this.reveal()
     this.version++;this.requestSave(.21)
@@ -248,6 +251,7 @@ export class Game extends Effects {
     if(o.hidden&&!owns(this.s,o.hidden))return false
     if(o.kind==='lanternpost'&&o.style==='wings')return !this.s.flags.lampholder
     if(o.kind==='lift'&&o.style==='mirror'&&this.boss)return false
+    if(o.kind==='friend'&&o.style==='glass')return !this.fourth
     if(o.kind==='friend'&&o.style==='door')return true
     if(o.kind==='friend'&&o.style==='reed')return !!this.s.flags.safeHarbor
     if(o.kind==='friend')return this.partner?.mode===o.style
@@ -607,7 +611,7 @@ export class Game extends Effects {
     this.fight=true;this.fightTime=0;this.bossArrival=0;this.newArea=this.roomTitle=0
     this.toasts.length=0
     const m=this.boss
-    if(m.kind==='twin')this.swordbook=new Swordbook()
+    if(m.kind==='twin'){this.swordbook=new Swordbook();startKnocks(this,m)}
     state(m,'idle','idle');m.safe=.21;m.seen=true
     this.sound('seal',m.x);this.shake(1.37);this.vibrate(.31,112)
   }
@@ -729,6 +733,7 @@ export class Game extends Effects {
   after(then?:string){
     if(!then)return
     const s=this.s
+    if(then==='glassLesson'){startKnocks(this);return}
     if(then==='reeds'){this.queue({type:'reeds'});return}
     if(then.startsWith('practice.')){startLesson(this,then.slice(9));return}
     if(then==='together'){
@@ -797,6 +802,7 @@ export class Game extends Effects {
     switch(o.kind){
       case 'lanternpost':lightPaper(this,o);return
       case 'friend':{
+        if(o.style==='glass'){rub(this);return}
         if(o.style==='guest'){
           if(s.flags.spareRoom)this.queue({type:'dialogue',lines:atCounter(s)})
           else{
@@ -879,7 +885,7 @@ export class Game extends Effects {
     if(!o)return ''
     switch(o.kind){
       case 'lanternpost':return atWindow(this,o)
-      case 'friend':return o.style==='door'?'敲门':o.style==='guest'?'问绯在找什么':o.style==='reed'?this.s.flags.reedMatch?'再和绯过招':'赴芦花渡之约':o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
+      case 'friend':return o.style==='glass'?this.s.flags.cipher?'换个暗号':'敲敲玻璃':o.style==='door'?'敲门':o.style==='guest'?'问绯在找什么':o.style==='reed'?this.s.flags.reedMatch?'再和绯过招':'赴芦花渡之约':o.style==='oath'?leaveSword(this.s)?'把剑还给绯':'问绯去向':o.style==='camp'?'和绯说话':'和绯吃饭'
       case 'drill':return this.lesson?'停止练习':o.style==='return'?'练习格返':'练习合鸣'
       case 'rest':return !this.s.flags[o.id]?'点亮灯台':this.unlocked().length>1?'休息与传送':'休息与记录'
       case 'save':return '歇息'
@@ -1042,6 +1048,7 @@ export class Game extends Effects {
     if(this.travel||this.victory)return
     this.hazardCheck()
     if(this.dead||this.respawnTimer)return
+    if(this.fourth)fourthStep(this)
     sluiceStep(this,dt)
     companionStep(this,dt)
     if(!this.duo)pilotStep(this,dt)

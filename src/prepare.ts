@@ -79,14 +79,14 @@ function prepareCast(r:Room){
   const queue=r.id===live||r.boss?urgent:castQueue
   for(const {kind} of r.spawns){
     const boss=isBoss(kind)
-    const n=kind==='twin'?28:kind==='lampholder'||undertow[kind+17]?18:boss||undertow[kind+11]?12:8
+    const n=kind==='twin'?40:kind==='lampholder'||undertow[kind+17]?18:boss||undertow[kind+11]?12:8
     for(let i=0;i<n;i++){
       const key=kind+i,rim=boss?.39:.264
       if(!hasPose(key,rim)&&!sent.has(key))queue.set(key,rim)
     }
   }
-  if(r.scheme==='duet'||r.id==='lockshop'||r.id==='inside'||['breakwater','masts','docks','lantern','customs','quayside','haven'].includes(r.id)){
-    for(const i of [0,1,2,3,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,32,25,33,26,27,31]){
+  if(r.id==='mirrorhall'||r.scheme==='duet'||r.id==='lockshop'||r.id==='inside'||['breakwater','masts','docks','lantern','customs','quayside','haven'].includes(r.id)){
+    for(const i of [0,1,2,3,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,32,25,33,26,27,31,...(r.id==='mirrorhall'?Array.from({length:12},(_,i)=>i+56):[])]){
       const k='fei'+i
       if(!hasPose(k,.268)&&!sent.has(k))queue.set(k,.268)
     }
@@ -153,7 +153,7 @@ export function startStudio(){
     // The file may still be arriving. Decode architecture as soon as
     // each compressed sheet reaches us. Transferring clones of all eleven
     // decoded sheets at once can stop input for hundreds of milliseconds.
-    const names=new Set(['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout','stride'])
+    const names=new Set(['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout','stride','parley'])
     return (name:string,sheet:Blob|ImageBitmap|HTMLImageElement|HTMLCanvasElement)=>{
       if(!artist||!names.delete(name))return
       if(sheet instanceof Blob){
@@ -175,6 +175,7 @@ export function prefetch(r:Room,settings?:Tone,density=3,saved=false){
   anticipatePicture(vista)
   if(settings&&artist&&streamArt())queueMural(r,plan(r,settings,density,vista))
   if(key==='quayside')anticipatePicture('quietferry')
+  if(key==='mirrorhall'||key==='mirror')anticipatePicture('threeTaps')
   if(key==='inside')anticipatePicture('firstHome')
   if(key==='mirror')for(const pic of ['rivalry','lifeboat','twoHands','veilChoice'])anticipatePicture(pic)
   if(key==='lantern')for(const pic of ['handoff','foldedPost'])anticipatePicture(pic)
