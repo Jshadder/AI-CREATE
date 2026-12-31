@@ -14,7 +14,7 @@ import {attackPath,parrySign} from './omens.ts'
 import {ribbons} from './ribbon.ts'
 
 import {castLine} from './tether.ts'
-import {heroFrame,heroCel} from './cels.ts'
+import {heroCel} from './cels.ts'
 import {listen} from './timing.ts'
 import {staging} from './sending.ts'
 import {phrased} from './breath.ts'
@@ -51,8 +51,8 @@ export function avatar(c:Ctx,g:Game,time:number) {
   if(p.hook)castLine(c,g,n,x,y,dir)
   for(const a of g.trail){
     const u=1-a.age/a.life
-    sprite(c,'hero'+heroFrame(a.pose,a.frame,a.hold,g.s.weapon),a.x,a.y,a.face,1,a.color,u*.4)
-    sprite(c,'hero'+heroFrame(a.pose,a.frame,a.hold,g.s.weapon),a.x,a.y,a.face,1,undefined,u*.21)
+    sprite(c,'hero'+a.cel,a.x,a.y,a.face,1,a.color,u*.4)
+    sprite(c,'hero'+a.cel,a.x,a.y,a.face,1,undefined,u*.21)
   }
   c.save()
   if(g.time>.29&&g.focus?.kind!=='rest'&&g.focus?.kind!=='save'&&p.inv>.03&&p.hurt<=0&&p.dash<=0&&p.counter<=0&&p.inv<1.3&&Math.floor(time*22)%2===1)c.globalAlpha=.71

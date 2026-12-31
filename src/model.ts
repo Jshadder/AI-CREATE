@@ -177,7 +177,7 @@ export interface Remains extends Point {
   kind:Species;age:number;life:number;direction:number;scale:number;seed:number
   floor:number;dx:number;fly:boolean;dropTime:number;burnTime:number
 }
-export interface Afterimage extends Point {pose:string; frame:number; face:number; life:number; age:number; color:string; hold:number}
+export interface Afterimage extends Point {cel:number;face:number;life:number;age:number;color:string}
 export interface Dialogue { who:string; text:string; face?:string; side?:number }
 export interface Line extends Dialogue {on?:string; art?:string; bell?:'one'|'two'|'three'|'watch'}
 export interface Msg { title:string; desc?:string; icon?:string; age:number; life:number; tone?:string }

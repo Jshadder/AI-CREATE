@@ -7,10 +7,11 @@ import {gestures} from './gestures.ts'
 import {bestiary} from './bestiary.ts'
 import {bossFrames} from './bossFrames.ts'
 import {company} from './company.ts'
+import {strides} from './stride.ts'
 import {bout} from './bout.ts'
 import {undertow} from './undertow.ts'
 import {beacons} from './beacons.ts'
-const frames={...mainFrames,...gestures,...bestiary,...bossFrames,...company,...beacons,...undertow,...bout}
+const frames={...mainFrames,...gestures,...bestiary,...bossFrames,...company,...beacons,...undertow,...bout,...strides}
 import {pieces,type Engraving} from './engraving.ts'
 import {badges} from './aria.ts'
 import {entry} from './catalog.ts'
@@ -192,7 +193,7 @@ const lamps=new Map<string,Plate>()
 type Picture=HTMLImageElement|ImageBitmap|HTMLCanvasElement
 export const images:Record<string,Picture>={}
 let atlas:CanvasImageSource
-export const pageOf=(k:string)=>gestures[k]?'gestures':bestiary[k]?'bestiary':bossFrames[k]?'bossFrames':company[k]?'company':beacons[k]?'beacons':undertow[k]?'undertow':bout[k]?'bout':'atlas'
+export const pageOf=(k:string)=>gestures[k]?'gestures':bestiary[k]?'bestiary':bossFrames[k]?'bossFrames':company[k]?'company':beacons[k]?'beacons':undertow[k]?'undertow':bout[k]?'bout':strides[k]?'stride':'atlas'
 const sheetOf=(k:string):CanvasImageSource=>images[pageOf(k)]||atlas
 type Cutout={picture:Plate;w:number;h:number}
 const motifs=new Map<string,Cutout>()

@@ -61,15 +61,14 @@ function paintNext(){
   catch{stop()}
 }
 function firstPoses(){
-  for(const n of [30,22,65,23,66,24,67,25,68,26,69,27,70,28,71,29,144,145,146,9,148,147,1,149,150,12,151,152,153,154,54,155,156,157,158,51,159,52,31,33,32,72,73,74,75,76,77,78,79,56,57,58,59,168,169,170,171,172,173])urgent.set('hero'+n,.53)
+  for(const n of [30,228,65,229,66,230,67,231,68,232,69,233,70,234,71,235,236,237,238,239,144,145,146,9,148,147,1,149,150,12,151,152,153,154,54,155,156,157,158,51,159,52,31,33,32,72,73,74,75,76,77,78,79,56,57,58,59,168,169,170,171,172,173])urgent.set('hero'+n,.53)
 }
 let equipped:Weapon|undefined
 export function prepareBlade(weapon:Weapon){
   if(!artist||equipped===weapon)return
   equipped=weapon
-  if(weapon==='dirge')return
-  const n=firstHand[weapon]
-  for(let i=n;i<n+6;i++){
+  const n=weapon==='dirge'?240:firstHand[weapon]
+  for(let i=n;i<n+(weapon==='dirge'?36:6);i++){
     const k='hero'+i
     if(!hasPose(k,.53)&&!sent.has(k))urgent.set(k,.53)
   }
@@ -154,7 +153,7 @@ export function startStudio(){
     // The file may still be arriving. Decode architecture as soon as
     // each compressed sheet reaches us. Transferring clones of all eleven
     // decoded sheets at once can stop input for hundreds of milliseconds.
-    const names=new Set(['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout'])
+    const names=new Set(['atlas','masonry','craft','gestures','bestiary','bossFrames','company','colonnade','beacons','undertow','bout','stride'])
     return (name:string,sheet:Blob|ImageBitmap|HTMLImageElement|HTMLCanvasElement)=>{
       if(!artist||!names.delete(name))return
       if(sheet instanceof Blob){

@@ -14,9 +14,9 @@ export function gleamBlade(c:Ctx,g:Game,n:number,x:number,y:number,d:number,t:nu
   const [sx,sy,ex,ey]=points
   const p=g.p,w=p.swing?.weapon??g.s.weapon,rank=g.s.rank[w]||0
   const col=weapons[w].color
-  const a=c.globalAlpha,inked=n>=168,drawn=inked||n>=38&&n<=43||n>=136&&n<=143
+  const a=c.globalAlpha,inked=n>=168&&n<228,drawn=inked||n>=240&&n<276||n>=38&&n<=43||n>=136&&n<=143
   const length=Math.hypot(ex-sx,ey-sy)
-  const fast=n>=22&&n<=29||n===19||n>=76&&n<=79
+  const fast=n>=228&&n<252||n>=260&&n<=263||n>=22&&n<=29||n===19||n>=76&&n<=79
   const atRest=n===0||n>=30&&n<35||n===38||inked&&p.pose==='ready'
   const active=!!p.swing
   const expand=atRest||active||n===14?1:.5

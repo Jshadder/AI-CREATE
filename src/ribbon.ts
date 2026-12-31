@@ -25,9 +25,9 @@ export class Ribbon {
     const jump=this.last<0||this.tag!==room||dt>.14||dt<0||Math.abs(x-this.lastX)>51||Math.abs(y-this.lastY)>55
     if(!jump&&dt===0&&this.lastX===x&&this.lastY===y)return
     const speed=sat(Math.abs(vx)/155)
-    const dashing=cel===19||cel===77||cel===78
+    const dashing=cel===19||cel===77||cel===78||cel===261||cel===262
     const fall=clamp(vy/290,-.78,1.16)
-    const bent=cel===64||cel===18||cel===35||cel===70
+    const bent=cel===64||cel===18||cel===35||cel===70||cel===257||cel===260||cel===273
     const stretch=dashing?27:bent?12:15.2+speed*6.7
     const n=jump?1:clamp(Math.ceil(dt*120),1,16)
     const q=jump?1:clamp(dt*120/n,.06,1.15)

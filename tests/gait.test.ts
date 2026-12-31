@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Game} from '../src/game.ts'
 import {Key,empty} from '../src/controls.ts'
-import {heroFrame} from '../src/cels.ts'
+import {heroCel,heroFrame,bladePoints,scarfAnchors} from '../src/cels.ts'
+import {strides} from '../src/stride.ts'
 import {DT} from '../src/math.ts'
 import {fresh} from '../src/save.ts'
 
@@ -28,7 +29,7 @@ test('Distance-based analog steps align with the exact same heels on three diffe
    const walking=value<.6
    assert(sounds.length>3)
    for(let i=0;i<sounds.length;i++){
-     assert.equal(sounds[i],(walking?96:22)+(i%2)*4)
+     assert.equal(sounds[i],walking?96+(i%2)*4:228+(i%2)*6)
      if(i>0)assert(Math.abs(distance[i]-distance[i-1]-(walking?23:30.2))<1.6)
    }
  }
@@ -87,4 +88,59 @@ test('Only gravity continues after an aerial defeat. Kneel exactly on the platfo
    assert.deepEqual(g.commands,[{type:'death'}])
    assert.equal(g.s.seconds,0)
  }
+})
+
+test('The rising heel and braced shoulder lead each stride through twelve drawings without changing ground speed',()=>{
+ const runs:number[][]=[]
+ for(const weapon of ['fork','dirge'] as const){
+   const g=demo(),p=g.p,poses=new Set<number>(),x:number[]=[]
+   g.s.weapon=weapon
+   const first=weapon==='dirge'?240:228
+   for(let i=0;i<132;i++){
+     g.step(DT,axis(.87))
+     if(p.pose!=='run')continue
+     const n=heroCel(p,weapon)
+     x.push(p.x)
+     poses.add(n)
+     if(g.sounds.some(v=>v.name.startsWith('step.')))assert([first,first+6].includes(n))
+     g.sounds.length=0
+   }
+   runs.push(x)
+   assert.equal(poses.size,12)
+   assert.equal(Math.min(...poses),first)
+   assert.equal(Math.max(...poses),first+11)
+ }
+ assert.deepEqual(runs[0],runs[1])
+})
+
+test('Guard, steel, hem and ribbon registrations stay on the new actor sheets',()=>{
+  for(const [id,[,,w,h,x,y,m]] of Object.entries(strides)){
+    const n=Number(id.substring(4)),a=scarfAnchors[n]
+    assert.equal(m,3)
+    const edge=bladePoints[n]
+    for(const [u,v] of [[edge[0],edge[1]],[edge[2],edge[3]],[a[0],-a[1]]]){
+      assert(u*m+x>=-1&&u*m+x<=w+1,id+' x')
+      assert(v*m+y>=-1&&v*m+y<=h+1,id+' y')
+    }
+    if(n<252){
+      assert(edge[2]<edge[0]-9,id+' trailing steel')
+      assert.equal(edge[3]<edge[1],n>=240,id+' shoulder or hip')
+      if(!((n-228)%6))assert.equal(h,y,id+' anchored heel')
+    }
+  }
+})
+
+test('Swapping an equipped blade cannot redraw a departing dash afterimage',()=>{
+  const g=demo(),p=g.p
+  g.s.weapon='dirge'
+  g.s.inventory.push('dirge')
+  for(let i=0;i<7;i++)g.step(DT,axis(1))
+  g.step(DT,{...axis(1),held:Key.dash|Key.right,press:Key.dash})
+  for(let i=0;i<10;i++)g.step(DT,axis(1))
+  const past=g.trail.map(q=>q.cel)
+  assert.ok(past.some(n=>n===261))
+  g.s.weapon='fork'
+  assert.equal(p.pose,'dash')
+  assert.equal(heroCel(p,g.s.weapon),78)
+  assert.deepEqual(g.trail.map(q=>q.cel),past)
 })

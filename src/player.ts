@@ -14,7 +14,7 @@ import { W, H, DT, box, sat, sign, approach, clamp, TAU, dist2, hit, lerp } from
 import type { Frame } from './controls.ts'
 import { holding, tapped, Key, recoveryGroup } from './controls.ts'
 import { exchangeItems, has, hpMax, mpMax, weapons, arts, cost, artPower } from './catalog.ts'
-import {bladePoints,heroFrame} from './cels.ts'
+import {bladePoints,heroCel,heroFrame} from './cels.ts'
 import { cast, doSwing, hurtHero, onSlam, touchObjects } from './combat.ts'
 
 export function hero(x:number,y:number,s:Save):Hero{
@@ -193,7 +193,7 @@ function hookStep(g:Game,dt:number){
   }
   p.vx=dx/d*Math.min(730,d/dt);p.vy=dy/d*Math.min(730,d/dt)
   if(Math.abs(dx)>6)p.face=sign(dx)
-  if(Math.floor(a.t*37)!==Math.floor((a.t-dt)*37))g.ghost(p,'#65e5ff')
+  if(Math.floor(a.t*37)!==Math.floor((a.t-dt)*37))g.ghost(p,heroCel(p,g.s.weapon),'#65e5ff')
   const r=move(p,g.list,dt,{skipSoft:true})
   if(r.wall||r.roof||r.impact){p.hook=null;p.vx=0;p.vy=0;p.hookCD=.15}
 }
@@ -334,7 +334,7 @@ export function simulateHero(g:Game,f:Frame,dt:number) {
     }else{
       p.vx=p.dashFace*(s.flags.drift?559:363);p.vy=p.grounded?12:0
       if(Math.floor(p.dash*43)!==Math.floor((p.dash+dt)*43)){
-        g.ghost(p,s.flags.drift?'#ff4969':'#6caff7',.19)
+        g.ghost(p,heroCel(p,g.s.weapon),s.flags.drift?'#ff4969':'#6caff7',.19)
         g.particle('line',p.x,p.y-8-Math.random()*24,'#ffe1ac',17,.14,-p.face*98,0,0,0,p.face<0?0:Math.PI)
       }
     }

@@ -106,8 +106,8 @@ export class Effects {
       this.particle('dust',x+(rand()-.5)*9,y-2,color,2+rand()*4,.14+rand()*.19,dx,-6-rand()*23,-22,4,0,0,i%3,true)
     }
   }
-  ghost(p:Hero,color:string,life=.17) {
-    this.trail.push({x:p.x,y:p.y,pose:p.pose,frame:p.age,face:p.face,life,age:0,color,hold:p.run})
+  ghost(p:Hero,cel:number,color:string,life=.17) {
+    this.trail.push({x:p.x,y:p.y,cel,face:p.face,life,age:0,color})
   }
   impact(x:number,y:number,dir:number,color:string,strong=false,material:Material='iron',type:TouchKind='hit'){
     if(this.contacts.length>=22)this.contacts.shift()

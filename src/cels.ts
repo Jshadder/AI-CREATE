@@ -3,6 +3,7 @@
 // simulation's first active frame even when an attack-speed modifier is worn.
 import {sip,strikeStart} from './timing.ts'
 import type {Weapon,Hero} from './model.ts'
+import {runningEdges,runningSilk} from './stride.ts'
 import {handEdges,handSilk} from './bout.ts'
 import {footwork,releaseHeld} from './swordplay.ts'
 import {clamp} from './math.ts'
@@ -22,14 +23,30 @@ const heavyAir=[142,143,143,143,143,142,142]
 const midair=[156,157,158,51,159,52,68]
 const breath=[30,30,30,31,31,31,33,30,32,32,32,30]
 export function heroFrame(pose:string,age:number,run:number,weapon:Weapon='fork',air=false,skill?:Weapon){
+  if(weapon==='dirge'){
+    if(pose==='jump')return age<.071?252:age<.176?253:254
+    if(pose==='hang')return age<.064?254:255
+    if(pose==='vault')return age<.068?253:age<.215?254:255
+    if(pose==='falling')return age<.102?255:256
+    if(pose==='land'||pose==='slam')return age<.053?257:258
+    if(pose==='dash')return age<.024?260:age<.086?261:age<.13?262:263
+    if(pose==='walk')return 264+Math.min(7,Math.floor(run*8))
+    if(pose==='stop')return age<.032?263:age<.091?272:259
+    if(pose==='pivot')return age<.038?273:age<.079?263:259
+    if(pose==='crouch')return 273
+    if(pose==='guard')return age<.039?274:age<.176?275:274
+    if(pose==='look')return 259
+    if(pose==='stand'||pose==='ready'&&age>.17)return 38
+  }
   if(pose==='walk')return 96+Math.min(7,Math.floor(run*8))
   if(pose==='stop')return age<.026?104:age<.057?105:age<.098?106:107
   if(pose==='pivot')return age<.027?108:age<.052?109:age<.08?110:111
   if(pose==='listen')return age<.15?112:age<.32?113:age<.51?114:age<.97?115:age<1.84?116:age<2.25?117:age<2.45?118:age<2.67?119:112
-  if(pose==='run')return 22+Math.min(7,Math.floor(run*8))
+  // Phase zero starts in flight. Index 0 and 6 are the exact heels that
+  // touch down at phase .057 and .557, including analog acceleration.
+  if(pose==='run')return (weapon==='dirge'?240:228)+Math.floor(((run+.943)%1)*12+1e-9)%12
   if(pose==='vault')return 44+clamp(Math.floor(age/.053),0,5)
   if(pose==='stand'||pose==='ready'&&age>.17){
-    if(weapon==='dirge')return 38
     return breath[Math.floor(age*5.4)%breath.length]
   }
   if(!air){
@@ -73,13 +90,13 @@ export function heroCel(p:Hero,current:Weapon){
     const hold=releaseHeld(w,p.formCD)
     if(hold!==undefined)return hold
   }
-  if(p.pose==='guard'&&p.counter>.42)return w==='tutor'&&p.grounded?206:74
+  if(p.pose==='guard'&&p.counter>.42)return w==='dirge'?275:w==='tutor'&&p.grounded?206:74
   return heroFrame(p.pose,p.age,p.run,w,a?!a.ground:!p.grounded,a?.skill)
 }
 // Offsets from the physical foot pivot to the two ends of the blade, in
 // authored pixels. The scarf rig has a separate attachment for each cel.
 export const bladePoints:Record<number,[number,number,number,number]>={
-  ...handEdges,
+  ...handEdges,...runningEdges,
   0:[9,-19,17,-8],1:[8,-17,20,-11],2:[-9,-25,-17.7,-16.8],3:[-10.3,-21.5,-20.7,-12.3],
   4:[-8.7,-23,-22.5,-14.3],5:[-5.3,-22,-19,-12.3],6:[-9.3,-22,-24.2,-11],7:[-6.7,-23,-18.5,-12.4],
   8:[-13,-20,-24,-9],9:[18,-25.4,34,-25.4],10:[-4.3,-24,18,-24],11:[14,-15,26,-2],
@@ -162,5 +179,5 @@ export const scarfAnchors=[
   [-6.64,33.2],[0,30.23],[6.27,26.4],[-3.31,25.59],[-8.55,33.45],[-3.46,34.96],[-1.03,34.21],[-4.99,38.76],
   // He lays the sword down to hold the light.
   [-9.28,33],[-5.3,32],[-8.9,33],[-9.17,34],[-10,31.6],[-10,32],[-9,31],[-10,32.6],
-  ...handSilk
+  ...handSilk,...runningSilk
 ]
