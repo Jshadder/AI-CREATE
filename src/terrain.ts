@@ -318,7 +318,7 @@ export function planking(c:Ctx,zone:Zone|'lift',x:number,y:number,w:number){
   }
 }
 const signFace=(rng:()=>number)=>rng()>.5?1:-1
-interface Emitter {kind:string;x:number;y:number;phase:number;size:number}
+export interface Emitter {kind:string;x:number;y:number;phase:number;size:number}
 function railing(c:Ctx,x:number,y:number,width:number,k:string,height:number,alpha:number) {
   c.save();clipRect(c,x,y-height-2,width,height+3)
   const w=k==='harbor8'?R(height*1.25):R(height*1.78)
@@ -387,8 +387,8 @@ function parapet(c:Ctx,r:Room,p:Palette,x:number,y:number,w:number,random:()=>nu
   else railing(c,x,y,w,'harbor8',24,.82)
 }
 
-export function buildArchitecture(r:Room,lights:Emitter[]){
-  const c=plate(r.w,r.h),p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
+export function buildArchitecture(r:Room,lights:Emitter[],c=plate(r.w,r.h)){
+  const p=pal[r.zone],rand=rnd(seed('facade'+r.id)),floor=ground(r)
   if(r.zone==='lamplit'){headlandWalls(c,r);return c.canvas}
   if(r.tune==='doorstep'||r.id==='rushes'||r.id==='oriole')return c.canvas
   const kind=r.scheme||'spire',isArena=!!r.boss

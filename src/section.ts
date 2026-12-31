@@ -1,5 +1,6 @@
 // Section view of a surveyed room. Geometry is the authored collision map,
 // clipped by visited cells. This panel never loads a Game or advances time.
+import {engraving} from './etchings.ts'
 import {deck,locks} from './alley.ts'
 import type {Stage} from './ui.ts'
 import type {Room,Save} from './model.ts'
@@ -11,9 +12,9 @@ import {crest} from './landmarks.ts'
 import {sideLock} from './paths.ts'
 import {W,H,mod,clamp} from './math.ts'
 import {icon,clipRect,rect,stroke,ln,diamond,star,ring,dot,glow,polygon,backdrop,gradient} from './draw.ts'
-import {C,keyText,text,header,panel,rule,current,screenBase} from './letter.ts'
+import {C,keyText,text,paragraph,header,panel,rule,current,screenBase} from './letter.ts'
 
-type Port={to:string,cell:string,target:string,x:number,y:number,open:boolean,dir:string,known:boolean}
+export type Port={to:string,hint?:string,cell:string,target:string,x:number,y:number,open:boolean,dir:string,known:boolean}
 const dir={left:'西',right:'东',up:'上',down:'下',link:'梯'}
 const end=(r:Room,x:number,y:number)=>worldCell(r,clamp(x,1,r.w-1),clamp(y-3,1,r.h-1))
 export function surveyed(s:Save,r:Room):Port[]{
@@ -22,7 +23,18 @@ export function surveyed(s:Save,r:Room):Port[]{
     const cell=end(r,e.x,e.y),target=end(world[e.to],e.targetX,e.targetY)
     const known=!!s.map[target]
     if(!s.map[cell]||!owns(s,e.hidden)||e.secret&&!known)continue
-    list.push({cell,to:e.to,target,known,dir:dir[e.side],open:owns(s,sideLock(r.id,e)),x:e.x,y:e.y})
+    const lock=sideLock(r.id,e),open=owns(s,lock)
+    // A port can sit a few strides away from its gate. The gate already
+    // carries the intentionally vague hint, valid from either side.
+    let hint=open?undefined:e.hint
+    if(!open&&!hint&&lock){
+      const key=lock.split('|')[0]
+      for(const side of [r,world[e.to]]){
+        const surface=side.surfaces.find(v=>v.key===key&&v.tip)
+        if(surface){hint=surface.tip;break}
+      }
+    }
+    list.push({cell,to:e.to,target,known,dir:dir[e.side],open,x:e.x,y:e.y,hint})
   }
   for(const o of r.objects){
     if(o.kind!=='portal'||!o.to||!s.flags.keeper)continue
@@ -49,7 +61,12 @@ export function section(ui:Stage,r:Room,exit:()=>void){
     if(!dest)return
     if(!dest.known){ui.say('出口的另一端还没有画进潮汐图。',1.2);return}
     const [x,y]=dest.target.split(',').map(Number)
-    p.x=x;p.y=y;p.step=-1;p.age=0;ui.changed=true;ui.click('page')
+    const back=surveyed(s,world[dest.to]).findIndex(a=>a.target===dest.cell&&a.cell===dest.target)
+    p.x=x;p.y=y;p.step=back;p.age=0;ui.changed=true;ui.click('page')
+  }
+  const pick=(i:number)=>{
+    if(p.step===i)choose(i)
+    else {p.step=i;ui.changed=true;ui.click('cursor')}
   }
   screenBase(c,r.vista||r.zone,.844)
   header(c,'房间详图','CROSS SECTION',label)
@@ -69,6 +86,7 @@ export function section(ui:Stage,r:Room,exit:()=>void){
       stroke(c,x,y,W*scale,H*scale,k===cell?zone.light+'c8':'#8196b1aa',.55)
     }
   }
+  engraving(ui,r,ox,oy,scale)
   const liquid=r.pools||[]
   for(const v of liquid){
     if(v.active&&!owns(s,v.active))continue
@@ -86,7 +104,7 @@ export function section(ui:Stage,r:Room,exit:()=>void){
     }
     const col=sealed?'#fe9599':a.kind==='crumb'?C.amber:a.dx||a.dy?C.mint:zone.light
     if(!a.oneWay){
-      rect(c,x,y,Math.max(1,w),Math.max(1,h),sealed?'#f56770b2':'#101632ed')
+      rect(c,x,y,Math.max(1,w),Math.max(1,h),sealed?'#f56770b2':'#10163262')
       c.save()
       clipRect(c,x,y,w,h)
       for(let l=-h;l<w;l+=4.34)ln(c,x+l,y,x+l+h,y+h,sealed?'#ffe29558':zone.color+'28',.46)
@@ -176,7 +194,7 @@ export function section(ui:Stage,r:Room,exit:()=>void){
     c.fillStyle='#081022';c.fillRect(x-1,y-1,W*scale+2,H*scale+2)
     text(c,'？',x+W/2*scale,y+H/2*scale,10,C.dusk,'center')
   }
-  for(const e of known){
+  for(const [i,e] of known.entries()){
     const x=xx(e.x),y=yy(e.y)-4.36,color=e.open?C.vellum:'#ff8887'
     if(e===selected){
       glow(c,x,y,13,color,.72)
@@ -184,6 +202,23 @@ export function section(ui:Stage,r:Room,exit:()=>void){
     }
     diamond(c,x,y,4,e===selected?color:C.night,color,.72,1.14)
     dot(c,x,y,1.15,e===selected?C.night:color)
+    ui.hit(x-7.3,y-7.3,14.6,14.6,()=>pick(i))
+    // Side doors in vertical shafts can share the same cardinal point
+    // three times. Set their destinations at the corresponding landing.
+    if(r.h>H&&(e.dir==='西'||e.dir==='东')){
+      const d=e.dir==='西'?-1:1,ink=e===selected?color:e.open?C.sub:'#ec9599'
+      const length=d<0?x-25:305-x
+      const tail=x+d*length
+      const a=x+d*19,b=tail-d*4
+      ln(c,x+d*7,y,a,y,ink,.63)
+      diamond(c,a,y,1.65,ink)
+      ln(c,a,y,b,y,ink+'63',.52)
+      if(e===selected)star(c,b,y,3.06,ink)
+      const left=Math.min(a,b)
+      rect(c,left,y-13,Math.abs(b-a),12.45,gradient(c,left,y-13,left,y,'#09132d00','#030716b5'))
+      text(c,e.known?world[e.to].name:'尚未踏足',a+d*3,y-6.2,7.82,ink,d<0?'right':'left',Math.abs(b-a)-5,.85)
+      ui.hit(left,y-14,Math.abs(b-a),17,()=>pick(i))
+    }
   }
   if(here){
     const x=xx(g.p.x),y=yy(g.p.y-g.p.h*.53)
@@ -197,17 +232,20 @@ export function section(ui:Stage,r:Room,exit:()=>void){
   text(c,'相连的出口',352,57,9.27,C.gold)
   text(c,String(known.length),454,57,8.38,C.sub,'right')
   rule(c,329,66,129,C.edge)
-  const step=Math.min(21,124/Math.max(1,known.length))
+  const hint=ui.settings.guide?selected?.hint:undefined
+  const step=Math.min(21,(hint?89:124)/Math.max(1,known.length))
   for(const [i,e] of known.entries()){
     const y=69+step*(i+.5),color=!e.open?'#fb9797':e===selected?C.vellum:C.sub
     if(e===selected)current(c,327,y-step*.45,132,step*.9,t)
     text(c,e.dir,333,y,7.55,e.open?C.gold:C.ruby)
     text(c,e.known?world[e.to].name:'尚未踏足',350,y,8.22,color,'left',89)
     if(!e.open)text(c,'锁',453,y,7.41,C.ruby,'right')
-    ui.hit(328,y-step/2,131,step,()=>{
-      if(p.step===i)choose(i)
-      else {p.step=i;ui.changed=true;ui.click('cursor')}
-    })
+    ui.hit(328,y-step/2,131,step,()=>pick(i))
+  }
+  if(hint){
+    const ty=Math.min(157,74+step*known.length)
+    rule(c,329,ty,129,C.edge)
+    paragraph(c,hint,331,ty+10,124,7.7,'#ffccac',10.25,3)
   }
   const sel=selected?selected.known?selected.open?'确认可查看相邻房间':'机关尚未开启，可查看相邻房间':'另一端仍在潮雾中':'尚未发现相邻出口'
   text(c,sel,461,214,7.74,C.sub,'right',140)

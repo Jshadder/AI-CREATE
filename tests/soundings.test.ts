@@ -70,3 +70,21 @@ test('Courses illuminate the next legal room or platform and update when guidanc
  assert.equal(readSettings({soundings:false}).soundings,false)
  assert.equal(readSettings({soundings:'yes'}).soundings,true)
 })
+
+test('Every locked port has a local hint from its gate and clears it once accessible',()=>{
+  const s=fresh()
+  for(const cell of Object.keys(mapAt))s.map[cell]=true
+  for(const r of rooms)for(const e of r.exits)if(e.hidden)s.flags[e.hidden]=true
+  const ports=rooms.flatMap(r=>surveyed(s,r))
+  const locked=ports.filter(p=>!p.open)
+  assert.ok(locked.length>=115)
+  for(const p of ports)assert.equal(Boolean(p.hint),!p.open,p.to+' @ '+p.target)
+  const a=rooms.find(r=>r.id==='stacks')!
+  const exit=()=>surveyed(s,a).find(e=>e.to==='palimpsest')
+  assert.match(exit()!.hint!,/盐羽/)
+  s.flags.wing=true
+  assert.ok(exit()!.hint)
+  s.flags.thread=true
+  assert.equal(exit()!.hint,undefined)
+  assert.equal(exit()!.open,true)
+})
